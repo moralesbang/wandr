@@ -20,7 +20,7 @@ Tests in `apps/api` and `packages/` MUST run with `bun test`, except `packages/o
 
 A unit, API or component test MUST sit next to the file it tests, named `<file>.test.ts(x)`.
 
-An acceptance test, one that checks behavior a user or caller can observe against the issue's acceptance criteria or a rule written in `docs/`, MUST be named `<file>.acceptance.test.ts(x)`. Every Playwright spec in `apps/web/e2e/` is an acceptance test. The name is what protects it: the factory's CLI rejects any build that edits a file with it.
+An acceptance test, one that checks behavior a user or caller can observe against the issue's acceptance criteria or a rule written in `docs/`, MUST be named `<file>.acceptance.test.ts(x)`. Every Playwright spec in `apps/web/e2e/` is an acceptance test.
 
 ## Rules written as tables
 
