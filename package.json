@@ -4,8 +4,7 @@
   "workspaces": {
     "packages": [
       "apps/*",
-      "packages/*",
-      "factory/cli"
+      "packages/*"
     ],
     "catalog": {
       "@playwright/test": "1.65.1",
@@ -27,8 +26,7 @@
     "format": "oxfmt",
     "format:check": "oxfmt --check",
     "services": "docker compose up -d --wait && docker compose wait buckets",
-    "db:migrate": "bun run --cwd apps/api db:migrate",
-    "factory": "bun factory/cli/src/main.ts"
+    "db:migrate": "bun run --cwd apps/api db:migrate"
   },
   "devDependencies": {
     "@railway/cli": "5.75.0",

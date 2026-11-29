@@ -1,7 +1,0 @@
-{
-  "extends": "@wandr/tsconfig/base.json",
-  "compilerOptions": {
-    "types": ["bun"]
-  },
-  "include": ["src"]
-}

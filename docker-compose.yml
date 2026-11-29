@@ -1,9 +1,7 @@
 # Postgres and an S3-compatible bucket for local development and the API tests,
 # here and in CI. `docker compose up -d --wait` starts them and creates the buckets.
 #
-# One project whatever the checkout: compose would otherwise name it after the folder, so each
-# factory worktree would start its own stack on the same ports. Every checkout and worktree shares
-# this stack, its database and its buckets.
+# One project across checkouts and worktrees, sharing the same stack, database and buckets.
 name: wandr
 
 services:
