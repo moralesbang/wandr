@@ -50,7 +50,12 @@ describe('AC1: POST /api/walks creates a walk with a title and a date for the si
     ],
     ['no title', { date: '2026-11-21' }, ['title'], undefined],
     ['no date', { title: 'Canal loop' }, ['date'], undefined],
-    ['a date that does not exist', { title: 'Canal loop', date: '2026-02-30' }, ['date'], undefined],
+    [
+      'a date that does not exist',
+      { title: 'Canal loop', date: '2026-02-30' },
+      ['date'],
+      undefined,
+    ],
     ['a date in another format', { title: 'Canal loop', date: '30/11/2026' }, ['date'], undefined],
   ])('%s gets 400 and creates nothing', async (_case, body, path, message) => {
     const { cookie } = await signInAs()

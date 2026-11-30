@@ -8,6 +8,7 @@ import { requestLogger } from './http/request-logger.ts'
 import { mountSpa } from './http/spa.ts'
 import { auth } from './routes/auth.ts'
 import { health } from './routes/health.ts'
+import { walks } from './routes/walks.ts'
 
 export const app = new OpenAPIHono({ defaultHook: validationHook })
 
@@ -24,6 +25,7 @@ app.openAPIRegistry.registerComponent('securitySchemes', 'session', {
 
 app.route('/', health)
 app.route('/', auth)
+app.route('/', walks)
 
 // Why: DEC-API-001
 app.all('/api/*', () => {
