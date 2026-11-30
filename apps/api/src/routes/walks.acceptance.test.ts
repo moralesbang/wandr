@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import type { ErrorBody, Walk } from '@wandr/contract'
+import type { ErrorBody, Walk, WalkSummary } from '@wandr/contract'
 import { eq } from 'drizzle-orm'
 import { app } from '../app.ts'
 import { db } from '../db/client.ts'
@@ -132,5 +132,97 @@ describe('GET /api/walks/:walkId returns the walk with its finds, route and link
 
     expect(response.status).toBe(404)
     expect(await response.json()).toEqual(NOT_FOUND)
+  })
+})
+
+const listWalks = (cookie: string) => app.request('/api/walks', { headers: { Cookie: cookie } })
+
+describe("AC2: GET /api/walks lists only the user's walks, newest first, with what the journal and the map need", () => {
+  test('a user with no walks gets an empty list', async () => {
+    const { cookie } = await signInAs()
+
+    const response = await listWalks(cookie)
+
+    expect(response.status).toBe(200)
+    expect(await response.json()).toEqual([])
+  })
+
+  test("another account's walks never appear", async () => {
+    const other = await signInAs()
+    await insertWalk(other.userId, { title: 'Not mine' })
+    const { userId, cookie } = await signInAs()
+    const mine = await insertWalk(userId, { title: 'Mine' })
+
+    const walksListed = (await (await listWalks(cookie)).json()) as WalkSummary[]
+
+    expect(walksListed.map(({ id }) => id)).toEqual([mine.id])
+  })
+
+  test('walks come by date, newest first, and by creation, newest first, on the same date', async () => {
+    const { userId, cookie } = await signInAs()
+    const older = await insertWalk(userId, { walkedOn: '2026-11-20' })
+    const sameDayFirst = await insertWalk(userId, {
+      walkedOn: '2026-11-21',
+      createdAt: new Date('2026-11-21T09:00:00Z'),
+    })
+    const sameDayLater = await insertWalk(userId, {
+      walkedOn: '2026-11-21',
+      createdAt: new Date('2026-11-21T18:00:00Z'),
+    })
+    const newest = await insertWalk(userId, { walkedOn: '2026-11-28' })
+
+    const walksListed = (await (await listWalks(cookie)).json()) as WalkSummary[]
+
+    expect(walksListed.map(({ id }) => id)).toEqual([
+      newest.id,
+      sameDayLater.id,
+      sameDayFirst.id,
+      older.id,
+    ])
+  })
+
+  test('each walk has its find count, whether it has a link, and the bounds of its finds and route', async () => {
+    const { userId, cookie } = await signInAs()
+    const full = await insertWalk(userId, { title: 'Full', walkedOn: '2026-11-22' })
+    await insertFind(full.id, { lat: 51.51, lng: -0.1 })
+    await insertFind(full.id, { lat: 51.53, lng: -0.14 })
+    await insertRoute(full.id, [
+      { lat: 51.5, lng: -0.12 },
+      { lat: 51.52, lng: -0.09 },
+    ])
+    await insertLink(full.id)
+    const routeOnly = await insertWalk(userId, { title: 'Route only', walkedOn: '2026-11-21' })
+    await insertRoute(routeOnly.id, [{ lat: 48.85, lng: 2.35 }])
+    const empty = await insertWalk(userId, { title: 'Empty', walkedOn: '2026-11-20' })
+
+    const response = await listWalks(cookie)
+
+    expect(response.status).toBe(200)
+    expect(await response.json()).toEqual([
+      {
+        id: full.id,
+        title: 'Full',
+        date: '2026-11-22',
+        findCount: 2,
+        hasLink: true,
+        bounds: { south: 51.5, west: -0.14, north: 51.53, east: -0.09 },
+      },
+      {
+        id: routeOnly.id,
+        title: 'Route only',
+        date: '2026-11-21',
+        findCount: 0,
+        hasLink: false,
+        bounds: { south: 48.85, west: 2.35, north: 48.85, east: 2.35 },
+      },
+      {
+        id: empty.id,
+        title: 'Empty',
+        date: '2026-11-20',
+        findCount: 0,
+        hasLink: false,
+        bounds: null,
+      },
+    ])
   })
 })
