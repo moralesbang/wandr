@@ -18,6 +18,11 @@ const FIXTURES: Record<string, Fixture> = {
   'GET /api/walks': {},
   'POST /api/walks': { body: { title: 'Canal loop', date: '2026-11-21' } },
   'GET /api/walks/{walkId}': { params: ({ walkId }) => ({ walkId }) },
+  'PATCH /api/walks/{walkId}': {
+    params: ({ walkId }) => ({ walkId }),
+    body: { title: 'Taken over', date: '2026-11-30' },
+  },
+  'DELETE /api/walks/{walkId}': { params: ({ walkId }) => ({ walkId }) },
 }
 
 type Operation = { security?: Record<string, unknown>[] }

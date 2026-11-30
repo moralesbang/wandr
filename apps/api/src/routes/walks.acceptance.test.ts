@@ -3,7 +3,7 @@ import type { ErrorBody, Walk, WalkSummary } from '@wandr/contract'
 import { eq } from 'drizzle-orm'
 import { app } from '../app.ts'
 import { db } from '../db/client.ts'
-import { walks } from '../db/schema.ts'
+import { finds, linkFinds, links, routePoints, walks } from '../db/schema.ts'
 import { insertFind, insertLink, insertRoute, insertWalk } from '../test/journal-fixtures.ts'
 import { signInAs } from '../test/sign-in-as.ts'
 
@@ -224,5 +224,102 @@ describe("AC2: GET /api/walks lists only the user's walks, newest first, with wh
         bounds: null,
       },
     ])
+  })
+})
+
+const patchWalk = (cookie: string, walkId: string, body: unknown) =>
+  app.request(`/api/walks/${walkId}`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', Cookie: cookie },
+    body: JSON.stringify(body),
+  })
+
+const deleteWalk = (cookie: string, walkId: string) =>
+  app.request(`/api/walks/${walkId}`, {
+    method: 'DELETE',
+    // Why: DEC-API-008
+    headers: { Cookie: cookie, 'Sec-Fetch-Site': 'same-origin' },
+  })
+
+describe('AC3: PATCH edits the title and the date; DELETE removes the walk with its finds, route and link', () => {
+  test.each([
+    ['the title', { title: '  River walk ' }, { title: 'River walk', date: '2026-11-21' }],
+    ['the date', { date: '2026-11-25' }, { title: 'Canal loop', date: '2026-11-25' }],
+    [
+      'both',
+      { title: 'River walk', date: '2026-11-25' },
+      { title: 'River walk', date: '2026-11-25' },
+    ],
+    ['nothing', {}, { title: 'Canal loop', date: '2026-11-21' }],
+  ])('a PATCH of %s answers 200 with the walk as it now is', async (_case, body, expected) => {
+    const { userId, cookie } = await signInAs()
+    const walk = await insertWalk(userId, { title: 'Canal loop', walkedOn: '2026-11-21' })
+    const find = await insertFind(walk.id)
+
+    const response = await patchWalk(cookie, walk.id, body)
+
+    expect(response.status).toBe(200)
+    const updated = (await response.json()) as Walk
+    expect(updated).toMatchObject({ id: walk.id, ...expected, route: [], link: null })
+    expect(updated.finds.map(({ id }) => id)).toEqual([find.id])
+    expect(await (await getWalk(cookie, walk.id)).json()).toEqual(updated)
+  })
+
+  test.each([
+    ['a blank title', { title: '  ' }, ['title'], 'Give your walk a name.'],
+    [
+      'a title over 120 characters',
+      { title: 'a'.repeat(121) },
+      ['title'],
+      'Keep the name under 120 characters.',
+    ],
+    ['an invalid date', { date: '2026-13-01' }, ['date'], undefined],
+  ])('a PATCH with %s gets 400 and changes nothing', async (_case, body, path, message) => {
+    const { userId, cookie } = await signInAs()
+    const walk = await insertWalk(userId, { title: 'Canal loop', walkedOn: '2026-11-21' })
+
+    const response = await patchWalk(cookie, walk.id, body)
+
+    expect(response.status).toBe(400)
+    const { error } = (await response.json()) as ErrorBody
+    expect(error.issues).toContainEqual(
+      message ? { path, message } : { path, message: expect.any(String) },
+    )
+    const [row] = await db.select().from(walks).where(eq(walks.id, walk.id))
+    expect(row).toMatchObject({ title: 'Canal loop', walkedOn: '2026-11-21' })
+  })
+
+  test('DELETE answers 204 and leaves no find, route point, link or link selection of the walk', async () => {
+    const { userId, cookie } = await signInAs()
+    const walk = await insertWalk(userId)
+    const find = await insertFind(walk.id)
+    const [start] = await insertRoute(walk.id, [{ lat: 51.5, lng: -0.1 }])
+    await insertLink(walk.id, { startPointId: start!.id, findIds: [find.id] })
+    const kept = await insertWalk(userId, { title: 'Kept' })
+    await insertFind(kept.id)
+
+    const response = await deleteWalk(cookie, walk.id)
+
+    expect(response.status).toBe(204)
+    expect((await getWalk(cookie, walk.id)).status).toBe(404)
+    expect(await db.select().from(walks)).toEqual([expect.objectContaining({ id: kept.id })])
+    expect(await db.select().from(finds)).toEqual([expect.objectContaining({ walkId: kept.id })])
+    expect(await db.select().from(routePoints)).toEqual([])
+    expect(await db.select().from(links)).toEqual([])
+    expect(await db.select().from(linkFinds)).toEqual([])
+  })
+
+  test.each([
+    ['PATCH', (cookie: string) => patchWalk(cookie, crypto.randomUUID(), { title: 'River walk' })],
+    ['PATCH with a walk ID that is not a UUID', (cookie: string) => patchWalk(cookie, 'nope', {})],
+    ['DELETE', (cookie: string) => deleteWalk(cookie, crypto.randomUUID())],
+    ['DELETE with a walk ID that is not a UUID', (cookie: string) => deleteWalk(cookie, 'nope')],
+  ])('%s of an unknown walk gets 404', async (_case, send) => {
+    const { cookie } = await signInAs()
+
+    const response = await send(cookie)
+
+    expect(response.status).toBe(404)
+    expect(await response.json()).toEqual(NOT_FOUND)
   })
 })
