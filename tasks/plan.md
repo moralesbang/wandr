@@ -21,19 +21,19 @@ The spec's D1–D6 hold. This plan adds only how the work is ordered and tested:
 Details, acceptance criteria and verification for each task are in [`todo.md`](./todo.md).
 
 ### Phase 1: Create, read and the journal guards
-- [ ] Task 1: The contract, `POST /api/walks` and `GET /api/walks/:walkId` (AC1)
-- [ ] Task 2: The journal-wide tests: 401 without a session and 404 across accounts (AC4, AC5)
+- [x] Task 1: The contract, `POST /api/walks` and `GET /api/walks/:walkId` (AC1)
+- [x] Task 2: The journal-wide tests: 401 without a session and 404 across accounts (AC4, AC5)
 
 ### Checkpoint: Core
-- [ ] `bun run --cwd apps/api test`, `bun run typecheck` and `bun run lint` pass; `bun run codegen` leaves no diff
+- [x] `bun run --cwd apps/api test`, `bun run typecheck` and `bun run lint` pass; `bun run codegen` leaves no diff
 
 ### Phase 2: The journal and changes
-- [ ] Task 3: `GET /api/walks`, ordered, with counts, link flag and bounds (AC2)
-- [ ] Task 4: `PATCH` and `DELETE /api/walks/:walkId` (AC3)
+- [x] Task 3: `GET /api/walks`, ordered, with counts, link flag and bounds (AC2)
+- [x] Task 4: `PATCH` and `DELETE /api/walks/:walkId` (AC3)
 
 ### Checkpoint: Complete
-- [ ] `turbo run lint typecheck test build` passes and `bun run codegen` leaves no diff
-- [ ] AC1–AC5 pass; the spec's success criteria hold; review with the owner
+- [x] `turbo run lint typecheck test build` passes and `bun run codegen` leaves no diff
+- [x] AC1–AC5 pass; the spec's success criteria hold; review with the owner
 
 ## Risks and mitigations
 
