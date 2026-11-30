@@ -24,10 +24,10 @@ Details, acceptance criteria and verification for each task are in [`todo.md`](.
 ### Phase 1: Foundation
 - [x] Task 1: `safeRedirect` (D5)
 - [x] Task 2: The health screen at `/status` (D1)
-- [ ] Task 3: The journal at `/` behind the guard (D1–D3, AC3 first half)
+- [x] Task 3: The journal at `/` behind the guard (D1–D3, AC3 first half)
 
 ### Checkpoint: Foundation
-- [ ] Web tests, typecheck, lint and e2e pass; `/status` shows what `/` used to; `/` signed out lands on `/sign-in?redirect=%2F`
+- [x] Web tests, typecheck, lint and e2e pass; `/status` shows what `/` used to; `/` signed out lands on `/sign-in?redirect=%2F`
 
 ### Phase 2: Sign in (the D10 gate)
 - [ ] Task 4: Sign in through the form (AC2, AC3)
@@ -68,4 +68,11 @@ Tasks 1 and 2 touch no common files and can run at the same time. From Task 3 on
 
 ## Open questions
 
-None blocking. The spec has none either: D10's CI check is a gate inside the build, and its fallback is already decided.
+Raised by the review of Task 3. None blocks Task 4; decide each where it says.
+
+1. **Fallback screens inside the journal layout** (before closing the spec). A journal page that throws shows `ErrorScreen` inside the layout's `<main>`: two nested main landmarks and a full-height block under the header. Not found and the loading mark would land in the same place (inferred). The success criteria say fallbacks behave as before. Either the screens drop their own `<main>` and `min-h-screen` under a layout, or `<main>` moves into the screens, which departs from D4.
+2. **Offline requests pause** (Task 4). TanStack Query's default `networkMode` holds a mutation while the browser is offline: no "Couldn't sign you in. Try again.", and the credentials are sent when the network returns. Consider `networkMode: 'always'` for the auth mutations and the session query.
+3. **`safeRedirect` and the router** (Task 4). It accepts `/Sign-In` and `/%73ign-in`, which the router reads as Sign in (no loop found), and paths with `$`, which `navigate({ href })` treats as a template (`/walks/$abc` lands on `/walks/undefined`). Both stay on this origin. Tightening either changes D5.
+4. **Other tabs** (owner). `staleTime: Infinity` means a tab doesn't notice a sign-in or sign-out made in another one until it reloads or the cached answer is collected. Changing it changes D2 and D3. For E5: `invalidateQueries` won't make the guard ask again, because it uses `ensureQueryData`.
+5. **A failed session check** (owner). The spec doesn't say what shows. Today it is the error screen on `/` and on `/sign-in`, so Sign in is out of reach while that endpoint fails.
+6. **The D10 gate comes earlier** (next session). `fallbacks.spec.ts` and `auth.spec.ts` already need WebKit to keep the cookie, so the first CI run after Task 3 answers D10. Pushing and opening the draft PR before Task 4 would settle it first.

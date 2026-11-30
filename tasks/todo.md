@@ -52,15 +52,15 @@ End-to-end runs need `bun run services` and `bun run --cwd apps/api db:migrate:t
 **Description:** `/` becomes the journal: the `_journal` layout route with its guard, a header with the wordmark, and an `h1` "Journal". A signed-out visitor goes to `/sign-in?redirect=<path>`. `/sign-in` exists with its final `validateSearch` and `beforeLoad`, but its screen is only the heading until Task 4 (spec D1, D2's session query, D3, D4's header). The specs that relied on the old `/` change in the same commit.
 
 **Acceptance criteria:**
-- [ ] AC3, first half: opening `/?ref=mail` signed out lands on `/sign-in?redirect=%2F%3Fref%3Dmail`; `/sign-in?redirect=//evil.example` drops the value in `validateSearch`.
-- [ ] Signed in (through `e2e/support/accounts.ts`), `/` shows the header with "Wandr" and an `h1` "Journal", and the tab reads "Wandr": `PageTitleHost` decides "home" by `fullPath === '/'`.
-- [ ] `sessionQueries.current()` resolves a 401 to `null` and throws any other failure; `staleTime: Infinity`. A signed-in visitor who opens `/sign-in` goes to the validated `redirect` or `/`.
+- [x] AC3, first half: opening `/?ref=mail` signed out lands on `/sign-in?redirect=%2F%3Fref%3Dmail`; `/sign-in?redirect=//evil.example` drops the value in `validateSearch`.
+- [x] Signed in (through `e2e/support/accounts.ts`), `/` shows the header with "Wandr" and an `h1` "Journal", and the tab reads "Wandr": `PageTitleHost` decides "home" by `fullPath === '/'`.
+- [x] `sessionQueries.current()` resolves a 401 to `null` and throws any other failure; `staleTime: Infinity`. A signed-in visitor who opens `/sign-in` goes to the validated `redirect` or `/`.
 
 **Verification:**
-- [ ] `auth.spec.ts`: the AC3 test, first half.
-- [ ] `fallbacks.spec.ts`: `routeEditorChunks` compares with `/status`; the two "Back to the start" tests and the tab-title test sign in first with `signUp(page)` and expect "Journal" at `/`. `icons.spec.ts` passes unchanged.
-- [ ] The route tree is regenerated and committed; `routes/index.tsx` is gone.
-- [ ] `bun run --cwd apps/web test`, `bun run typecheck`, `bun run lint` and the whole e2e suite pass on both projects.
+- [x] `auth.spec.ts`: the AC3 test, first half.
+- [x] `fallbacks.spec.ts`: `routeEditorChunks` compares with `/status`; the two "Back to the start" tests and the tab-title test sign in first with `signUp(page)` and expect "Journal" at `/`. `icons.spec.ts` passes unchanged.
+- [x] The route tree is regenerated and committed; `routes/index.tsx` is gone.
+- [x] `bun run --cwd apps/web test`, `bun run typecheck`, `bun run lint` and the whole e2e suite pass on both projects.
 
 **Dependencies:** Tasks 1, 2
 
@@ -77,8 +77,8 @@ End-to-end runs need `bun run services` and `bun run --cwd apps/api db:migrate:t
 
 ## Checkpoint: Foundation
 
-- [ ] `bun run --cwd apps/web test`, `bun run typecheck`, `bun run lint` and the e2e suite pass on both projects
-- [ ] `/status` shows what `/` showed before; `/` signed out lands on Sign in
+- [x] `bun run --cwd apps/web test`, `bun run typecheck`, `bun run lint` and the e2e suite pass on both projects
+- [x] `/status` shows what `/` showed before; `/` signed out lands on Sign in
 
 ## Task 4: Sign in through the form
 

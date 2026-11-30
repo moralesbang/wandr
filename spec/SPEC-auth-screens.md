@@ -211,6 +211,7 @@ Each test earns its place by the defect it would catch (T-009, T-010). The accep
 | AC4 | The journal page offers **Sign out**. After it, the page is `/sign-in`, and opening `/` again goes to Sign in. |
 | AC5 | Each screen's link opens the other. |
 | AC6 | Both screens are driven with the keyboard only: Tab through the fields, Enter submits. At a 360 × 740 viewport they have no horizontal scroll, with the submit button visible. With `@axe-core/playwright` they pass in light and in dark (`colorScheme`), and so does the journal page (T-008). |
+| Guard | A signed-in visitor who opens `/sign-in?redirect=…` goes to that page. A session check that fails shows "This page didn't load.", not Sign in. |
 | Form states | With `page.route` holding or answering `/api/auth/*`: sending disables the button and a second Enter sends nothing more; a 429 shows the API's message; a 500 shows "Couldn't sign you in. Try again."; a failed sign-out shows "Couldn't sign out. Try again." |
 
 - AC3 uses `/` with a search param because `/` is the only journal route so far: the guard runs only for paths that match a route under the layout, so an unknown path like `/walks/new` gets the root's Not found, not Sign in. When the New walk issue adds `/walks/new`, AC3 can move to it.
