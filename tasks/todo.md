@@ -127,22 +127,22 @@ Every task needs `bun run services` running. Its acceptance tests go in `apps/ap
 
 ## Checkpoint: Accounts
 
-- [ ] AC1–AC7 pass
-- [ ] `bun run --cwd apps/api test`, `bun run typecheck` and `bun run lint` pass; `bun run codegen` leaves no diff
-- [ ] Review with the owner before AC8
+- [x] AC1–AC7 pass
+- [x] `bun run --cwd apps/api test`, `bun run typecheck` and `bun run lint` pass; `bun run codegen` leaves no diff
+- [x] Review with the owner before AC8
 
 ## Task 6: Failed sign-in throttling
 
 **Description:** The in-memory limiter of spec D6 on sign-in, the `too_many_requests` error code and the 429 response.
 
 **Acceptance criteria:**
-- [ ] AC8: after 5 failed sign-ins for one email within 15 minutes, the next sign-in for that email, with the right password too, gets 429 with the `too_many_requests` body and a `Retry-After` header in seconds; an unknown email is throttled after 5 failures as well.
-- [ ] AC8: past the window's end (moved with the injected clock) sign-in works again; a successful sign-in before the fifth failure clears the count; 429 responses don't extend the window.
-- [ ] `resetDatabase()` also resets the limiter, so no test inherits another's failures; sign-in's 429 response is in `openapi.json`.
+- [x] AC8: after 5 failed sign-ins for one email within 15 minutes, the next sign-in for that email, with the right password too, gets 429 with the `too_many_requests` body and a `Retry-After` header in seconds; an unknown email is throttled after 5 failures as well.
+- [x] AC8: past the window's end (moved with the injected clock) sign-in works again; a successful sign-in before the fifth failure clears the count; 429 responses don't extend the window.
+- [x] `resetDatabase()` also resets the limiter, so no test inherits another's failures; sign-in's 429 response is in `openapi.json`.
 
 **Verification:**
-- [ ] Acceptance tests for AC8 pass, and AC1–AC7 still do.
-- [ ] `bun run codegen`, `bun run --cwd apps/api test`, `bun run typecheck` and `bun run lint` pass.
+- [x] Acceptance tests for AC8 pass, and AC1–AC7 still do.
+- [x] `bun run codegen`, `bun run --cwd apps/api test`, `bun run typecheck` and `bun run lint` pass.
 
 **Dependencies:** Task 4
 
@@ -158,6 +158,6 @@ Every task needs `bun run services` running. Its acceptance tests go in `apps/ap
 
 ## Checkpoint: Complete
 
-- [ ] `turbo run lint typecheck test build` passes and `bun run codegen` leaves no diff
-- [ ] AC1–AC8 pass; the spec's success criteria hold
-- [ ] Ready for review
+- [x] `turbo run lint typecheck test build` passes and `bun run codegen` leaves no diff
+- [x] AC1–AC8 pass; the spec's success criteria hold
+- [x] Ready for review (the API suite went from ~1.4 s to ~5.9 s with AC8's sign-ins, each an argon2id verify)

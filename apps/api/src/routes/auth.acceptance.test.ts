@@ -4,6 +4,8 @@ import { eq } from 'drizzle-orm'
 import { app } from '../app.ts'
 import { db } from '../db/client.ts'
 import { sessions, users } from '../db/schema.ts'
+import { signInThrottle } from '../auth/sign-in-throttle.ts'
+import { resetDatabase } from '../test/reset-database.ts'
 import { signInAs } from '../test/sign-in-as.ts'
 
 // The acceptance criteria of moralesbang/wandr#33 and AC8 of
@@ -359,5 +361,105 @@ describe('AC6: sign-out deletes the session and clears the cookie; the cookie th
 
     expect(response.status).toBe(204)
     expectClearedCookie(response)
+  })
+})
+
+const MINUTE_MS = 60 * 1000
+const TOO_MANY = {
+  error: { code: 'too_many_requests', message: 'Too many attempts. Try again in a few minutes.' },
+}
+
+// Moves the limiter's clock without waiting (spec D6).
+const fakeClock = () => {
+  const clock = { now: Date.now() }
+  signInThrottle.reset(() => clock.now)
+  return clock
+}
+
+const failSignIn = async (email: string, times: number) => {
+  for (let i = 0; i < times; i++) {
+    expect((await signIn({ email, password: 'wrong horse' })).status).toBe(400)
+  }
+}
+
+describe('AC8: after 5 failed sign-ins for an email within 15 minutes, its sign-ins get 429 until the window ends', () => {
+  test('the sixth sign-in, with the right password, gets 429 and Retry-After in seconds', async () => {
+    fakeClock()
+    await signUp({ email: 'walker@example.com', password: PASSWORD })
+    await failSignIn('walker@example.com', 5)
+
+    const response = await signIn({ email: 'walker@example.com', password: PASSWORD })
+
+    expect(response.status).toBe(429)
+    expect(await response.json()).toEqual(TOO_MANY)
+    expect(response.headers.get('Retry-After')).toBe(String(15 * 60))
+    expect(response.headers.get('Set-Cookie')).toBeNull()
+  })
+
+  test('an unknown email is throttled alike, whatever its letter case', async () => {
+    await failSignIn('Nobody@Example.com', 5)
+
+    const response = await signIn({ email: 'nobody@example.com', password: PASSWORD })
+
+    expect(response.status).toBe(429)
+    expect(await response.json()).toEqual(TOO_MANY)
+  })
+
+  test('another email is not throttled', async () => {
+    await signUp({ email: 'walker@example.com', password: PASSWORD })
+    await failSignIn('nobody@example.com', 5)
+
+    const response = await signIn({ email: 'walker@example.com', password: PASSWORD })
+
+    expect(response.status).toBe(200)
+  })
+
+  test('the window starts at the first failure, and sign-in works again once it ends', async () => {
+    const clock = fakeClock()
+    await signUp({ email: 'walker@example.com', password: PASSWORD })
+    await failSignIn('walker@example.com', 1)
+    clock.now += 10 * MINUTE_MS
+    await failSignIn('walker@example.com', 4)
+    expect((await signIn({ email: 'walker@example.com', password: PASSWORD })).status).toBe(429)
+
+    clock.now += 5 * MINUTE_MS
+    const response = await signIn({ email: 'walker@example.com', password: PASSWORD })
+
+    expect(response.status).toBe(200)
+  })
+
+  test('429 responses count Retry-After down and don’t extend the window', async () => {
+    const clock = fakeClock()
+    await signUp({ email: 'walker@example.com', password: PASSWORD })
+    await failSignIn('walker@example.com', 5)
+
+    clock.now += 10 * MINUTE_MS
+    const throttled = await signIn({ email: 'walker@example.com', password: 'wrong horse' })
+    expect(throttled.status).toBe(429)
+    expect(throttled.headers.get('Retry-After')).toBe(String(5 * 60))
+
+    clock.now += 5 * MINUTE_MS
+    expect((await signIn({ email: 'walker@example.com', password: PASSWORD })).status).toBe(200)
+  })
+
+  test('a successful sign-in before the fifth failure clears the count', async () => {
+    await signUp({ email: 'walker@example.com', password: PASSWORD })
+    await failSignIn('walker@example.com', 4)
+    expect((await signIn({ email: 'walker@example.com', password: PASSWORD })).status).toBe(200)
+    await failSignIn('walker@example.com', 4)
+
+    const response = await signIn({ email: 'walker@example.com', password: PASSWORD })
+
+    expect(response.status).toBe(200)
+  })
+
+  test('resetDatabase() resets the limiter too, so no test inherits failures', async () => {
+    await failSignIn('walker@example.com', 5)
+
+    await resetDatabase()
+    await signUp({ email: 'walker@example.com', password: PASSWORD })
+    const response = await signIn({ email: 'walker@example.com', password: PASSWORD })
+
+    expect(response.status).toBe(200)
   })
 })

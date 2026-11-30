@@ -33,14 +33,14 @@ Details, acceptance criteria and verification for each task are in [`todo.md`](.
 - [x] Task 5: Sign out (AC6)
 
 ### Checkpoint: Accounts
-- [ ] AC1–AC7 pass; review with the owner before AC8
+- [x] AC1–AC7 pass; review with the owner before AC8
 
 ### Phase 3: Throttling
-- [ ] Task 6: Failed sign-in throttling (AC8)
+- [x] Task 6: Failed sign-in throttling (AC8)
 
 ### Checkpoint: Complete
-- [ ] `turbo run lint typecheck test build` passes and `bun run codegen` leaves no diff
-- [ ] AC1–AC8 pass; the spec's success criteria hold
+- [x] `turbo run lint typecheck test build` passes and `bun run codegen` leaves no diff
+- [x] AC1–AC8 pass; the spec's success criteria hold
 
 ## Risks and mitigations
 

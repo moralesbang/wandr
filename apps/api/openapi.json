@@ -78,6 +78,7 @@
                   "bad_request",
                   "unauthorized",
                   "not_found",
+                  "too_many_requests",
                   "internal"
                 ]
               },
@@ -234,6 +235,24 @@
           },
           "400": {
             "description": "Invalid fields, or an email and password that don't match",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many failed sign-ins for this email in the last 15 minutes",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds until sign-in for this email is allowed again",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            },
             "content": {
               "application/json": {
                 "schema": {

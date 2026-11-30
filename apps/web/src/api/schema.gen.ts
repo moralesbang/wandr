@@ -139,6 +139,17 @@ export interface paths {
                         "application/json": components["schemas"]["ErrorBody"];
                     };
                 };
+                /** @description Too many failed sign-ins for this email in the last 15 minutes */
+                429: {
+                    headers: {
+                        /** @description Seconds until sign-in for this email is allowed again */
+                        "Retry-After"?: number;
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorBody"];
+                    };
+                };
             };
         };
         delete?: never;
@@ -247,7 +258,7 @@ export interface components {
         ErrorBody: {
             error: {
                 /** @enum {string} */
-                code: "bad_request" | "unauthorized" | "not_found" | "internal";
+                code: "bad_request" | "unauthorized" | "not_found" | "too_many_requests" | "internal";
                 message: string;
                 issues?: {
                     path: (string | number)[];
