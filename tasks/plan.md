@@ -30,7 +30,7 @@ Details, acceptance criteria and verification for each task are in [`todo.md`](.
 - [x] Web tests, typecheck, lint and e2e pass; `/status` shows what `/` used to; `/` signed out lands on `/sign-in?redirect=%2F`
 
 ### Phase 2: Sign in (the D10 gate)
-- [ ] Task 4: Sign in through the form (AC2, AC3)
+- [x] Task 4: Sign in through the form (AC2, AC3)
 - [ ] Task 4F (only if CI's WebKit drops the cookie): end-to-end tests over HTTPS (D10 fallback)
 
 ### Checkpoint: D10 gate

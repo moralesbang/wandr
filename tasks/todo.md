@@ -85,15 +85,15 @@ End-to-end runs need `bun run services` and `bun run --cwd apps/api db:migrate:t
 **Description:** The shared credentials form and the Sign in screen: fields, submit, server issues mapped by `path`, and the navigation to `redirect` or `/` (spec D2's `useSignIn` and `ApiError` body, D5, D6 except the sending state, 429/5xx copy and focus, D8). This is the first slice that signs in through the browser, so it's the D10 gate.
 
 **Acceptance criteria:**
-- [ ] AC2: a matching email and password land on `/`, or on the `redirect` page when one is given; a wrong password shows "That email and password don't match." in the form's `Alert` (`role="alert"`) and keeps the email typed.
-- [ ] AC3, complete: after the redirect from `/?ref=mail`, signing in returns to `/?ref=mail`; `redirect=//evil.example` and `redirect=https://evil.example` both land on `/`.
-- [ ] `ApiError` carries `body?: ErrorBody`, passed by `unwrap`; 404 → `notFound()` and the status-only behavior are unchanged. `useSignIn` writes the session into `sessionQueries.current()` on success and never navigates (DL-010).
+- [x] AC2: a matching email and password land on `/`, or on the `redirect` page when one is given; a wrong password shows "That email and password don't match." in the form's `Alert` (`role="alert"`) and keeps the email typed.
+- [x] AC3, complete: after the redirect from `/?ref=mail`, signing in returns to `/?ref=mail`; `redirect=//evil.example` and `redirect=https://evil.example` both land on `/`.
+- [x] `ApiError` carries `body?: ErrorBody`, passed by `unwrap`; 404 → `notFound()` and the status-only behavior are unchanged. `useSignIn` writes the session into `sessionQueries.current()` on success and never navigates (DL-010).
 
 **Verification:**
-- [ ] `auth.spec.ts`: the AC2 test and the rest of the AC3 test.
-- [ ] `input`, `label`, `field` and `spinner` added with the shadcn CLI; `bun install` brings no dependency beyond `radix-ui` (D8: otherwise Ask first). `@tanstack/react-form` is pinned like the other dependencies.
-- [ ] `bun run --cwd apps/web test`, `bun run typecheck`, `bun run lint` and e2e pass locally on both projects.
-- [ ] Manual check: at 360 px in light and dark, the screen matches D6's layout (Contour mark, centered card with 16 px gutters).
+- [x] `auth.spec.ts`: the AC2 test and the rest of the AC3 test.
+- [x] `input`, `label`, `field` and `spinner` added with the shadcn CLI; `bun install` brings no dependency beyond `radix-ui` (D8: otherwise Ask first). `@tanstack/react-form` is pinned like the other dependencies.
+- [x] `bun run --cwd apps/web test`, `bun run typecheck`, `bun run lint` and e2e pass locally on both projects.
+- [x] Manual check: at 360 px in light and dark, the screen matches D6's layout (Contour mark, centered card with 16 px gutters).
 
 **Dependencies:** Task 3
 

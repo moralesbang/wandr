@@ -6,19 +6,13 @@ import { signUp } from './support/accounts'
 
 const signInHeading = (page: Page) => page.getByRole('heading', { name: 'Sign in', level: 1 })
 
-test("AC3: a signed-out visitor goes to Sign in with the path asked for, and a redirect off Wandr's origin is dropped", async ({
-  page,
-}) => {
-  await page.goto('/?ref=mail')
+const signIn = async (page: Page, email: string, password: string) => {
+  await page.getByLabel('Email').fill(email)
+  await page.getByLabel('Password').fill(password)
+  await page.getByRole('button', { name: 'Sign in' }).click()
+}
 
-  await expect(signInHeading(page)).toBeVisible()
-  await expect(page).toHaveURL('/sign-in?redirect=%2F%3Fref%3Dmail')
-
-  await page.goto('/sign-in?redirect=//evil.example')
-
-  await expect(signInHeading(page)).toBeVisible()
-  await expect(page).toHaveURL('/sign-in')
-})
+const journalHeading = (page: Page) => page.getByRole('heading', { name: 'Journal', level: 1 })
 
 test('a signed-in visitor who opens Sign in goes on to the page asked for', async ({ page }) => {
   await signUp(page)
@@ -40,4 +34,64 @@ test("a session check that fails shows that the page didn't load, not Sign in", 
     timeout: 20_000,
   })
   await expect(page).toHaveURL('/')
+})
+
+test('AC2: a matching email and password open the journal, or the page asked for; a wrong one says so and keeps the email', async ({
+  page,
+  context,
+}) => {
+  const email = await signUp(page)
+  await context.clearCookies()
+
+  await page.goto('/sign-in')
+  await signIn(page, email, 'not-the-password')
+
+  await expect(page.getByRole('alert')).toHaveText("That email and password don't match.")
+  await expect(page.getByLabel('Email')).toHaveValue(email)
+  await expect(page).toHaveURL('/sign-in')
+
+  await page.getByLabel('Password').fill('a-long-test-password')
+  await page.getByRole('button', { name: 'Sign in' }).click()
+
+  await expect(journalHeading(page)).toBeVisible()
+  await expect(page).toHaveURL('/')
+
+  await context.clearCookies()
+  await page.goto('/sign-in?redirect=%2F%3Fref%3Dmail')
+  await signIn(page, email, 'a-long-test-password')
+
+  await expect(journalHeading(page)).toBeVisible()
+  await expect(page).toHaveURL('/?ref=mail')
+})
+
+test("AC3: a signed-out visitor goes to Sign in and comes back to the path asked for; a redirect off Wandr's origin lands on the journal", async ({
+  page,
+  context,
+}) => {
+  const email = await signUp(page)
+  await context.clearCookies()
+
+  await page.goto('/?ref=mail')
+
+  await expect(signInHeading(page)).toBeVisible()
+  await expect(page).toHaveURL('/sign-in?redirect=%2F%3Fref%3Dmail')
+
+  await signIn(page, email, 'a-long-test-password')
+
+  await expect(journalHeading(page)).toBeVisible()
+  await expect(page).toHaveURL('/?ref=mail')
+
+  for (const offOrigin of ['//evil.example', 'https://evil.example']) {
+    await context.clearCookies()
+    // A fresh page load starts an empty cache, so the guard asks the API again.
+    await page.goto(`/sign-in?redirect=${offOrigin}`)
+
+    await expect(signInHeading(page)).toBeVisible()
+    await expect(page).toHaveURL('/sign-in')
+
+    await signIn(page, email, 'a-long-test-password')
+
+    await expect(journalHeading(page)).toBeVisible()
+    await expect(page).toHaveURL('/')
+  }
 })
