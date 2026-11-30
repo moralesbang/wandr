@@ -1,4 +1,4 @@
-import type { NewWalk, Walk, WalkSummary } from '@wandr/contract'
+import type { NewWalk, Walk, WalkChanges, WalkSummary } from '@wandr/contract'
 import { and, asc, eq, sql } from 'drizzle-orm'
 import { db } from './client.ts'
 import { finds, linkFinds, links, routePoints, walks } from './schema.ts'
@@ -36,6 +36,31 @@ export const findWalk = async (userId: string, walkId: string): Promise<Walk | n
       findIds: walk.link.linkFinds.map(({ findId }) => findId),
     },
   }
+}
+
+// Why: API-003, SPEC-walks-api D3
+export const updateWalk = async (
+  userId: string,
+  walkId: string,
+  { title, date }: WalkChanges,
+): Promise<Walk | null> => {
+  if (!isUuid(walkId)) return null
+  if (title !== undefined || date !== undefined) {
+    const updated = await db
+      .update(walks)
+      .set({ title, walkedOn: date })
+      .where(ownWalk(userId, walkId))
+      .returning({ id: walks.id })
+    if (updated.length === 0) return null
+  }
+  return findWalk(userId, walkId)
+}
+
+// Why: API-003, SPEC-walks-api D3, SPEC-walks-api D4
+export const deleteWalk = async (userId: string, walkId: string) => {
+  if (!isUuid(walkId)) return false
+  const deleted = await db.delete(walks).where(ownWalk(userId, walkId)).returning({ id: walks.id })
+  return deleted.length > 0
 }
 
 // Why: API-003

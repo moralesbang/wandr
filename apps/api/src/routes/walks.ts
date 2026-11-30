@@ -1,8 +1,8 @@
 import { createRoute, OpenAPIHono, z } from '@hono/zod-openapi'
-import { ErrorBody, NewWalk, Walk, WalkSummary } from '@wandr/contract'
+import { ErrorBody, NewWalk, Walk, WalkChanges, WalkSummary } from '@wandr/contract'
 import { HTTPException } from 'hono/http-exception'
 import { requireSession, type SessionEnv } from '../auth/require-session.ts'
-import { createWalk, findWalk, listWalks } from '../db/walks.ts'
+import { createWalk, deleteWalk, findWalk, listWalks, updateWalk } from '../db/walks.ts'
 
 const error = (description: string) => ({
   description,
@@ -57,6 +57,38 @@ const getWalkRoute = createRoute({
   },
 })
 
+const updateWalkRoute = createRoute({
+  method: 'patch',
+  path: '/api/walks/{walkId}',
+  summary: "Edit a walk's title or date",
+  security: [{ session: [] }],
+  middleware: [requireSession] as const,
+  request: {
+    ...walkParams,
+    body: { content: { 'application/json': { schema: WalkChanges } }, required: true },
+  },
+  responses: {
+    200: json(Walk, 'The walk as it now is'),
+    400: error('Invalid fields'),
+    401: error('No valid session'),
+    404: error('No such walk among yours'),
+  },
+})
+
+const deleteWalkRoute = createRoute({
+  method: 'delete',
+  path: '/api/walks/{walkId}',
+  summary: 'Delete a walk with its finds, route and link',
+  security: [{ session: [] }],
+  middleware: [requireSession] as const,
+  request: walkParams,
+  responses: {
+    204: { description: 'The walk is gone, and its link with it' },
+    401: error('No valid session'),
+    404: error('No such walk among yours'),
+  },
+})
+
 const orNotFound = <T>(value: T | null) => {
   // Why: API-004
   if (!value) throw new HTTPException(404)
@@ -71,3 +103,11 @@ export const walks = new OpenAPIHono<SessionEnv>()
   .openapi(getWalkRoute, async (c) =>
     c.json(orNotFound(await findWalk(c.var.userId, c.req.valid('param').walkId)), 200),
   )
+  .openapi(updateWalkRoute, async (c) => {
+    const { walkId } = c.req.valid('param')
+    return c.json(orNotFound(await updateWalk(c.var.userId, walkId, c.req.valid('json'))), 200)
+  })
+  .openapi(deleteWalkRoute, async (c) => {
+    orNotFound(await deleteWalk(c.var.userId, c.req.valid('param').walkId))
+    return c.body(null, 204)
+  })
