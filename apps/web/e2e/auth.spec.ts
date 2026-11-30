@@ -95,3 +95,71 @@ test("AC3: a signed-out visitor goes to Sign in and comes back to the path asked
     await expect(page).toHaveURL('/')
   }
 })
+
+const signUpHeading = (page: Page) => page.getByRole('heading', { name: 'Sign up', level: 1 })
+
+const fillSignUp = async (page: Page, email: string, password: string) => {
+  await page.getByLabel('Email').fill(email)
+  await page.getByLabel('Password').fill(password)
+  await page.getByRole('button', { name: 'Sign up' }).click()
+}
+
+test('AC1: valid data opens the journal; an email in use or a short password says so under its field and keeps the email', async ({
+  page,
+  context,
+}) => {
+  const email = `walker-${crypto.randomUUID()}@example.com`
+
+  await page.goto('/sign-up')
+  await fillSignUp(page, email, 'a-long-test-password')
+
+  await expect(journalHeading(page)).toBeVisible()
+  await expect(page).toHaveURL('/')
+
+  await context.clearCookies()
+  await page.goto('/sign-up')
+  await fillSignUp(page, email, 'a-long-test-password')
+
+  const emailField = page.getByRole('group').filter({ has: page.getByLabel('Email') })
+  await expect(emailField).toContainText("There's already an account with this email.")
+  await expect(page.getByLabel('Email')).toHaveValue(email)
+  await expect(page).toHaveURL('/sign-up')
+
+  const fresh = `walker-${crypto.randomUUID()}@example.com`
+  await fillSignUp(page, fresh, 'seven77')
+
+  const passwordField = page.getByRole('group').filter({ has: page.getByLabel('Password') })
+  await expect(passwordField).toContainText('Use at least 8 characters.')
+  await expect(page.getByLabel('Email')).toHaveValue(fresh)
+})
+
+test("AC5: each screen's link opens the other, without carrying redirect", async ({ page }) => {
+  await page.goto('/sign-in?redirect=%2F%3Fref%3Dmail')
+  await expect(page.getByText('No account yet?')).toBeVisible()
+  await page.getByRole('link', { name: 'Sign up' }).click()
+
+  await expect(signUpHeading(page)).toBeVisible()
+  await expect(page).toHaveURL('/sign-up')
+
+  await expect(page.getByText('Have an account?')).toBeVisible()
+  await page.getByRole('link', { name: 'Sign in' }).click()
+
+  await expect(signInHeading(page)).toBeVisible()
+  await expect(page).toHaveURL('/sign-in')
+})
+
+test('D9: a malformed email says "Enter a valid email." under Email', async ({ page }) => {
+  await page.goto('/sign-up')
+  await fillSignUp(page, 'walker.example.com', 'a-long-test-password')
+
+  const emailField = page.getByRole('group').filter({ has: page.getByLabel('Email') })
+  await expect(emailField).toContainText('Enter a valid email.')
+})
+
+test('a signed-in visitor who opens Sign up goes to the journal', async ({ page }) => {
+  await signUp(page)
+  await page.goto('/sign-up')
+
+  await expect(journalHeading(page)).toBeVisible()
+  await expect(page).toHaveURL('/')
+})

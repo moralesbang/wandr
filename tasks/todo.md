@@ -140,14 +140,14 @@ End-to-end runs need `bun run services` and `bun run --cwd apps/api db:migrate:t
 **Description:** The Sign up screen on the shared form, D9's email message in the contract, and the links from each screen to the other (spec D1, D2's `useSignUp`, D5's "Sign up ignores `redirect`", D6, D9).
 
 **Acceptance criteria:**
-- [ ] AC1: valid data lands on `/` with the "Journal" heading. An email in use shows "There's already an account with this email." under Email, and a 7-character password shows "Use at least 8 characters." under Password; both keep the email typed.
-- [ ] AC5: "No account yet? **Sign up**" on Sign in opens `/sign-up`; "Have an account? **Sign in**" on Sign up opens `/sign-in`. Neither carries `redirect`.
-- [ ] D9: `Credentials.email` says "Enter a valid email." for a malformed address, in the API's 400 and under the form's Email field. A signed-in visitor who opens `/sign-up` goes to `/`.
+- [x] AC1: valid data lands on `/` with the "Journal" heading. An email in use shows "There's already an account with this email." under Email, and a 7-character password shows "Use at least 8 characters." under Password; both keep the email typed.
+- [x] AC5: "No account yet? **Sign up**" on Sign in opens `/sign-up`; "Have an account? **Sign in**" on Sign up opens `/sign-in`. Neither carries `redirect`.
+- [x] D9: `Credentials.email` says "Enter a valid email." for a malformed address, in the API's 400 and under the form's Email field. A signed-in visitor who opens `/sign-up` goes to `/`.
 
 **Verification:**
-- [ ] `auth.spec.ts`: the AC1 and AC5 tests.
-- [ ] `bun run codegen` regenerates `openapi.json` and `schema.gen.ts` if they change, committed with the change. `bun run --cwd apps/api test` passes; its malformed-email case may assert the new message, nothing else changes.
-- [ ] `bun run --cwd apps/web test`, `bun run typecheck`, `bun run lint` and e2e pass on both projects.
+- [x] `auth.spec.ts`: the AC1 and AC5 tests.
+- [x] `bun run codegen` regenerates `openapi.json` and `schema.gen.ts` if they change, committed with the change. `bun run --cwd apps/api test` passes; its malformed-email case may assert the new message, nothing else changes.
+- [x] `bun run --cwd apps/web test`, `bun run typecheck`, `bun run lint` and e2e pass on both projects.
 
 **Dependencies:** Task 4
 

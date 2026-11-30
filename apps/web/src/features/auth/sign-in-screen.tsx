@@ -1,6 +1,7 @@
-import { useNavigate, useSearch } from '@tanstack/react-router'
+import { Link, useNavigate, useSearch } from '@tanstack/react-router'
 import { useSignIn } from '@/api/sessions/use-sign-in'
-import { Card, CardContent, CardHeader } from '@/components/ui/card'
+import { Button } from '@/components/ui/button'
+import { AuthPanel } from './auth-panel'
 import { CredentialsForm } from './credentials-form'
 
 export const SignInScreen = () => {
@@ -10,23 +11,25 @@ export const SignInScreen = () => {
   const { signIn, error } = useSignIn()
 
   return (
-    <main className="flex min-h-screen flex-col items-center gap-6 bg-background px-4 py-12">
-      <img src="/favicon.svg" alt="" width={48} height={48} className="size-12" />
-      <Card className="w-full max-w-panel">
-        <CardHeader>
-          <h1 className="type-title">Sign in</h1>
-        </CardHeader>
-        <CardContent>
-          <CredentialsForm
-            submitLabel="Sign in"
-            passwordAutoComplete="current-password"
-            error={error}
-            onSubmit={(credentials) =>
-              signIn(credentials, { onSuccess: () => navigate({ href: redirect ?? '/' }) })
-            }
-          />
-        </CardContent>
-      </Card>
-    </main>
+    <AuthPanel
+      title="Sign in"
+      footer={
+        <>
+          No account yet?
+          <Button asChild variant="link" className="px-2">
+            <Link to="/sign-up">Sign up</Link>
+          </Button>
+        </>
+      }
+    >
+      <CredentialsForm
+        submitLabel="Sign in"
+        passwordAutoComplete="current-password"
+        error={error}
+        onSubmit={(credentials) =>
+          signIn(credentials, { onSuccess: () => navigate({ href: redirect ?? '/' }) })
+        }
+      />
+    </AuthPanel>
   )
 }

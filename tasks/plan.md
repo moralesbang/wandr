@@ -37,7 +37,7 @@ Details, acceptance criteria and verification for each task are in [`todo.md`](.
 - [ ] The branch is pushed and CI's e2e job passes on `chromium` and `webkit`; review with the owner before Phase 3
 
 ### Phase 3: Sign up and Sign out
-- [ ] Task 5: Sign up and the links between the screens (AC1, AC5, D9)
+- [x] Task 5: Sign up and the links between the screens (AC1, AC5, D9)
 - [ ] Task 6: Sign out (AC4)
 
 ### Checkpoint: Core

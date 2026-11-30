@@ -5,7 +5,7 @@ import { z } from 'zod'
 // upper bound keeps argon2 from hashing arbitrarily large input.
 export const Credentials = z
   .object({
-    email: z.string().trim().toLowerCase().pipe(z.email().max(254)),
+    email: z.string().trim().toLowerCase().pipe(z.email('Enter a valid email.').max(254)),
     password: z.string().min(8, 'Use at least 8 characters.').max(256),
   })
   .meta({ id: 'Credentials' })
