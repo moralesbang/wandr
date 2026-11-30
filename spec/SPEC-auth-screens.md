@@ -134,7 +134,7 @@ Added with the shadcn CLI into `components/ui/`, themed by the Design System: `i
 - **Checked in CI on 2026-11-30:** WebKit on `ubuntu-24.04` drops the cookie over `http://localhost`, so the fallback below is in place.
 - **If Linux WebKit drops the cookie:** serve the end-to-end tests over HTTPS.
   - `apps/api/src/index.ts` passes `tls` to `Bun.serve` when two optional variables, `TLS_CERT_FILE` and `TLS_KEY_FILE`, are set. Production never sets them; Railway terminates TLS.
-  - A Playwright `globalSetup` generates a throwaway self-signed certificate for `localhost` with `openssl` into a git-ignored folder.
+  - Playwright's web server command runs `e2e/support/certificate.ts` before it starts the API. The script generates a throwaway self-signed certificate for `localhost` with `openssl` into a git-ignored folder. A `globalSetup` can't do it: Playwright starts the web server before any global setup, and the API needs the certificate to start.
   - `playwright.config.ts` switches `baseURL` and the health check to `https://localhost:3100` and sets `ignoreHTTPSErrors: true`.
   - These two variables are pre-approved for this fallback only. Any other variable is still an Ask first.
 

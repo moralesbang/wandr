@@ -49,9 +49,3 @@ The tests run at phone size, where Point 3 of the sample route lies beyond the m
 `apps/web/e2e/support/accounts.ts`
 
 The end-to-end tests share one running API and its database, which nothing empties between tests, and failed sign-ins are throttled by email (SPEC-accounts-sessions D6). A new email for every account keeps each test independent of the others' data and of the throttle.
-
-### DEC-E2E-009 — The web server command makes the certificate
-
-`apps/web/e2e/support/certificate.ts`
-
-SPEC-auth-screens D10 planned a Playwright `globalSetup` for the certificate, but Playwright starts its web server before any global setup, and the API needs the certificate to start. The web server command runs the certificate script first, then starts the API.
