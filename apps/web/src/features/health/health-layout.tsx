@@ -1,6 +1,6 @@
-import type { ReactNode } from 'react'
+import type { HealthLayoutProps } from './health-layout.types'
 
-export const HealthLayout = ({ children }: { children: ReactNode }) => (
+export const HealthLayout = ({ children }: HealthLayoutProps) => (
   <main className="mx-auto flex max-w-measure flex-col gap-8 px-4 py-12">
     <header className="flex flex-col gap-2">
       <h1 className="type-title">Wandr</h1>

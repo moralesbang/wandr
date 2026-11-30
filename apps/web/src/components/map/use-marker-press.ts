@@ -1,19 +1,7 @@
 import { useEffect, useLayoutEffect, useRef } from 'react'
 import { useMap } from 'react-map-gl/maplibre'
-import { isTap } from './tap'
-
-export type LngLat = { lng: number; lat: number }
-
-export type MarkerPress = {
-  /** Whether a drag that starts here edits. When false, the drag reaches the map and pans it. */
-  edits: boolean
-  onTap: () => void
-  /** Delete or Backspace on the focused marker. Returns whether it deleted, to keep the key's usual meaning when not. */
-  onDeleteKey?: () => boolean
-  onDragStart?: () => void
-  onDrag?: (at: LngLat) => void
-  onDragEnd?: (at: LngLat) => void
-}
+import type { LngLat, MarkerPress } from './map.types'
+import { isTap } from './tap.utils'
 
 /**
  * Turns presses on a marker into a tap or a drag, and decides who gets the drag.

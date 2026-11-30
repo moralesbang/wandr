@@ -19,7 +19,7 @@
     "import/no-unassigned-import": [
       "error",
       {
-        "allow": ["**/*.css", "@testing-library/jest-dom/vitest"]
+        "allow": ["**/*.css", "**/*.effects", "@testing-library/jest-dom/vitest"]
       }
     ]
   },
@@ -55,6 +55,35 @@
       "files": ["apps/web/src/features/**"],
       "rules": {
         "wandr/no-cross-feature-imports": "error"
+      }
+    },
+    {
+      "files": ["apps/web/src/**/*.ts", "apps/web/src/**/*.tsx"],
+      "excludeFiles": [
+        "apps/web/src/components/ui/**",
+        "apps/web/src/routes/**",
+        "apps/web/src/main.tsx",
+        "apps/web/src/lib/utils.ts",
+        "apps/web/src/api/client.ts",
+        "apps/web/src/api/query-client.ts",
+        "apps/web/src/api/*/queries.ts",
+        "apps/web/src/**/*.gen.ts",
+        "apps/web/src/**/*.test.ts",
+        "apps/web/src/**/*.test.tsx",
+        "apps/web/src/test-setup.ts"
+      ],
+      "rules": {
+        "wandr/one-kind-per-file": "error",
+        "wandr/one-component-per-file": "error",
+        "wandr/one-hook-per-file": "error",
+        "wandr/props-in-types-file": "error",
+        "wandr/pure-utils": "error"
+      }
+    },
+    {
+      "files": ["apps/web/src/**/*.ts", "apps/web/src/**/*.tsx"],
+      "rules": {
+        "wandr/owned-files-private": "error"
       }
     }
   ]

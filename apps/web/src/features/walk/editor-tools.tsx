@@ -1,19 +1,8 @@
 import { useEffect } from 'react'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
-import type { Tool } from './resolve-gesture'
-
-const tools: { tool: Tool; name: string }[] = [
-  { tool: 'view', name: 'View' },
-  { tool: 'add-find', name: 'Add find' },
-  { tool: 'route', name: 'Route' },
-]
-
-const isTool = (value: string): value is Tool => tools.some(({ tool }) => tool === value)
-
-export type EditorToolsProps = {
-  tool: Tool
-  onChange: (tool: Tool) => void
-}
+import type { EditorToolsProps } from './editor-tools.types'
+import { isTool } from './editor-tools.utils'
+import { tools } from './editor-tools.constants'
 
 /** The map's tools: one active at a time, until another is picked; Escape returns to View. */
 export const EditorTools = ({ tool, onChange }: EditorToolsProps) => {

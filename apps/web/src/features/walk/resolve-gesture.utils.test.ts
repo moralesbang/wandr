@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest'
-import { resolveGesture, type GestureTarget, type Tool } from './resolve-gesture'
+import type { GestureTarget, Tool } from './gesture.types'
+import { resolveGesture } from './resolve-gesture.utils'
 
 const targets: GestureTarget[] = [
   { kind: 'map' },

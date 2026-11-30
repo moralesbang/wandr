@@ -1,6 +1,5 @@
 import type { RoutePoint } from '@wandr/sharing'
-
-type At = { lng: number; lat: number }
+import type { At } from './route-edits.types'
 
 /** Route edits as pure functions: each returns a new route, and every point keeps its ID. */
 

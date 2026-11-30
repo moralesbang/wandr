@@ -1,16 +1,7 @@
-import { createContext, useContext, type ReactNode } from 'react'
+import { useContext } from 'react'
 import { cn } from '@/lib/utils'
-
-const InsideMain = createContext(false)
-
-type FrameProps = { className?: string; children: ReactNode }
-
-// A layout's <main>: what renders inside it knows the page already has its landmark.
-export const MainLandmark = ({ className, children }: FrameProps) => (
-  <main className={className}>
-    <InsideMain.Provider value>{children}</InsideMain.Provider>
-  </main>
-)
+import { InsideMain } from './frame.constants'
+import type { FrameProps } from './frame.types'
 
 // A page's frame: its own <main>, as tall as the screen; or, inside a layout's <main>, the
 // space left under the layout's header. A fallback shown inside the journal then has neither a
