@@ -1,6 +1,5 @@
 import path from 'node:path'
 
-
 export type Kind = 'component' | 'hook' | 'types' | 'utils' | 'constants' | 'effects'
 
 export const SUFFIX_KINDS = ['types', 'utils', 'constants', 'effects'] as const

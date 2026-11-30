@@ -3,7 +3,6 @@ import path from 'node:path'
 import { defineRule } from '@oxlint/plugins'
 import { toPosix } from '../code-organization.ts'
 
-
 const SRC = /^(?<src>.*\/src)\//
 const ALIAS = '@/'
 const OWNED = /^(?<name>[^.]+)\.(?<kind>types|utils|constants|effects)(\.ts)?$/

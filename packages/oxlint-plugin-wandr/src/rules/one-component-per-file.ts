@@ -7,7 +7,6 @@ import {
   toPosix,
 } from '../code-organization.ts'
 
-
 export const oneComponentPerFile = defineRule({
   meta: {
     type: 'suggestion',

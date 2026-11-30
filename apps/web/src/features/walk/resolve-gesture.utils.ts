@@ -1,4 +1,3 @@
-
 import type { EditorAction, Gesture, GestureTarget, Tool } from './gesture.types'
 import { none, pan } from './resolve-gesture.constants'
 

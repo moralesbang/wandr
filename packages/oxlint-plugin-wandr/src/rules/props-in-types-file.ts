@@ -1,7 +1,6 @@
 import { defineRule } from '@oxlint/plugins'
 import { isComponentName, kindOf, toPosix } from '../code-organization.ts'
 
-
 type Node = { type: string; [key: string]: unknown }
 
 const hasTypeLiteral = (node: unknown): boolean => {

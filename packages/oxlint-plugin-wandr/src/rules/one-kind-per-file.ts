@@ -10,7 +10,6 @@ import {
   toPosix,
 } from '../code-organization.ts'
 
-
 const HOLDS: Record<Kind, string> = {
   component: 'its component',
   hook: 'its hook and the functions it keeps private',

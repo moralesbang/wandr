@@ -1,7 +1,6 @@
 import { defineRule } from '@oxlint/plugins'
 import { isHookName, kindOf, toPosix } from '../code-organization.ts'
 
-
 type Node = { type: string; [key: string]: unknown }
 
 const IMPURE_GLOBALS = new Set([

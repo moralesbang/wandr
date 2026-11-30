@@ -1,7 +1,6 @@
 import { defineRule } from '@oxlint/plugins'
 import { declarationsOf, hookNameOf, isHookName, kindOf, toPosix } from '../code-organization.ts'
 
-
 export const oneHookPerFile = defineRule({
   meta: {
     type: 'suggestion',

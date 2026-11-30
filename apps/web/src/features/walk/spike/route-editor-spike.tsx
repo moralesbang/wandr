@@ -17,7 +17,6 @@ import { newId } from './route-editor-spike.effects'
 import type { Mode } from './route-editor-spike.types'
 import { describe, sampleRoute } from './route-editor-spike.utils'
 
-
 export const RouteEditorSpike = () => {
   const [mode, setMode] = useState<Mode>('edit')
   const [tool, setTool] = useState<Tool>('route')
