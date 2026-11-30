@@ -31,14 +31,14 @@ Every task needs `bun run services` running. Its acceptance tests go in `apps/ap
 **Description:** The first route behind a session, the middleware every journal route will use, the `session` security scheme on the OpenAPI document, and the helper that signs a test request in as a given user (spec D1, D5, D7).
 
 **Acceptance criteria:**
-- [ ] AC5: with a valid cookie the route returns 200 `{ user: { email } }`; an expired or unknown session gets 401 with the `unauthorized` body; under 15 days left extends `expires_at` and sends the cookie again; 15 days or more left changes nothing and sends no cookie.
-- [ ] AC7: `signInAs(email?)` inserts a user and a session without hashing a password and returns `{ userId, cookie }`, usable as a `Cookie` header in `app.request()`.
-- [ ] `openapi.json` declares the `session` cookie security scheme and `GET /api/auth/session` requires it.
+- [x] AC5: with a valid cookie the route returns 200 `{ user: { email } }`; an expired or unknown session gets 401 with the `unauthorized` body; under 15 days left extends `expires_at` and sends the cookie again; 15 days or more left changes nothing and sends no cookie.
+- [x] AC7: `signInAs(email?)` inserts a user and a session without hashing a password and returns `{ userId, cookie }`, usable as a `Cookie` header in `app.request()`.
+- [x] `openapi.json` declares the `session` cookie security scheme and `GET /api/auth/session` requires it.
 
 **Verification:**
-- [ ] Acceptance tests for AC5 and AC7 pass.
-- [ ] `bun run codegen` updates `openapi.json` and `schema.gen.ts`, committed with the change.
-- [ ] `bun run --cwd apps/api test`, `bun run typecheck` and `bun run lint` pass.
+- [x] Acceptance tests for AC5 and AC7 pass.
+- [x] `bun run codegen` updates `openapi.json` and `schema.gen.ts`, committed with the change.
+- [x] `bun run --cwd apps/api test`, `bun run typecheck` and `bun run lint` pass.
 
 **Dependencies:** Task 1
 
@@ -53,8 +53,8 @@ Every task needs `bun run services` running. Its acceptance tests go in `apps/ap
 
 ## Checkpoint: Core
 
-- [ ] `bun run --cwd apps/api test`, `bun run typecheck` and `bun run lint` pass
-- [ ] `bun run codegen` leaves no diff
+- [x] `bun run --cwd apps/api test`, `bun run typecheck` and `bun run lint` pass
+- [x] `bun run codegen` leaves no diff
 
 ## Task 3: Sign up
 

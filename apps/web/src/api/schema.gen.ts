@@ -49,6 +49,51 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/auth/session": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Who is signed in */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The signed-in user */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Session"];
+                    };
+                };
+                /** @description No valid session */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorBody"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -62,6 +107,22 @@ export interface components {
         };
         /** @enum {string} */
         CheckStatus: "up" | "down";
+        Session: {
+            user: {
+                email: string;
+            };
+        };
+        ErrorBody: {
+            error: {
+                /** @enum {string} */
+                code: "bad_request" | "unauthorized" | "not_found" | "internal";
+                message: string;
+                issues?: {
+                    path: (string | number)[];
+                    message: string;
+                }[];
+            };
+        };
     };
     responses: never;
     parameters: never;

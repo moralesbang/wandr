@@ -22,10 +22,10 @@ Details, acceptance criteria and verification for each task are in [`todo.md`](.
 
 ### Phase 1: The session core
 - [x] Task 1: Test setup and session tokens
-- [ ] Task 2: `GET /api/auth/session`, `requireSession` and `signInAs()` (AC5, AC7)
+- [x] Task 2: `GET /api/auth/session`, `requireSession` and `signInAs()` (AC5, AC7)
 
 ### Checkpoint: Core
-- [ ] `bun run --cwd apps/api test`, `bun run typecheck` and `bun run lint` pass; generated files are current
+- [x] `bun run --cwd apps/api test`, `bun run typecheck` and `bun run lint` pass; generated files are current
 
 ### Phase 2: Accounts
 - [ ] Task 3: Sign up (AC1, AC2, AC4)
