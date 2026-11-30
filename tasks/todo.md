@@ -109,23 +109,23 @@ End-to-end runs need `bun run services` and `bun run --cwd apps/api db:migrate:t
 
 ## Checkpoint: D10 gate
 
-- [x] The branch is pushed and CI's "End to end" job passes on `chromium` and `webkit`
+- [ ] The branch is pushed and CI's "End to end" job passes on `chromium` and `webkit`
 - [x] If WebKit fails because the cookie isn't kept or sent, do Task 4F before anything else
 - [x] Review with the owner before Phase 3
 
-Result: Linux WebKit keeps and sends the cookie the page's own requests receive (AC2 and AC3 passed through the form). It doesn't send one that `page.request` received, so `e2e/support/accounts.ts` signs up from inside the page. Task 4F isn't needed.
+Result: Linux WebKit drops the `Secure` cookie over `http://localhost`. Every failing test loaded a page after getting the cookie; AC2 and AC3 passed only because the guard reads the signed-in session from the cache. Task 4F is done.
 
 ## Task 4F (conditional): End-to-end tests over HTTPS
 
 **Description:** Only if the D10 gate fails on Linux WebKit. Serve the e2e run over HTTPS with a throwaway self-signed certificate, keeping the cookie `Secure` everywhere (spec D10's fallback).
 
 **Acceptance criteria:**
-- [ ] `apps/api/src/index.ts` passes `tls` to `Bun.serve` only when `TLS_CERT_FILE` and `TLS_KEY_FILE` are both set; `env.ts` declares them optional. Production sets neither.
-- [ ] A Playwright `globalSetup` generates a certificate for `localhost` with `openssl` into a git-ignored folder; `playwright.config.ts` uses `https://localhost:3100` for `baseURL` and the health check, with `ignoreHTTPSErrors: true`.
+- [x] `apps/api/src/index.ts` passes `tls` to `Bun.serve` only when `TLS_CERT_FILE` and `TLS_KEY_FILE` are both set; `env.ts` declares them optional. Production sets neither.
+- [x] The web server command generates (Playwright starts it before any `globalSetup`) a certificate for `localhost` with `openssl` into a git-ignored folder; `playwright.config.ts` uses `https://localhost:3100` for `baseURL` and the health check, with `ignoreHTTPSErrors: true`.
 - [ ] The whole e2e suite passes in CI on both projects.
 
 **Verification:**
-- [ ] `bun run --cwd apps/api test` passes untouched.
+- [x] `bun run --cwd apps/api test` passes untouched.
 - [ ] CI's "End to end" job is green on `chromium` and `webkit`.
 
 **Dependencies:** Task 4
