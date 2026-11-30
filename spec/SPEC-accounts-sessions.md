@@ -1,6 +1,6 @@
 # Spec: Accounts and sessions — V1
 
-Status: proposed · Issue: [moralesbang/wandr#33](https://github.com/moralesbang/wandr/issues/33) · Scope: M1 ([`docs/02-mvp-scope.md` §6](../docs/02-mvp-scope.md#6-must-have))
+Status: implemented · Issue: [moralesbang/wandr#33](https://github.com/moralesbang/wandr/issues/33) · Scope: M1 ([`docs/02-mvp-scope.md` §6](../docs/02-mvp-scope.md#6-must-have))
 
 The issue is the source for the objective, the acceptance criteria AC1–AC7 and what's out of scope; this spec doesn't restate them. It records what the issue and the docs leave open, and adds **AC8** (failed sign-in throttling), which extends the issue's scope at the owner's request.
 
