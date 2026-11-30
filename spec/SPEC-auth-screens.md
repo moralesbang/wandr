@@ -36,12 +36,15 @@ New resource `sessions` in `apps/web/src/api/sessions/`, following DL-001 to DL-
 | `use-sign-out.ts` | `{ signOut, isSigningOut, error }`. On success, `queryClient.clear()`: nothing one account cached may outlive its session in the tab. |
 
 - Hooks never navigate (DL-010): screens pass `onSuccess` in the action call.
+- **Offline fails at once.** Queries and mutations use `networkMode: 'always'` app-wide, and queries don't retry while the browser is offline. TanStack Query's default would pause the request and leave a loading mark or a spinning button up until the network returned.
+- **Other tabs follow.** Sign-in, sign-up and sign-out post on a `BroadcastChannel`. Every other tab clears its cache and runs `router.invalidate()`, so its guards run again against the new session. `invalidateQueries` alone wouldn't do it: the guards use `ensureQueryData`, which answers from the cache.
 - **`ApiError` carries the body.** The forms need the API's `issues` and `message` (D6). `unwrap` passes the response's `error` (an `ErrorBody`) into `ApiError`, as `body?: ErrorBody`. The status-only behavior (404 → `notFound()`, anything else not ok → `ApiError`) doesn't change.
 
 ### D3 — The guard
 
 - `routes/_journal.tsx`'s `beforeLoad` runs `context.queryClient.ensureQueryData(sessionQueries.current())`. With `null` it throws `redirect({ to: '/sign-in', search: { redirect: location.href } })`, where `location.href` is the path, search and hash the visitor asked for (AC3).
 - `/sign-in` and `/sign-up` run the same check in their `beforeLoad`: a visitor who is already signed in goes to the validated `redirect` (D5) or `/`.
+- **A failed session check** (5xx or network) shows the error screen on journal pages, so nothing private renders without a confirmed session. On `/sign-in` and `/sign-up` it counts as signed out and the form shows: the API decides once the credentials arrive, and an error page there would leave no way in.
 - A 401 from a journal API call after the guard passed (a session that expired mid-visit) is not handled here: no journal API call exists yet. See Deferred.
 
 ### D4 — The journal layout and Sign out
@@ -53,6 +56,7 @@ New resource `sessions` in `apps/web/src/api/sessions/`, following DL-001 to DL-
 - While it's sending, the button is disabled and shows a `Spinner`.
 - If it fails, an `Alert` (`role="alert"`) under the header says "Couldn't sign out. Try again." and the visitor stays on the page.
 - Every journal page gets Sign out because every journal route sits under this layout (AC4).
+- The layout's `<main>` is a `MainLandmark` (`components/page-frame.tsx`). The fallback screens (error, not found, loading) render through `PageFrame`. On their own they get a `<main>` as tall as the screen. Inside the layout they get only the space under the header, so a journal page that fails shows no second `<main>`.
 
 ### D5 — `redirect`
 
@@ -61,8 +65,8 @@ New resource `sessions` in `apps/web/src/api/sessions/`, following DL-001 to DL-
 1. Not a string, or not starting with `/` → `undefined`.
 2. Parse it with `new URL(value, location.origin)`. A parse error, or an origin different from `location.origin`, → `undefined`.
 3. A parsed path that starts with `//` → `undefined`: `/.//evil.example` has this origin, but what is left of it is protocol-relative and leaves the app when followed.
-4. A path that starts with `/sign-in` or `/sign-up` → `undefined`, so signing in can't loop.
-5. Otherwise return the parsed `pathname + search + hash`.
+4. A path that starts with `/sign-in` or `/sign-up`, compared decoded and lowercased → `undefined`, so signing in can't loop. The router reads `/Sign-In` and `/%73ign-in` as Sign in. A path that doesn't decode → `undefined`.
+5. Otherwise return the parsed `pathname + search + hash`, with every `$` in the path escaped as `%24`. `navigate({ href })` reads `$` in a path as a parameter, so `/walks/$abc` would land on `/walks/undefined`.
 
 The URL parser does the hard part: `//evil.example`, `/\evil.example` and `/` followed by a tab or newline and then `/evil.example` all resolve to another origin, and are rejected.
 
@@ -104,6 +108,9 @@ Both screens share one form component in `features/auth/` (one feature, so WEB-0
 | Network failure or 5xx on sign-up | Alert | "Couldn't create your account. Try again." |
 | Sign out fails | Alert under the journal header | "Couldn't sign out. Try again." |
 | Malformed email (client and API) | Under Email | "Enter a valid email." (D9) |
+| The browser is offline | A banner floating at the bottom, `role="status"` | "You're offline." |
+| Sign in, sign up or sign out fails while offline | Its Alert | "You're offline. Connect and try again." |
+| A page can't load while offline | The error screen | `h1` "You're offline.", then "Connect and try again." |
 
 ### D7 — Light, dark and 360 px
 
@@ -124,7 +131,7 @@ Added with the shadcn CLI into `components/ui/`, themed by the Design System: `i
 #33 left this open. The cookie stays `Secure` in every environment (#33's AC4), so relaxing `Secure` outside production is not an option.
 
 - **Checked on 2026-11-29**, on macOS with Playwright's WebKit build `webkit-2388`. A `Secure; HttpOnly; SameSite=Lax` cookie set by `http://localhost` is kept and sent back, on navigation and on `fetch`. Chromium does the same.
-- **Not yet checked:** CI runs WebKit on `ubuntu-24.04`, which uses a different network stack. The first slice that signs in through the browser MUST pass in CI on both Playwright projects before the remaining slices build on it.
+- **Checked in CI on 2026-11-30:** WebKit on `ubuntu-24.04` drops the cookie over `http://localhost`, so the fallback below is in place.
 - **If Linux WebKit drops the cookie:** serve the end-to-end tests over HTTPS.
   - `apps/api/src/index.ts` passes `tls` to `Bun.serve` when two optional variables, `TLS_CERT_FILE` and `TLS_KEY_FILE`, are set. Production never sets them; Railway terminates TLS.
   - A Playwright `globalSetup` generates a throwaway self-signed certificate for `localhost` with `openssl` into a git-ignored folder.
