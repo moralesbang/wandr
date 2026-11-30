@@ -1,6 +1,7 @@
 import { Outlet, useNavigate } from '@tanstack/react-router'
 import { LogOut } from 'lucide-react'
 import { useSignOut } from '@/api/sessions/use-sign-out'
+import { MainLandmark } from '@/components/page-frame'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Spinner } from '@/components/ui/spinner'
@@ -10,7 +11,7 @@ export const JournalLayout = () => {
   const { signOut, isSigningOut, error } = useSignOut()
 
   return (
-    <>
+    <div className="flex min-h-screen flex-col">
       <header className="flex items-center justify-between border-b py-1 pr-1 pl-4">
         <p className="type-heading">Wandr</p>
         <Button
@@ -32,9 +33,9 @@ export const JournalLayout = () => {
           </Alert>
         </div>
       )}
-      <main>
+      <MainLandmark className="flex flex-1 flex-col">
         <Outlet />
-      </main>
-    </>
+      </MainLandmark>
+    </div>
   )
 }

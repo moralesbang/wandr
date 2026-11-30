@@ -344,3 +344,30 @@ test.describe('the fallback screens use touch targets of at least 44 x 44 px', (
     }
   })
 })
+
+test.describe('a journal page that cannot load', () => {
+  test('shows the error inside the journal layout: one main landmark, under the header, no scroll', async ({
+    page,
+  }) => {
+    await signUp(page)
+    // The journal page's own chunk: the journal heading's code, without the layout's Sign out.
+    // Blocking it fails the page while the layout around it still loads.
+    await page.route('**/assets/_journal-*.js', async (route) => {
+      const response = await route.fetch()
+      const code = await response.text()
+      if (code.includes('Journal') && !code.includes('Sign out')) return route.abort()
+      return route.fulfill({ response })
+    })
+    await page.goto('/')
+
+    await expect(page.getByRole('heading', { name: ERROR_HEADING, exact: true })).toBeVisible({
+      timeout: ERROR_SCREEN_TIMEOUT,
+    })
+    await expect(page.getByRole('button', { name: 'Sign out' })).toBeVisible()
+    await expect(page.getByRole('main')).toHaveCount(1)
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollHeight - document.documentElement.clientHeight,
+    )
+    expect(overflow).toBeLessThanOrEqual(0)
+  })
+})
