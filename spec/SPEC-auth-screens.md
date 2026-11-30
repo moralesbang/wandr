@@ -1,6 +1,6 @@
 # Spec: Sign in, sign up and the journal guard — V1
 
-Status: proposed · Issue: [moralesbang/wandr#34](https://github.com/moralesbang/wandr/issues/34) · Scope: M1 ([`docs/02-mvp-scope.md` §6](../docs/02-mvp-scope.md#6-must-have)) · Builds on: [`SPEC-accounts-sessions.md`](SPEC-accounts-sessions.md) (implemented)
+Status: implemented · Issue: [moralesbang/wandr#34](https://github.com/moralesbang/wandr/issues/34) · Scope: M1 ([`docs/02-mvp-scope.md` §6](../docs/02-mvp-scope.md#6-must-have)) · Builds on: [`SPEC-accounts-sessions.md`](SPEC-accounts-sessions.md) (implemented)
 
 The issue is the source for the objective, the acceptance criteria AC1–AC6 and what's out of scope; this spec doesn't restate them. It records what the issue and the docs leave open, as decisions D1–D10, so the work can be built without stopping to ask.
 
