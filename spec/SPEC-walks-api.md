@@ -20,15 +20,15 @@ Schemas live in `packages/contract/src/walks.ts` and are exported from its index
 | `PATCH /api/walks/:walkId` | `WalkChanges` | `200` `Walk` | `400`, `401`, `404` |
 | `DELETE /api/walks/:walkId` | — | `204` | `401`, `404` |
 
-- `NewWalk` = `{ title, walkedOn }`.
-  - `title`: trimmed, then 1 to 120 characters. Empty after trimming gets `"Give your walk a name."`, the copy in [`docs/04-flows.md` §4](../docs/04-flows.md#4-states-and-microcopy).
-  - `walkedOn`: a calendar date as `YYYY-MM-DD` (`z.iso.date()`), required. "Defaults to today" is the SPA's job: only the browser knows the walker's today (see D5).
-- `WalkChanges` = `{ title?, walkedOn? }` with the same rules. An empty object is valid and changes nothing.
-- `Walk` = `{ id, title, walkedOn, finds, route, link }`:
+- `NewWalk` = `{ title, date }`.
+  - `title`: trimmed, then 1 to 120 characters. Empty after trimming gets `"Give your walk a name."`, the copy in [`docs/04-flows.md` §4](../docs/04-flows.md#4-states-and-microcopy); over 120 gets `"Keep the name under 120 characters."`.
+  - `date`: the day of the walk, as `YYYY-MM-DD` (`z.iso.date()`), required. "Defaults to today" is the SPA's job: only the browser knows the walker's today (see D5).
+- `WalkChanges` = `{ title?, date? }` with the same rules. An empty object is valid and changes nothing.
+- `Walk` = `{ id, title, date, finds, route, link }`:
   - `finds`: `Find[]` in the order they were added (`created_at`, then `id`). `Find` = `{ id, lat, lng, note, photoId }`, with `note` and `photoId` nullable. The schema lives here because the walk returns it; [#38](https://github.com/moralesbang/wandr/issues/38) reuses it for its routes.
   - `route`: `RoutePoint[]` ordered by `seq`. `RoutePoint` = `{ id, lat, lng }`. Empty until E4.
   - `link`: `Link | null`. `Link` = `{ token, startPointId, endPointId, findIds }`, the ends nullable. `null` until E6, which may add fields to it.
-- `WalkSummary` = `{ id, title, walkedOn, findCount, hasLink, bounds }`. `bounds` = `{ south, west, north, east } | null`: the smallest box around the walk's finds and route points, `null` when it has neither.
+- `WalkSummary` = `{ id, title, date, findCount, hasLink, bounds }`. `bounds` = `{ south, west, north, east } | null`: the smallest box around the walk's finds and route points, `null` when it has neither.
 - POST and PATCH answer with the whole `Walk`, so the SPA can put the response in its cache without another request.
 - `openapi.json` and `apps/web/src/api/schema.gen.ts` are regenerated and committed (WS-005).
 
@@ -50,7 +50,7 @@ The existing `on delete cascade` foreign keys remove its finds, route points, li
 
 ### D5 — Dates
 
-`walked_on` stays a Postgres `date` and travels as the `YYYY-MM-DD` string Drizzle already returns, never as a `Date`, so no time zone can move it by a day. The API accepts any valid date, past or future.
+The API calls the field `date`; the column stays `walked_on`, and `db/walks.ts` maps one to the other. `walked_on` stays a Postgres `date` and travels as the `YYYY-MM-DD` string Drizzle already returns, never as a `Date`, so no time zone can move it by a day. The API accepts any valid date, past or future.
 
 ### D6 — The ownership and session tests walk `openapi.json` (AC4, AC5, T-005, T-006)
 
@@ -112,5 +112,4 @@ apps/web/src/api/schema.gen.ts                  regenerated
 
 ## Open questions
 
-- **Title length.** 120 characters is a guess with no copy for it in the flows; the message would be `"Keep the name under 120 characters."` unless you prefer another limit or wording.
-- **Field name.** `walkedOn` mirrors the column. `date` would be shorter for the SPA; say if you prefer it.
+None. The owner chose `date` as the field name and 120 characters as the title's limit (2026-11-30).
