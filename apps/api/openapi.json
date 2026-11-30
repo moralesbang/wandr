@@ -245,6 +245,16 @@
         }
       }
     },
+    "/api/auth/sign-out": {
+      "post": {
+        "summary": "Sign out of the current session",
+        "responses": {
+          "204": {
+            "description": "Signed out, or already signed out; the session cookie is cleared"
+          }
+        }
+      }
+    },
     "/api/auth/session": {
       "get": {
         "summary": "Who is signed in",

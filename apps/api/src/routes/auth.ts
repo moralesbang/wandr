@@ -1,9 +1,9 @@
 import { createRoute, OpenAPIHono } from '@hono/zod-openapi'
 import { Credentials, ErrorBody, Session } from '@wandr/contract'
 import { createAccount, verifyAccount } from '../auth/accounts.ts'
-import { setSessionCookie } from '../auth/cookie.ts'
+import { clearSessionCookie, readSessionCookie, setSessionCookie } from '../auth/cookie.ts'
 import { requireSession, type SessionEnv } from '../auth/require-session.ts'
-import { createSession } from '../auth/session.ts'
+import { createSession, deleteSession } from '../auth/session.ts'
 import { InvalidFields } from '../http/errors.ts'
 
 // The account and session routes of the spec's D1.
@@ -44,6 +44,15 @@ const signInRoute = createRoute({
   },
 })
 
+const signOutRoute = createRoute({
+  method: 'post',
+  path: '/api/auth/sign-out',
+  summary: 'Sign out of the current session',
+  responses: {
+    204: { description: 'Signed out, or already signed out; the session cookie is cleared' },
+  },
+})
+
 const sessionRoute = createRoute({
   method: 'get',
   path: '/api/auth/session',
@@ -77,5 +86,11 @@ export const auth = new OpenAPIHono<SessionEnv>()
     }
     setSessionCookie(c, await createSession(user.id))
     return c.json({ user: { email: user.email } }, 200)
+  })
+  .openapi(signOutRoute, async (c) => {
+    const token = readSessionCookie(c)
+    if (token) await deleteSession(token)
+    clearSessionCookie(c)
+    return c.body(null, 204)
   })
   .openapi(sessionRoute, (c) => c.json({ user: { email: c.var.user.email } }, 200))

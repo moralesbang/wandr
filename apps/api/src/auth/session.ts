@@ -25,6 +25,15 @@ const randomPart = () => {
 
 const hashSecret = (secret: string) => new Bun.CryptoHasher('sha256').update(secret).digest('hex')
 
+const parseToken = (token: string) => {
+  const match = TOKEN.exec(token)
+  return match ? { id: match[1]!, secret: match[2]! } : null
+}
+
+// Compares the decoded hashes in constant time (AC4).
+const secretMatches = (secret: string, secretHash: string) =>
+  timingSafeEqual(Buffer.from(hashSecret(secret), 'hex'), Buffer.from(secretHash, 'hex'))
+
 export type ValidSession = {
   user: { id: string; email: string }
   /** Whether this validation pushed the expiry out, so the cookie must be sent again. */
@@ -44,9 +53,9 @@ export const createSession = async (userId: string): Promise<string> => {
 }
 
 export const validateSession = async (token: string): Promise<ValidSession | null> => {
-  const match = TOKEN.exec(token)
-  if (!match) return null
-  const [, id, secret] = match as unknown as [string, string, string]
+  const parsed = parseToken(token)
+  if (!parsed) return null
+  const { id, secret } = parsed
 
   const [row] = await db
     .select({
@@ -59,11 +68,7 @@ export const validateSession = async (token: string): Promise<ValidSession | nul
     .where(eq(sessions.id, id))
   if (!row) return null
 
-  const matches = timingSafeEqual(
-    Buffer.from(hashSecret(secret), 'hex'),
-    Buffer.from(row.secretHash, 'hex'),
-  )
-  if (!matches) return null
+  if (!secretMatches(secret, row.secretHash)) return null
 
   const now = Date.now()
   if (row.expiresAt.getTime() <= now) {
@@ -80,4 +85,19 @@ export const validateSession = async (token: string): Promise<ValidSession | nul
     .set({ expiresAt: new Date(now + SESSION_LIFETIME_MS) })
     .where(eq(sessions.id, id))
   return { user: row.user, extended: true }
+}
+
+// Deletes the session the token names when its secret matches, expired or not,
+// so an ID alone can't sign anyone out. Anything else is a no-op: signing out
+// never fails (spec D4).
+export const deleteSession = async (token: string) => {
+  const parsed = parseToken(token)
+  if (!parsed) return
+  const [row] = await db
+    .select({ secretHash: sessions.secretHash })
+    .from(sessions)
+    .where(eq(sessions.id, parsed.id))
+  if (row && secretMatches(parsed.secret, row.secretHash)) {
+    await db.delete(sessions).where(eq(sessions.id, parsed.id))
+  }
 }

@@ -281,3 +281,83 @@ describe('AC3: sign-in with a matching email and password starts a session; a wr
     }
   })
 })
+
+// No body, so no Content-Type: csrf() then wants the browser's same-origin
+// Sec-Fetch-Site, as the SPA's fetch sends it.
+const signOut = (cookie?: string, secFetchSite = 'same-origin') =>
+  app.request('/api/auth/sign-out', {
+    method: 'POST',
+    headers: { 'Sec-Fetch-Site': secFetchSite, ...(cookie && { Cookie: cookie }) },
+  })
+
+const expectClearedCookie = (response: Response) => {
+  const setCookie = response.headers.get('Set-Cookie') ?? ''
+  expect(setCookie).toStartWith('session=;')
+  expect(setCookie).toContain('Max-Age=0')
+  expect(setCookie).toContain('Path=/')
+}
+
+describe('AC6: sign-out deletes the session and clears the cookie; the cookie then gets 401', () => {
+  test('a valid session', async () => {
+    const { cookie } = await signInAs()
+
+    const response = await signOut(cookie)
+
+    expect(response.status).toBe(204)
+    expect(await response.text()).toBe('')
+    expectClearedCookie(response)
+    expect(await expiryOf(cookie)).toBeUndefined()
+    expect((await getSession(cookie)).status).toBe(401)
+  })
+
+  test('only the signed-out session is deleted', async () => {
+    const { cookie } = await signInAs()
+    const other = await signInAs()
+
+    await signOut(cookie)
+
+    expect((await getSession(other.cookie)).status).toBe(200)
+  })
+
+  test('a cross-site sign-out is refused by csrf() and the session lives on', async () => {
+    const { cookie } = await signInAs()
+
+    const response = await signOut(cookie, 'cross-site')
+
+    expect(response.status).toBe(403)
+    expect((await getSession(cookie)).status).toBe(200)
+  })
+
+  test('the right session ID with a wrong secret answers 204 and deletes nothing', async () => {
+    const { cookie } = await signInAs()
+    const forged = `session=${sessionIdOf(cookie)}.${'b'.repeat(24)}`
+
+    const response = await signOut(forged)
+
+    expect(response.status).toBe(204)
+    expectClearedCookie(response)
+    expect((await getSession(cookie)).status).toBe(200)
+  })
+
+  test('an expired session answers 204, clears the cookie and its row is gone', async () => {
+    const { cookie } = await signInAs()
+    await setExpiry(cookie, new Date(Date.now() - 1000))
+
+    const response = await signOut(cookie)
+
+    expect(response.status).toBe(204)
+    expectClearedCookie(response)
+    expect(await expiryOf(cookie)).toBeUndefined()
+  })
+
+  test.each([
+    ['an unknown session', `session=${'a'.repeat(24)}.${'b'.repeat(24)}`],
+    ['a malformed cookie', 'session=not-a-token'],
+    ['no cookie', undefined],
+  ])('%s still answers 204 and clears the cookie', async (_case, cookie) => {
+    const response = await signOut(cookie)
+
+    expect(response.status).toBe(204)
+    expectClearedCookie(response)
+  })
+})

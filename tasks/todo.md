@@ -109,12 +109,12 @@ Every task needs `bun run services` running. Its acceptance tests go in `apps/ap
 **Description:** `POST /api/auth/sign-out`, which always succeeds and clears the cookie (spec D4).
 
 **Acceptance criteria:**
-- [ ] AC6: with a valid cookie it answers 204, deletes the session's row and clears the cookie; the same cookie then gets 401 from `GET /api/auth/session`.
-- [ ] With an expired, unknown or missing cookie it still answers 204 and clears the cookie.
+- [x] AC6: with a valid cookie it answers 204, deletes the session's row and clears the cookie; the same cookie then gets 401 from `GET /api/auth/session`.
+- [x] With an expired, unknown or missing cookie it still answers 204 and clears the cookie.
 
 **Verification:**
-- [ ] Acceptance tests for AC6 pass.
-- [ ] `bun run codegen`, `bun run --cwd apps/api test`, `bun run typecheck` and `bun run lint` pass.
+- [x] Acceptance tests for AC6 pass.
+- [x] `bun run codegen`, `bun run --cwd apps/api test`, `bun run typecheck` and `bun run lint` pass.
 
 **Dependencies:** Task 2
 

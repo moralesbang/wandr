@@ -30,7 +30,7 @@ Details, acceptance criteria and verification for each task are in [`todo.md`](.
 ### Phase 2: Accounts
 - [x] Task 3: Sign up (AC1, AC2, AC4)
 - [x] Task 4: Sign in (AC3)
-- [ ] Task 5: Sign out (AC6)
+- [x] Task 5: Sign out (AC6)
 
 ### Checkpoint: Accounts
 - [ ] AC1–AC7 pass; review with the owner before AC8
