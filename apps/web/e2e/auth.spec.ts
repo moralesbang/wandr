@@ -37,6 +37,20 @@ test("a session check that fails shows that the page didn't load, not Sign in", 
   await expect(page).toHaveURL('/')
 })
 
+test('a session check that fails still shows the Sign in and Sign up forms', async ({ page }) => {
+  await page.route('**/api/auth/session', (route) => route.fulfill({ status: 500 }))
+
+  // The query retries before it gives up.
+  await page.goto('/sign-in')
+  await expect(signInHeading(page)).toBeVisible({ timeout: 20_000 })
+  await expect(page.getByLabel('Email')).toBeVisible()
+
+  await page.goto('/sign-up')
+  await expect(page.getByRole('heading', { name: 'Sign up', level: 1 })).toBeVisible({
+    timeout: 20_000,
+  })
+})
+
 test('AC2: a matching email and password open the journal, or the page asked for; a wrong one says so and keeps the email', async ({
   page,
   context,

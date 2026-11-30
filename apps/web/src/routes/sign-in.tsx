@@ -11,7 +11,11 @@ export const Route = createFileRoute('/sign-in')({
     redirect: safeRedirect(search.redirect),
   }),
   beforeLoad: async ({ context, search }) => {
-    const session = await context.queryClient.ensureQueryData(sessionQueries.current())
+    // A session check that fails still shows the form: the API decides once the credentials
+    // arrive, and a page that only says it didn't load would leave no way in.
+    const session = await context.queryClient
+      .ensureQueryData(sessionQueries.current())
+      .catch(() => null)
     if (session) throw redirect({ href: search.redirect ?? '/' })
   },
   component: SignInScreen,

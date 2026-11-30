@@ -7,7 +7,11 @@ import { SignUpScreen } from '@/features/auth/sign-up-screen'
 export const Route = createFileRoute('/sign-up')({
   staticData: { title: 'Sign up' },
   beforeLoad: async ({ context }) => {
-    const session = await context.queryClient.ensureQueryData(sessionQueries.current())
+    // A session check that fails still shows the form: the API decides once the credentials
+    // arrive, and a page that only says it didn't load would leave no way in.
+    const session = await context.queryClient
+      .ensureQueryData(sessionQueries.current())
+      .catch(() => null)
     if (session) throw redirect({ to: '/' })
   },
   component: SignUpScreen,
