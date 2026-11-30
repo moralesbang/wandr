@@ -1,9 +1,6 @@
 import type { ExpressionSpecification, StyleSpecification } from 'maplibre-gl'
 
-/**
- * The colours a map style is built from: the Design System's `map-*` and route tokens, read from
- * the theme at runtime so the map switches with light and dark mode (docs/05-architecture.md §10).
- */
+// Why: architecture §10
 export const mapTokenNames = [
   'map-land',
   'map-water',
@@ -28,11 +25,7 @@ const NAME: ExpressionSpecification = ['coalesce', ['get', 'name_en'], ['get', '
 const MINOR_ROADS = ['minor', 'service', 'track']
 const MAJOR_ROADS = ['motorway', 'trunk', 'primary', 'secondary', 'tertiary']
 
-/**
- * Road width by zoom, major roads wider: thin from afar, a street a walker recognises at
- * neighbourhood zoom. MapLibre takes zoom only at the top of an expression, so the class is
- * matched at each stop.
- */
+// Why: DEC-WEB-018
 const roadWidth = (major: [number, number], minor: [number, number]): ExpressionSpecification => {
   const byClass = (scale: number): ExpressionSpecification => [
     'match',
@@ -54,7 +47,6 @@ const roadWidth = (major: [number, number], minor: [number, number]): Expression
   ]
 }
 
-/** Wandr's base map over OpenFreeMap's OpenMapTiles schema, quiet so the walk reads on top. */
 export const buildMapStyle = (tokens: MapTokens): StyleSpecification => ({
   version: 8,
   sources: { openmaptiles: { type: 'vector', url: TILES } },

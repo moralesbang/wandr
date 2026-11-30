@@ -9,7 +9,7 @@ const subscribe = (onChange: () => void) => {
   return () => query.removeEventListener('change', onChange)
 }
 
-// One reading per colour scheme, so the snapshot stays the same object until the scheme changes.
+// Why: DEC-WEB-008
 const readings = new Map<boolean, MapTokens>()
 
 const read = (): MapTokens => {
@@ -24,5 +24,4 @@ const read = (): MapTokens => {
   return tokens
 }
 
-/** The map's colours from the Design System's tokens, read again when light or dark mode changes. */
 export const useMapTokens = (): MapTokens => useSyncExternalStore(subscribe, read)

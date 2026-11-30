@@ -2,8 +2,6 @@ import type { RoutePoint } from '@wandr/sharing'
 
 type At = { lng: number; lat: number }
 
-/** Route edits as pure functions: each returns a new route, and every point keeps its ID. */
-
 export const appendPoint = (route: readonly RoutePoint[], point: RoutePoint): RoutePoint[] => [
   ...route,
   point,
@@ -25,7 +23,6 @@ export const movePoint = (route: readonly RoutePoint[], pointId: string, at: At)
 export const deletePoint = (route: readonly RoutePoint[], pointId: string): RoutePoint[] =>
   route.filter(({ id }) => id !== pointId)
 
-/** Halfway between each point and the next, where a drag inserts a point. */
 export const midpoints = (route: readonly RoutePoint[]): { afterPointId: string; at: At }[] =>
   route.slice(1).flatMap((next, index) => {
     const previous = route[index]

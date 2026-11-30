@@ -2,9 +2,6 @@ import { AxeBuilder } from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
 import { signUp } from './support/accounts'
 
-// Sign in, sign up and the journal guard, against the built SPA and the real API: one test per
-// acceptance criterion, named after it, and the guard's cases no criterion names.
-
 const signInHeading = (page: Page) => page.getByRole('heading', { name: 'Sign in', level: 1 })
 
 const signIn = async (page: Page, email: string, password: string) => {
@@ -30,7 +27,7 @@ test("a session check that fails shows that the page didn't load, not Sign in", 
   await page.route('**/api/auth/session', (route) => route.fulfill({ status: 500 }))
   await page.goto('/')
 
-  // The query retries before it gives up.
+  // Why: DEC-E2E-001
   await expect(page.getByRole('heading', { name: "This page didn't load." })).toBeVisible({
     timeout: 20_000,
   })
@@ -40,7 +37,7 @@ test("a session check that fails shows that the page didn't load, not Sign in", 
 test('a session check that fails still shows the Sign in and Sign up forms', async ({ page }) => {
   await page.route('**/api/auth/session', (route) => route.fulfill({ status: 500 }))
 
-  // The query retries before it gives up.
+  // Why: DEC-E2E-001
   await page.goto('/sign-in')
   await expect(signInHeading(page)).toBeVisible({ timeout: 20_000 })
   await expect(page.getByLabel('Email')).toBeVisible()
@@ -98,7 +95,6 @@ test("AC3: a signed-out visitor goes to Sign in and comes back to the path asked
 
   for (const offOrigin of ['//evil.example', 'https://evil.example']) {
     await context.clearCookies()
-    // A fresh page load starts an empty cache, so the guard asks the API again.
     await page.goto(`/sign-in?redirect=${offOrigin}`)
 
     await expect(signInHeading(page)).toBeVisible()
@@ -328,8 +324,7 @@ test('AC6: both screens work by keyboard, fit 360 px with 44 px targets, and pas
     await expect(page.getByLabel('Password')).toBeFocused()
     await page.keyboard.press('Tab')
     await expect(page.getByRole('button', { name: title })).toBeFocused()
-    // Safari leaves links out of the Tab order unless the visitor turns them on; Option-Tab
-    // is how its users reach them.
+    // Why: DEC-E2E-002
     await page.keyboard.press(browserName === 'webkit' ? 'Alt+Tab' : 'Tab')
     await expect(page.getByRole('link', { name: link })).toBeFocused()
 
@@ -351,7 +346,6 @@ test('AC6: both screens work by keyboard, fit 360 px with 44 px targets, and pas
     }
   }
 
-  // Keyboard only, end to end: type, Tab, type, Enter.
   const email = `walker-${crypto.randomUUID()}@example.com`
   await page.goto('/sign-up')
   await expect(signUpHeading(page)).toBeVisible()

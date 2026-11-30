@@ -4,8 +4,7 @@ import { Button } from '@/components/ui/button'
 import { OFFLINE, useOnline } from '@/lib/hooks/use-online'
 import { usePageTitle } from './page-title'
 
-// Never shows the error itself: what failed is no use to a reader. Offline, it says that's
-// why, and Try again works once the connection is back.
+// Why: SPEC-auth-screens D6, DEC-WEB-010
 export const ErrorScreen = () => {
   const router = useRouter()
   const online = useOnline()

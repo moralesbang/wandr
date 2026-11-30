@@ -15,9 +15,7 @@ type CredentialsFormProps = {
   passwordAutoComplete: 'current-password' | 'new-password'
   onSubmit: (credentials: Credentials) => void
   isSending: boolean
-  // The failure of the last submit, as the data layer reports it.
   error: unknown
-  // What the Alert says when the API gave no message of its own: a network failure or a 5xx.
   failureMessage: string
 }
 
@@ -26,9 +24,7 @@ const bodyOf = (error: unknown): ErrorBody | undefined =>
     ? (error.body as ErrorBody | undefined)
     : undefined
 
-// What the Alert says, if anything. Issues with an empty path are about the form as a whole;
-// offline, it's the connection; a throttled sign-in carries its own message; any other failure
-// gets the screen's own copy.
+// Why: SPEC-auth-screens D6
 const formMessageOf = (
   error: unknown,
   issues: Issue[],
@@ -48,7 +44,7 @@ const formMessageOf = (
 const fieldIssues = (issues: Issue[], name: string) =>
   issues.filter((issue) => issue.path[0] === name).map((issue) => ({ message: issue.message }))
 
-// In the order they're shown: focus goes to the first one with an error.
+// Why: SPEC-auth-screens D6
 const fieldNames = ['email', 'password'] as const
 type FieldName = (typeof fieldNames)[number]
 
@@ -86,8 +82,7 @@ const CredentialField = ({
         aria-describedby={invalid ? errorId : undefined}
         {...input}
       />
-      {/* The line is kept even when empty, so an error appearing or clearing never moves the
-          fields and the button below it. */}
+      {/* Why: DEC-WEB-012 */}
       <div className="-mt-1 min-h-5">
         <FieldError id={errorId} errors={errors} />
       </div>
@@ -95,8 +90,6 @@ const CredentialField = ({
   )
 }
 
-// Sign in and Sign up share this form: the fields, the client-side check with the contract's
-// own schema, the API's answer mapped onto the fields it names, and where focus goes after.
 export const CredentialsForm = ({
   submitLabel,
   passwordAutoComplete,
@@ -114,15 +107,13 @@ export const CredentialsForm = ({
 
   const form = useForm({
     defaultValues: { email: '', password: '' },
-    // Nothing is checked while the visitor fills the form in. The first submit checks every
-    // field, and from then on each field is checked again as it's typed in, so an error clears
-    // as soon as it's fixed.
+    // Why: SPEC-auth-screens D6
     validationLogic: revalidateLogic({ mode: 'submit', modeAfterSubmission: 'change' }),
-    // What was typed is sent as typed: the API trims and lowercases the email itself.
+    // Why: SPEC-accounts-sessions D1
     onSubmit: ({ value }) => {
       if (!isSending) onSubmit(value)
     },
-    // Every submit runs the checks again, so each failed one can move focus, not only the first.
+    // Why: DEC-WEB-013
     canSubmitWhenInvalid: true,
     onSubmitInvalid: ({ value }) => {
       const first = fieldNames.find(
@@ -132,7 +123,7 @@ export const CredentialsForm = ({
     },
   })
 
-  // After the API answers with an error, focus goes where the error is.
+  // Why: SPEC-auth-screens D6
   useEffect(() => {
     if (!error) return
     const issuesNow = bodyOf(error)?.error.issues ?? []

@@ -8,7 +8,7 @@ export const useSignOut = () => {
   const queryClient = useQueryClient()
   const { mutate, isPending, error } = useMutation({
     mutationFn: () => unwrap(api.POST('/api/auth/sign-out')),
-    // Nothing one account cached may outlive its session in the tab.
+    // Why: SPEC-auth-screens D2
     onSuccess: () => {
       queryClient.clear()
       announceSessionChange()

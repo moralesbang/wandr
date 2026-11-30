@@ -5,7 +5,6 @@ import { useMapTokens } from './use-map-tokens'
 
 export type RouteLineProps = {
   points: readonly LngLat[]
-  /** The part of the route on the walk's link, drawn as a band under it. */
   stretch?: readonly LngLat[]
 }
 
@@ -15,7 +14,7 @@ const line = (points: readonly LngLat[]): GeoJSONSourceSpecification['data'] => 
   geometry: { type: 'LineString', coordinates: points.map(({ lng, lat }) => [lng, lat]) },
 })
 
-/** The route as map layers, under every marker (web WEB-008). */
+// Why: WEB-008
 export const RouteLine = ({ points, stretch = [] }: RouteLineProps) => {
   const tokens = useMapTokens()
   return (

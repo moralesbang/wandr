@@ -10,7 +10,6 @@ export type MidpointHandleProps = {
   dragging?: boolean
 }
 
-/** Halfway between two route points; dragging it inserts a point there. */
 export const MidpointHandle = ({ at, label, press, layer, dragging }: MidpointHandleProps) => (
   <MapHandle at={at} label={label} press={press} layer={layer}>
     <span

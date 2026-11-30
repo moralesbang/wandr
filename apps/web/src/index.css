@@ -3,17 +3,7 @@
 @import '@fontsource-variable/fraunces/opsz.css';
 @import '@fontsource-variable/figtree';
 
-/*
- * Wandr's Design System (https://claude.ai/artifact/EdqUYYoSM61zcvvNMnocUi), as
- * shadcn/ui's theme variables plus Wandr's own. Components style only through
- * these tokens (web WEB-005). Light comes first; dark follows the system's
- * colour scheme, the map included: Wandr has no theme switch.
- *
- * The fonts are self-hosted, so the browser talks to no one but the API and the
- * map's tiles (docs/05-architecture.md §2). Obel Mono is under the SIL Open Font
- * License: assets/fonts/OFL.txt travels with its files.
- */
-
+/* Why: architecture §2 */
 @font-face {
   font-family: 'Obel Mono';
   src: url('./assets/fonts/ObelMono-VF.woff2') format('woff2-variations');
@@ -30,6 +20,7 @@
   font-display: swap;
 }
 
+/* Why: WEB-005 */
 :root {
   --background: #f4eee2;
   --foreground: #2a2622;
@@ -84,6 +75,7 @@
   --duration-map: 600ms;
 }
 
+/* Why: SPEC-auth-screens D7 */
 @media (prefers-color-scheme: dark) {
   :root {
     --background: #1d1b18;
@@ -126,7 +118,7 @@
   }
 }
 
-/* Under reduced motion, everything but fast fades drops to 0ms (web WEB-011). */
+/* Why: WEB-011 */
 @media (prefers-reduced-motion: reduce) {
   :root {
     --duration-base: 0ms;
@@ -199,7 +191,6 @@
   --spacing-measure: 640px;
 }
 
-/* The type scale: one class per style of the Design System. */
 @utility type-display {
   font-family: var(--font-serif);
   font-size: 40px;
@@ -271,7 +262,7 @@
   letter-spacing: 0.02em;
 }
 
-/* 2px of background, then 2px of ring; the transparent outline keeps it in forced colours. */
+/* Why: DEC-WEB-023 */
 @utility focus-ring {
   outline: 2px solid transparent;
   box-shadow: var(--focus-ring);

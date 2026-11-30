@@ -1,9 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { signUp } from './support/accounts'
 
-// Without a connection Wandr says so: a banner while it lasts, and the message where something
-// failed, instead of a generic error or a loading mark that never ends.
-
 const OFFLINE = "You're offline."
 const OFFLINE_RETRY = "You're offline. Connect and try again."
 
@@ -32,7 +29,7 @@ test('signing in offline says so in the form', async ({ page, context }) => {
 
 test("a page that can't load offline says so instead of waiting", async ({ page, context }) => {
   await signUp(page)
-  // Not found asks nothing of the API, so the session is still unknown when the link is followed.
+  // Why: DEC-E2E-004
   await page.goto('/nowhere')
   await context.setOffline(true)
   await page.getByRole('link', { name: 'Back to the start' }).click()

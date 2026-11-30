@@ -1,8 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
 
-// Deleting a route point with the keyboard (docs/04-flows.md §5): in the Route tool, Delete or
-// Backspace on a focused point removes it. Every test drives the route editor spike's built SPA.
-
 const MAP_LOADS = 30_000
 
 type Tool = 'View' | 'Add find' | 'Route'
@@ -34,9 +31,7 @@ async function drawSampleRoute(page: Page) {
   await expect(points(page)).toHaveCount(10)
 }
 
-// WebKit goes back in history on Backspace outside a text field, which would unload the page
-// this test still has to read. A listener added after the app's own keeps the page, and leaves
-// what the app does with the key as it is.
+// Why: DEC-E2E-005
 async function keepPageOnBackspace(page: Page) {
   await page.evaluate(() => {
     window.addEventListener('keydown', (event) => {
@@ -53,7 +48,6 @@ async function focusPoint(page: Page, n: number): Promise<Locator> {
   return target
 }
 
-// The centers of the points on screen, in route order.
 async function centers(page: Page): Promise<{ x: number; y: number }[]> {
   return points(page).evaluateAll((buttons) =>
     buttons.map((button) => {
@@ -91,8 +85,7 @@ test.describe('deleting a route point with the keyboard', () => {
     expect(await centers(page)).toEqual(expected)
   })
 
-  // Each negative case first proves the key works in the Route tool, so a key that never does
-  // anything cannot pass it.
+  // Why: DEC-E2E-006
   for (const tool of ['View', 'Add find'] as const) {
     for (const key of KEYS) {
       test(`AC4: ${key} on a focused point removes nothing in the ${tool} tool`, async ({
@@ -138,10 +131,10 @@ test.describe('deleting a route point with the keyboard', () => {
 
   test('AC6: the "Delete point" button is not shown after a key deletion', async ({ page }) => {
     await drawSampleRoute(page)
-    // Point 5: on a phone's screen, Point 3 is off the map's edge and can't be tapped.
+    // Why: DEC-E2E-007
     await point(page, 5).click()
     await expect(deletePointButton(page)).toBeVisible()
-    // Safari doesn't focus a button on click.
+    // Why: DEC-E2E-002
     await focusPoint(page, 5)
 
     await page.keyboard.press('Delete')

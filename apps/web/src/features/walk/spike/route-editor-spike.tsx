@@ -12,11 +12,6 @@ import { type EditorEdit, type MapFind, MapEditor } from '../map-editor'
 import type { EditorAction, Gesture, GestureTarget, Tool } from '../resolve-gesture'
 import { appendPoint, deletePoint, insertPointAfter, movePoint } from '../route-edits'
 
-/*
- * The route editor spike (docs/04-flows.md §7): the real editor on local state, to try on a phone.
- * Nothing is saved. The Stretch mode stands in for Share's step 2 to try choosing ends by finger.
- */
-
 type Mode = 'edit' | 'stretch'
 
 const LAURELES: Pick<ViewState, 'longitude' | 'latitude' | 'zoom'> = {
@@ -25,12 +20,10 @@ const LAURELES: Pick<ViewState, 'longitude' | 'latitude' | 'zoom'> = {
   zoom: 16,
 }
 
-// IDs only need to be unique on this page. Not crypto.randomUUID(): it exists only in secure
-// contexts, and a phone reaches the dev server over plain http on the local network.
+// Why: DEC-WEB-016
 let lastId = 0
 const newId = () => `local-${++lastId}`
 
-// Ten points about 60 px apart at zoom 16: a point and its handle sit about 30 px apart.
 const sampleRoute = (center: { longitude: number; latitude: number }): RoutePoint[] =>
   Array.from({ length: 10 }, (_, index) => ({
     id: newId(),
@@ -114,7 +107,6 @@ export const RouteEditorSpike = () => {
       ? pointsInStretch(route, { startId: ends.startId, endId: ends.endId })
       : []
 
-  // A tap sets the start, then the end; a third tap starts over.
   const tapEnd = (pointId: string) =>
     setEnds((current) =>
       current.startId && !current.endId

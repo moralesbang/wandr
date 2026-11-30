@@ -28,7 +28,7 @@ describe('safeRedirect', () => {
     expect(safeRedirect(value)).toBeUndefined()
   })
 
-  // The router reads `$` in a path as a parameter: `/walks/$abc` would land on `/walks/undefined`.
+  // Why: SPEC-auth-screens D5
   test.each([
     ['/walks/$abc', '/walks/%24abc'],
     ['/walks/$abc?q=$x#$y', '/walks/%24abc?q=$x#$y'],

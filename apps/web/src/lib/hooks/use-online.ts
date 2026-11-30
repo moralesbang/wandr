@@ -1,6 +1,6 @@
 import { useMemo, useSyncExternalStore } from 'react'
 
-// The copy for a visitor without a connection, approved by the owner for #34.
+// Why: SPEC-auth-screens D6
 export const OFFLINE = "You're offline."
 export const OFFLINE_RETRY = "You're offline. Connect and try again."
 
@@ -13,10 +13,8 @@ const subscribe = (onChange: () => void) => {
   }
 }
 
-// Whether the browser has a connection, kept current as it comes and goes.
 export const useOnline = () => useSyncExternalStore(subscribe, () => navigator.onLine)
 
-// Whether a failure came while the browser was offline. Judged when the failure arrives, so the
-// message doesn't change under the visitor when the connection comes back.
+// Why: DEC-WEB-017
 export const useFailedOffline = (error: unknown) =>
   useMemo(() => Boolean(error) && !navigator.onLine, [error])

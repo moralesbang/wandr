@@ -9,15 +9,14 @@ const errorBody = (code: ErrorCode, message: string, issues?: ErrorBody['error']
 
 type Issues = NonNullable<ErrorBody['error']['issues']>
 
-// A 400 a handler decides on, such as an email already in use. Thrown like any
-// other error, so the body still comes from one place (API-011).
+// Why: API-011
 export class InvalidFields extends HTTPException {
   constructor(readonly issues: Issues) {
     super(400)
   }
 }
 
-// Too many failed sign-ins for one email (spec D6); Retry-After says when to try again.
+// Why: SPEC-accounts-sessions D6
 export class TooManyRequests extends HTTPException {
   constructor(readonly retryAfterSeconds: number) {
     super(429)
@@ -39,7 +38,7 @@ const MESSAGES: Record<ErrorCode, string> = {
   internal: 'Something went wrong.',
 }
 
-// Request validation fails here, with every issue, before a handler runs (API-011).
+// Why: API-011
 export const validationHook: Hook<unknown, Env, string, unknown> = (result, c) => {
   if (result.success) return
   const issues = result.error.issues.map((issue) => ({
@@ -49,7 +48,7 @@ export const validationHook: Hook<unknown, Env, string, unknown> = (result, c) =
   return c.json(errorBody('bad_request', MESSAGES.bad_request, issues), 400)
 }
 
-// Missing, not yours, revoked or unknown: the same body every time (API-004).
+// Why: API-004
 export const notFound: NotFoundHandler = (c) =>
   c.json(errorBody('not_found', MESSAGES.not_found), 404)
 
@@ -64,7 +63,7 @@ export const onError: ErrorHandler = (err, c) => {
     const code = CODES[err.status]
     return code ? c.json(errorBody(code, MESSAGES[code]), err.status) : err.getResponse()
   }
-  // The stack without its message: a driver's message can quote the values it was given.
+  // Why: DEC-API-006
   const frames = err.stack?.split('\n').slice(1).join('\n') ?? ''
   console.error(`${err.name}\n${frames}`)
   return c.json(errorBody('internal', MESSAGES.internal), 500)

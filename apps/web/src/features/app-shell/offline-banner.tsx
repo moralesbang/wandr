@@ -1,8 +1,6 @@
 import { OFFLINE, useOnline } from '@/lib/hooks/use-online'
 
-// Says the visitor is offline while it lasts. The live region is always there, so a screen
-// reader announces the message when it appears. It floats at the bottom rather than pushing the
-// page down: a shift under a pointer that's pressing a button loses the click.
+// Why: SPEC-auth-screens D6, DEC-WEB-011, DEC-WEB-012
 export const OfflineBanner = () => {
   const online = useOnline()
   return (

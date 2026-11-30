@@ -4,9 +4,6 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { afterEach, describe, expect, test } from 'vitest'
 
-// WEB-012: `bun run typecheck` rejects a route without `staticData.title`, the root route included.
-// Each case type-checks the real app together with a small router, as the project's own check does.
-
 const webRoot = join(import.meta.dirname, '..', '..')
 const tsc = join(webRoot, 'node_modules', '.bin', 'tsc')
 
@@ -26,7 +23,7 @@ afterEach(() => {
   for (const folder of folders.splice(0)) rmSync(folder, { recursive: true, force: true })
 })
 
-// The lines of the router file that tsc reports an error on.
+// Why: WEB-012, DEC-WEB-019
 function errorLines(source: string): number[] {
   const folder = mkdtempSync(join(webRoot, '.typecheck-fixture-'))
   folders.push(folder)
@@ -44,7 +41,7 @@ function errorLines(source: string): number[] {
 
 describe('a route without a title', () => {
   test('is a type error for the root route and a page route, and a title is all it takes to pass', () => {
-    // The titled routes are the control: the errors come from the missing title, not the fixture.
+    // Why: DEC-WEB-019
     expect({ untitled: errorLines(UNTITLED), titled: errorLines(TITLED) }).toEqual({
       untitled: [2, 3],
       titled: [],

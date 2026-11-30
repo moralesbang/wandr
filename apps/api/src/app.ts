@@ -15,8 +15,7 @@ app.use(requestLogger())
 app.use(cacheControl())
 app.use('/api/*', csrf())
 
-// The cookie every route behind a session declares (spec D1). The ownership
-// test finds the journal routes in openapi.json by it.
+// Why: SPEC-accounts-sessions D1
 app.openAPIRegistry.registerComponent('securitySchemes', 'session', {
   type: 'apiKey',
   in: 'cookie',
@@ -26,7 +25,7 @@ app.openAPIRegistry.registerComponent('securitySchemes', 'session', {
 app.route('/', health)
 app.route('/', auth)
 
-// An unknown API path is a JSON 404, never the SPA's index.html.
+// Why: DEC-API-001
 app.all('/api/*', () => {
   throw new HTTPException(404)
 })

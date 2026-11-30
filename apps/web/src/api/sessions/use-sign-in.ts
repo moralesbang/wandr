@@ -9,7 +9,7 @@ export const useSignIn = () => {
   const { mutate, isPending, error } = useMutation({
     mutationFn: (credentials: Credentials) =>
       unwrap(api.POST('/api/auth/sign-in', { body: credentials })),
-    // The answer is the session: the guard reads it from the cache, with no second request.
+    // Why: SPEC-auth-screens D2
     onSuccess: (session) => {
       queryClient.setQueryData(sessionQueries.current().queryKey, session)
       announceSessionChange()

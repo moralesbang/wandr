@@ -19,7 +19,6 @@ import { insertPointAfter, midpoints, movePoint } from './route-edits'
 
 export type MapFind = { id: string; title: string; lng: number; lat: number }
 
-/** What the walker did, with where on the map it happened when that matters. */
 export type EditorEdit =
   | { type: 'place-find'; at: LngLat }
   | { type: 'open-find'; findId: string }
@@ -39,12 +38,10 @@ export type MapEditorProps = {
   initialViewState: BaseMapProps['initialViewState']
   onMoveEnd?: BaseMapProps['onMoveEnd']
   onEdit: (edit: EditorEdit) => void
-  /** Every gesture and what the rule made of it, for whoever wants to watch. */
   onGesture?: (tool: Tool, target: GestureTarget, gesture: Gesture, action: EditorAction) => void
   children?: ReactNode
 }
 
-/** A drag in progress: the map shows it live and the walk changes only when it ends. */
 type Drag =
   | { type: 'move-find'; findId: string; at: LngLat }
   | { type: 'move-point'; pointId: string; at: LngLat }
@@ -65,14 +62,11 @@ const routeWithDrag = (route: readonly RoutePoint[], drag: Drag | null): readonl
   return route
 }
 
-// Where hit areas overlap, the higher layer takes the press: what the tool edits sits on top.
+// Why: DEC-WEB-014
 const layers = (tool: Tool) =>
   tool === 'route' ? { handle: 1, find: 2, point: 3 } : { handle: 1, point: 2, find: 3 }
 
-/**
- * The map on the Walk screen. It reports each gesture to `resolveGesture` and applies the result
- * (web WEB-009): panning is left to the map, and every edit goes out through `onEdit`.
- */
+// Why: WEB-009
 export const MapEditor = ({
   tool,
   route,
@@ -86,7 +80,6 @@ export const MapEditor = ({
   children,
 }: MapEditorProps) => {
   const [drag, setDrag] = useState<Drag | null>(null)
-  // The action a drag resolved to when it started; it outlives the renders the drag causes.
   const dragAction = useRef<DragAction | null>(null)
   const shownRoute = routeWithDrag(route, drag)
   const layer = layers(tool)
@@ -140,7 +133,7 @@ export const MapEditor = ({
     applyTap(resolve({ kind: 'map' }, 'tap'), { lng: event.lngLat.lng, lat: event.lngLat.lat })
   }
 
-  // While a handle is dragged, the handles stay where the route was, so the dragged one stays put.
+  // Why: DEC-WEB-015
   const handles = midpoints(drag?.type === 'insert-point' ? route : shownRoute)
 
   return (

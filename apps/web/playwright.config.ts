@@ -3,9 +3,7 @@ import { defineConfig, devices } from '@playwright/test'
 const PORT = 3100
 const ORIGIN = `https://localhost:${PORT}`
 
-// The SPA as production serves it: built, and from the API's own origin. Over HTTPS, with a
-// throwaway certificate (e2e/support/certificate.ts), because WebKit on Linux drops the
-// Secure session cookie over plain http://localhost (spec D10).
+// Why: architecture §2, SPEC-auth-screens D10
 export default defineConfig({
   testDir: './e2e',
   forbidOnly: !!process.env.CI,

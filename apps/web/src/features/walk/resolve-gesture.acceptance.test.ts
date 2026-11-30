@@ -15,7 +15,7 @@ const handle: GestureTarget = { kind: 'handle', afterPointId: 'p1' }
 
 type Cell = { cell: string; target: GestureTarget; gesture: Gesture; action: EditorAction }
 
-// One case per cell of the tools table in docs/04-flows.md §2 (testing T-003).
+// Why: T-003
 const rows: { tool: Tool; cells: Cell[] }[] = [
   {
     tool: 'view',
@@ -124,7 +124,6 @@ describe('resolveGesture', () => {
     })
   })
 
-  // The rules for every tool, under the table.
   test.each<Tool>(['view', 'add-find', 'route'])('%s tool: dragging the empty map pans', (tool) => {
     expect(resolveGesture(tool, map, 'drag')).toEqual({ type: 'pan' })
   })

@@ -5,14 +5,13 @@ import { validateSession } from './session.ts'
 
 export type SessionEnv = {
   Variables: {
-    /** The only way a journal route learns who is asking (API-003). */
+    // Why: SPEC-accounts-sessions D5
     userId: string
     user: { id: string; email: string }
   }
 }
 
-// Every route behind a session: 401 through the error handler without one
-// (API-011), and the cookie sent again whenever the session was extended.
+// Why: SPEC-accounts-sessions D3, SPEC-accounts-sessions D5
 export const requireSession = createMiddleware<SessionEnv>(async (c, next) => {
   const token = readSessionCookie(c)
   const session = token ? await validateSession(token) : null

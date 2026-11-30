@@ -3,9 +3,7 @@ import { Button } from '@/components/ui/button'
 export type StretchEnd = 'start' | 'end'
 
 export type StretchControlsProps = {
-  /** How many points the route has. */
   total: number
-  /** Each end's index on the route, or null while it isn't set. */
   start: number | null
   end: number | null
   onMove: (end: StretchEnd, index: number) => void
@@ -14,10 +12,7 @@ export type StretchControlsProps = {
 const place = (index: number | null, total: number) =>
   index === null ? 'Not set' : `Point ${index + 1} of ${total}`
 
-/**
- * Steps each end of the stretch along the route, one point at a time: precise on a phone, where a
- * finger covers several points, and the way the keyboard chooses a stretch (U3).
- */
+// Why: DEC-WEB-006
 export const StretchControls = ({ total, start, end, onMove }: StretchControlsProps) => {
   const ends: { end: StretchEnd; name: string; index: number | null }[] = [
     { end: 'start', name: 'Start', index: start },

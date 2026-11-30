@@ -1,8 +1,7 @@
 import type { MiddlewareHandler } from 'hono'
 import { redactPath } from './redact-path.ts'
 
-// One line per request to stdout, where Railway keeps it. No query string,
-// headers or body: nothing that could hold a cookie, a password or a note.
+// Why: API-014, architecture §12
 export const requestLogger = (): MiddlewareHandler => async (c, next) => {
   const start = performance.now()
   await next()

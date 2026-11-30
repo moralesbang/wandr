@@ -5,24 +5,16 @@ import { isTap } from './tap'
 export type LngLat = { lng: number; lat: number }
 
 export type MarkerPress = {
-  /** Whether a drag that starts here edits. When false, the drag reaches the map and pans it. */
   edits: boolean
   onTap: () => void
-  /** Delete or Backspace on the focused marker. Returns whether it deleted, to keep the key's usual meaning when not. */
+  // Why: DEC-WEB-009
   onDeleteKey?: () => boolean
   onDragStart?: () => void
   onDrag?: (at: LngLat) => void
   onDragEnd?: (at: LngLat) => void
 }
 
-/**
- * Turns presses on a marker into a tap or a drag, and decides who gets the drag.
- *
- * MapLibre pans on the `mousedown` and `touchstart` that bubble up to its canvas container, where
- * markers live. A marker whose drag edits stops them there, so the map never starts to pan; one
- * whose drag doesn't lets them through. The listeners are native because React's own run at the
- * root, after MapLibre has already seen the event.
- */
+// Why: DEC-WEB-005
 export const useMarkerPress = <T extends HTMLElement>(press: MarkerPress) => {
   const ref = useRef<T>(null)
   const latest = useRef(press)
@@ -90,7 +82,7 @@ export const useMarkerPress = <T extends HTMLElement>(press: MarkerPress) => {
       if (dragging && latest.current.edits) latest.current.onDragEnd?.(at)
     }
 
-    // A tap on a marker is never a tap on the empty map. A click from the keyboard is a tap.
+    // Why: DEC-WEB-005
     const onClick = (event: MouseEvent) => {
       event.stopPropagation()
       if (event.detail === 0) latest.current.onTap()

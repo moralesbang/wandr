@@ -18,7 +18,7 @@ export default defineConfig({
     alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },
   },
   server: {
-    // The API runs beside Vite in development; in production Hono serves both.
+    // Why: DEC-WEB-024
     proxy: { '/api': 'http://localhost:3000' },
   },
   test: {
