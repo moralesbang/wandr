@@ -20,7 +20,19 @@ describe('safeRedirect', () => {
     '/.//evil.example',
     '/..//evil.example',
     '//[',
+    '/Sign-In',
+    '/SIGN-UP',
+    '/%73ign-in',
+    '/%E0%A4%A',
   ])('rejects %j', (value) => {
     expect(safeRedirect(value)).toBeUndefined()
+  })
+
+  // The router reads `$` in a path as a parameter: `/walks/$abc` would land on `/walks/undefined`.
+  test.each([
+    ['/walks/$abc', '/walks/%24abc'],
+    ['/walks/$abc?q=$x#$y', '/walks/%24abc?q=$x#$y'],
+  ])('escapes the $ in the path of %j', (value, expected) => {
+    expect(safeRedirect(value)).toBe(expected)
   })
 })

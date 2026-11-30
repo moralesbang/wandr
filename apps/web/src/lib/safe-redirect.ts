@@ -18,8 +18,17 @@ export const safeRedirect = (value: unknown): string | undefined => {
   // the app when followed.
   if (url.pathname.startsWith('//')) return undefined
 
-  // Signing in must not lead back to the screens that lead to signing in.
-  if (url.pathname.startsWith('/sign-in') || url.pathname.startsWith('/sign-up')) return undefined
+  // Signing in must not lead back to the screens that lead to signing in. The router reads
+  // `/Sign-In` and `/%73ign-in` as Sign in too, so the path is compared decoded and lowercased;
+  // one that doesn't decode is no page of the app.
+  let path: string
+  try {
+    path = decodeURIComponent(url.pathname).toLowerCase()
+  } catch {
+    return undefined
+  }
+  if (path.startsWith('/sign-in') || path.startsWith('/sign-up')) return undefined
 
-  return url.pathname + url.search + url.hash
+  // The router reads `$` in a path as a parameter to fill in, so it's escaped.
+  return url.pathname.replaceAll('$', '%24') + url.search + url.hash
 }
