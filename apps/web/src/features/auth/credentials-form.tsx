@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button'
 import { Field, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import { Spinner } from '@/components/ui/spinner'
+import { OFFLINE_RETRY, useFailedOffline } from '@/lib/hooks/use-online'
 
 type Issue = NonNullable<ErrorBody['error']['issues']>[number]
 
@@ -26,9 +27,16 @@ const bodyOf = (error: unknown): ErrorBody | undefined =>
     : undefined
 
 // What the Alert says, if anything. Issues with an empty path are about the form as a whole;
-// a throttled sign-in carries its own message; any other failure gets the screen's own copy.
-const formMessageOf = (error: unknown, issues: Issue[], failureMessage: string) => {
+// offline, it's the connection; a throttled sign-in carries its own message; any other failure
+// gets the screen's own copy.
+const formMessageOf = (
+  error: unknown,
+  issues: Issue[],
+  failureMessage: string,
+  failedOffline: boolean,
+) => {
   if (!error) return undefined
+  if (failedOffline) return OFFLINE_RETRY
   if (issues.length > 0) {
     const messages = issues.filter((issue) => issue.path.length === 0).map((i) => i.message)
     return messages.length > 0 ? messages.join(' ') : undefined
@@ -101,7 +109,8 @@ export const CredentialsForm = ({
   const alert = useRef<HTMLDivElement>(null)
 
   const issues = bodyOf(error)?.error.issues ?? []
-  const formMessage = formMessageOf(error, issues, failureMessage)
+  const failedOffline = useFailedOffline(error)
+  const formMessage = formMessageOf(error, issues, failureMessage, failedOffline)
 
   const form = useForm({
     defaultValues: { email: '', password: '' },

@@ -10,8 +10,6 @@ export const useSignUp = () => {
       unwrap(api.POST('/api/auth/sign-up', { body: credentials })),
     // A new account is signed in at once: its session goes where the guard reads it.
     onSuccess: (session) => queryClient.setQueryData(sessionQueries.current().queryKey, session),
-    // As with sign-in: offline fails at once instead of waiting for the network.
-    networkMode: 'always',
   })
   return { signUp: mutate, isSigningUp: isPending, error }
 }

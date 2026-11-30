@@ -9,7 +9,6 @@ export const useSignOut = () => {
     mutationFn: () => unwrap(api.POST('/api/auth/sign-out')),
     // Nothing one account cached may outlive its session in the tab.
     onSuccess: () => queryClient.clear(),
-    networkMode: 'always',
   })
   return {
     signOut: (options?: SignOutOptions) => mutate(undefined, options),

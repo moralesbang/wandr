@@ -5,10 +5,12 @@ import { MainLandmark } from '@/components/page-frame'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Spinner } from '@/components/ui/spinner'
+import { OFFLINE_RETRY, useFailedOffline } from '@/lib/hooks/use-online'
 
 export const JournalLayout = () => {
   const navigate = useNavigate()
   const { signOut, isSigningOut, error } = useSignOut()
+  const failedOffline = useFailedOffline(error)
 
   return (
     <div className="flex min-h-screen flex-col">
@@ -28,7 +30,7 @@ export const JournalLayout = () => {
         <div className="px-4 pt-4">
           <Alert variant="destructive">
             <AlertDescription className="text-current">
-              Couldn't sign out. Try again.
+              {failedOffline ? OFFLINE_RETRY : "Couldn't sign out. Try again."}
             </AlertDescription>
           </Alert>
         </div>
