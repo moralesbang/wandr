@@ -7,16 +7,35 @@ const errorBody = (code: ErrorCode, message: string, issues?: ErrorBody['error']
   error: { code, message, ...(issues && { issues }) },
 })
 
+type Issues = NonNullable<ErrorBody['error']['issues']>
+
+// A 400 a handler decides on, such as an email already in use. Thrown like any
+// other error, so the body still comes from one place (API-011).
+export class InvalidFields extends HTTPException {
+  constructor(readonly issues: Issues) {
+    super(400)
+  }
+}
+
+// Too many failed sign-ins for one email (spec D6); Retry-After says when to try again.
+export class TooManyRequests extends HTTPException {
+  constructor(readonly retryAfterSeconds: number) {
+    super(429)
+  }
+}
+
 const CODES: Partial<Record<number, ErrorCode>> = {
   400: 'bad_request',
   401: 'unauthorized',
   404: 'not_found',
+  429: 'too_many_requests',
 }
 
 const MESSAGES: Record<ErrorCode, string> = {
   bad_request: 'Some fields need another look.',
   unauthorized: 'Sign in to continue.',
   not_found: 'Not found.',
+  too_many_requests: 'Too many attempts. Try again in a few minutes.',
   internal: 'Something went wrong.',
 }
 
@@ -35,6 +54,12 @@ export const notFound: NotFoundHandler = (c) =>
   c.json(errorBody('not_found', MESSAGES.not_found), 404)
 
 export const onError: ErrorHandler = (err, c) => {
+  if (err instanceof InvalidFields) {
+    return c.json(errorBody('bad_request', MESSAGES.bad_request, err.issues), 400)
+  }
+  if (err instanceof TooManyRequests) {
+    c.header('Retry-After', String(err.retryAfterSeconds))
+  }
   if (err instanceof HTTPException) {
     const code = CODES[err.status]
     return code ? c.json(errorBody(code, MESSAGES[code]), err.status) : err.getResponse()
