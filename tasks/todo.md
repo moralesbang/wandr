@@ -196,14 +196,14 @@ Result: Linux WebKit keeps and sends the cookie the page's own requests receive 
 **Description:** The rest of D6 and D7 on the shared form: the sending state, the 429 and 5xx copy, focus on the first error, and the AC6 checks (keyboard, 360 px, axe in light and dark) on both screens and the journal page (T-008).
 
 **Acceptance criteria:**
-- [ ] Sending disables the submit button, keeps its word, adds a `Spinner` and `aria-busy="true"`, and a second Enter sends nothing more. A 429 shows the API's `message`; a network failure or 5xx shows "Couldn't sign you in. Try again." or "Couldn't create your account. Try again.".
-- [ ] After any error, focus moves to the first field with one, or to the `Alert`; each field error is linked by `aria-describedby` and the field has `aria-invalid="true"`.
-- [ ] AC6: both screens work keyboard-only (Tab order email, password, submit, link; Enter submits); at 360 × 740 there's no horizontal scroll and the submit button is visible; touch targets are at least 44 × 44 px; both screens and the journal page pass `@axe-core/playwright` in light and dark.
+- [x] Sending disables the submit button, keeps its word, adds a `Spinner` and `aria-busy="true"`, and a second Enter sends nothing more. A 429 shows the API's `message`; a network failure or 5xx shows "Couldn't sign you in. Try again." or "Couldn't create your account. Try again.".
+- [x] After any error, focus moves to the first field with one, or to the `Alert`; each field error is linked by `aria-describedby` and the field has `aria-invalid="true"`.
+- [x] AC6: both screens work keyboard-only (Tab order email, password, submit, link; Enter submits); at 360 × 740 there's no horizontal scroll and the submit button is visible; touch targets are at least 44 × 44 px; both screens and the journal page pass `@axe-core/playwright` in light and dark.
 
 **Verification:**
-- [ ] `auth.spec.ts`: the AC6 test and the "Form states" tests (`page.route` holding or answering `/api/auth/*`).
-- [ ] `@axe-core/playwright` added as a dev dependency, pinned.
-- [ ] `bunx turbo run lint typecheck test build`, `bunx oxfmt --check` and e2e pass on both projects.
+- [x] `auth.spec.ts`: the AC6 test and the "Form states" tests (`page.route` holding or answering `/api/auth/*`).
+- [x] `@axe-core/playwright` added as a dev dependency, pinned.
+- [x] `bunx turbo run lint typecheck test build`, `bunx oxfmt --check` and e2e pass on both projects.
 
 **Dependencies:** Tasks 5, 6
 

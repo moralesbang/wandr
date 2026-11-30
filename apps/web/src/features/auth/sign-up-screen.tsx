@@ -6,7 +6,7 @@ import { CredentialsForm } from './credentials-form'
 
 export const SignUpScreen = () => {
   const navigate = useNavigate()
-  const { signUp, error } = useSignUp()
+  const { signUp, isSigningUp, error } = useSignUp()
 
   return (
     <AuthPanel
@@ -23,7 +23,9 @@ export const SignUpScreen = () => {
       <CredentialsForm
         submitLabel="Sign up"
         passwordAutoComplete="new-password"
+        isSending={isSigningUp}
         error={error}
+        failureMessage="Couldn't create your account. Try again."
         onSubmit={(credentials) => signUp(credentials, { onSuccess: () => navigate({ to: '/' }) })}
       />
     </AuthPanel>

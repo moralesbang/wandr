@@ -1,3 +1,4 @@
+import { AxeBuilder } from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
 import { signUp } from './support/accounts'
 
@@ -192,4 +193,149 @@ test('a sign-out that fails says so and stays on the journal', async ({ page }) 
   await expect(page.getByRole('alert')).toHaveText("Couldn't sign out. Try again.")
   await expect(journalHeading(page)).toBeVisible()
   await expect(page).toHaveURL('/')
+})
+
+test.describe('Form states', () => {
+  test('sending disables the button, keeps its word, and a second Enter sends nothing more', async ({
+    page,
+  }) => {
+    let requests = 0
+    let release: (() => void) | undefined
+    const held = new Promise<void>((resolve) => (release = resolve))
+    await page.route('**/api/auth/sign-in', async (route) => {
+      requests += 1
+      await held
+      await route.continue()
+    })
+    await page.goto('/sign-in')
+    await page.getByLabel('Email').fill('walker@example.com')
+    await page.getByLabel('Password').fill('a-long-test-password')
+    await page.getByLabel('Password').press('Enter')
+
+    const submit = page.getByRole('button', { name: 'Sign in' })
+    await expect(submit).toBeDisabled()
+    await expect(submit).toHaveAttribute('aria-busy', 'true')
+    await page.getByLabel('Password').press('Enter')
+    release?.()
+
+    await expect(page.getByRole('alert')).toBeVisible()
+    expect(requests).toBe(1)
+  })
+
+  test("a 429 shows the API's message", async ({ page }) => {
+    await page.route('**/api/auth/sign-in', (route) =>
+      route.fulfill({
+        status: 429,
+        json: {
+          error: {
+            code: 'too_many_requests',
+            message: 'Too many attempts. Try again in a few minutes.',
+          },
+        },
+      }),
+    )
+    await page.goto('/sign-in')
+    await signIn(page, 'walker@example.com', 'a-long-test-password')
+
+    await expect(page.getByRole('alert')).toHaveText(
+      'Too many attempts. Try again in a few minutes.',
+    )
+  })
+
+  test("a 500 says the screen couldn't sign in, or couldn't create the account", async ({
+    page,
+  }) => {
+    await page.route('**/api/auth/sign-*', (route) => route.fulfill({ status: 500 }))
+
+    await page.goto('/sign-in')
+    await signIn(page, 'walker@example.com', 'a-long-test-password')
+    await expect(page.getByRole('alert')).toHaveText("Couldn't sign you in. Try again.")
+
+    await page.goto('/sign-up')
+    await fillSignUp(page, 'walker@example.com', 'a-long-test-password')
+    await expect(page.getByRole('alert')).toHaveText("Couldn't create your account. Try again.")
+  })
+
+  test("focus moves to the first field with an error, or to the Alert when it isn't a field's", async ({
+    page,
+  }) => {
+    await page.goto('/sign-up')
+    await fillSignUp(page, 'walker@example.com', 'seven77')
+
+    const password = page.getByLabel('Password')
+    await expect(password).toBeFocused()
+    await expect(password).toHaveAttribute('aria-invalid', 'true')
+    await expect(password).toHaveAccessibleDescription('Use at least 8 characters.')
+
+    await page.goto('/sign-in')
+    await signIn(page, 'nobody@example.com', 'a-long-test-password')
+
+    await expect(page.getByRole('alert')).toBeFocused()
+  })
+})
+
+test('AC6: both screens work by keyboard, fit 360 px with 44 px targets, and pass axe in light and dark', async ({
+  page,
+  browserName,
+}) => {
+  await page.setViewportSize({ width: 360, height: 740 })
+
+  for (const [path, title, link] of [
+    ['/sign-in', 'Sign in', 'Sign up'],
+    ['/sign-up', 'Sign up', 'Sign in'],
+  ] as const) {
+    await page.goto(path)
+    await expect(page.getByRole('heading', { name: title, level: 1 })).toBeVisible()
+
+    await page.keyboard.press('Tab')
+    await expect(page.getByLabel('Email')).toBeFocused()
+    await page.keyboard.press('Tab')
+    await expect(page.getByLabel('Password')).toBeFocused()
+    await page.keyboard.press('Tab')
+    await expect(page.getByRole('button', { name: title })).toBeFocused()
+    // Safari leaves links out of the Tab order unless the visitor turns them on; Option-Tab
+    // is how its users reach them.
+    await page.keyboard.press(browserName === 'webkit' ? 'Alt+Tab' : 'Tab')
+    await expect(page.getByRole('link', { name: link })).toBeFocused()
+
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    )
+    expect(overflow).toBeLessThanOrEqual(0)
+    await expect(page.getByRole('button', { name: title })).toBeInViewport()
+
+    for (const target of [
+      page.getByLabel('Email'),
+      page.getByLabel('Password'),
+      page.getByRole('button', { name: title }),
+      page.getByRole('link', { name: link }),
+    ]) {
+      const box = (await target.boundingBox())!
+      expect(box.height).toBeGreaterThanOrEqual(44)
+      expect(box.width).toBeGreaterThanOrEqual(44)
+    }
+  }
+
+  // Keyboard only, end to end: type, Tab, type, Enter.
+  const email = `walker-${crypto.randomUUID()}@example.com`
+  await page.goto('/sign-up')
+  await expect(signUpHeading(page)).toBeVisible()
+  await page.keyboard.press('Tab')
+  await page.keyboard.type(email)
+  await page.keyboard.press('Tab')
+  await page.keyboard.type('a-long-test-password')
+  await page.keyboard.press('Enter')
+  await expect(journalHeading(page)).toBeVisible()
+
+  for (const colorScheme of ['light', 'dark'] as const) {
+    await page.emulateMedia({ colorScheme })
+    for (const path of ['/', '/sign-in', '/sign-up']) {
+      if (path === '/sign-in') await page.context().clearCookies()
+      await page.goto(path)
+      await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+      const { violations } = await new AxeBuilder({ page }).analyze()
+      expect(violations, `${path} in ${colorScheme}`).toEqual([])
+    }
+    if (colorScheme === 'light') await signUp(page)
+  }
 })

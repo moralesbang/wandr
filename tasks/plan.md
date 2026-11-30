@@ -44,7 +44,7 @@ Details, acceptance criteria and verification for each task are in [`todo.md`](.
 - [ ] AC1–AC5 pass on both projects; `bun run codegen` leaves no diff
 
 ### Phase 4: States and accessibility
-- [ ] Task 7: Form states, focus and AC6
+- [x] Task 7: Form states, focus and AC6
 
 ### Checkpoint: Complete
 - [ ] `bunx turbo run lint typecheck test build`, `bunx oxfmt --check` and `bun run --cwd apps/web e2e` pass; generated files match the code
