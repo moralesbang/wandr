@@ -86,13 +86,13 @@ Every task needs `bun run services` running. Its acceptance tests go in `apps/ap
 **Description:** `POST /api/auth/sign-in`, with one failure for an unknown email and a wrong password, the same in body and in code path (spec D2, D4).
 
 **Acceptance criteria:**
-- [ ] AC3: a matching email (in any letter case) and password give 200 `{ user: { email } }` and a new session cookie, replacing any cookie already sent.
-- [ ] AC3: a wrong email and a wrong password give byte-identical 400 bodies with "That email and password don't match."; an unknown email still runs `Bun.password.verify` against the dummy hash.
+- [x] AC3: a matching email (in any letter case) and password give 200 `{ user: { email } }` and a new session cookie, replacing any cookie already sent.
+- [x] AC3: a wrong email and a wrong password give byte-identical 400 bodies with "That email and password don't match."; an unknown email still runs `Bun.password.verify` against the dummy hash.
 
 **Verification:**
-- [ ] Acceptance tests for AC3 pass.
-- [ ] Review: no return before `verify` on the unknown-email path.
-- [ ] `bun run codegen`, `bun run --cwd apps/api test`, `bun run typecheck` and `bun run lint` pass.
+- [x] Acceptance tests for AC3 pass.
+- [x] Review: no return before `verify` on the unknown-email path.
+- [x] `bun run codegen`, `bun run --cwd apps/api test`, `bun run typecheck` and `bun run lint` pass.
 
 **Dependencies:** Task 3
 

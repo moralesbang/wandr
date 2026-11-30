@@ -1,6 +1,6 @@
 import { createRoute, OpenAPIHono } from '@hono/zod-openapi'
 import { Credentials, ErrorBody, Session } from '@wandr/contract'
-import { createAccount } from '../auth/accounts.ts'
+import { createAccount, verifyAccount } from '../auth/accounts.ts'
 import { setSessionCookie } from '../auth/cookie.ts'
 import { requireSession, type SessionEnv } from '../auth/require-session.ts'
 import { createSession } from '../auth/session.ts'
@@ -33,6 +33,17 @@ const signUpRoute = createRoute({
   },
 })
 
+const signInRoute = createRoute({
+  method: 'post',
+  path: '/api/auth/sign-in',
+  summary: 'Sign in to an account',
+  request: credentials,
+  responses: {
+    200: session('Signed in; the session cookie is set'),
+    400: error("Invalid fields, or an email and password that don't match"),
+  },
+})
+
 const sessionRoute = createRoute({
   method: 'get',
   path: '/api/auth/session',
@@ -56,5 +67,15 @@ export const auth = new OpenAPIHono<SessionEnv>()
     }
     setSessionCookie(c, await createSession(user.id))
     return c.json({ user: { email: user.email } }, 201)
+  })
+  .openapi(signInRoute, async (c) => {
+    const { email, password } = c.req.valid('json')
+    const user = await verifyAccount(email, password)
+    if (!user) {
+      // One body for an unknown email and a wrong password (spec D2).
+      throw new InvalidFields([{ path: [], message: "That email and password don't match." }])
+    }
+    setSessionCookie(c, await createSession(user.id))
+    return c.json({ user: { email: user.email } }, 200)
   })
   .openapi(sessionRoute, (c) => c.json({ user: { email: c.var.user.email } }, 200))

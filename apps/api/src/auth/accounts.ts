@@ -1,3 +1,4 @@
+import { eq } from 'drizzle-orm'
 import { db } from '../db/client.ts'
 import { users } from '../db/schema.ts'
 
@@ -21,4 +22,21 @@ export const createAccount = async (email: string, password: string) => {
     if (isEmailTaken(error)) return null
     throw error
   }
+}
+
+// An argon2id hash, at Bun's defaults, of a password nobody knows. An unknown
+// email is verified against it, so sign-in takes as long as for a wrong
+// password and can't tell the two apart by timing (spec D2).
+const DUMMY_HASH =
+  '$argon2id$v=19$m=65536,t=2,p=1$7BEolcElNE/92GKMzC6c5QC83QRlpVOuc0siDsRdsw0$/wf/sJ3lF4Fi06BjjyWEHHgkvkXvaTUrxuDfmyJGKn4'
+
+// Returns the account whose email and password match, or null. Both failures
+// take the same path: verify runs whether or not the email has an account.
+export const verifyAccount = async (email: string, password: string) => {
+  const [user] = await db
+    .select({ id: users.id, email: users.email, passwordHash: users.passwordHash })
+    .from(users)
+    .where(eq(users.email, email))
+  const matches = await Bun.password.verify(password, user?.passwordHash ?? DUMMY_HASH)
+  return matches && user ? { id: user.id, email: user.email } : null
 }

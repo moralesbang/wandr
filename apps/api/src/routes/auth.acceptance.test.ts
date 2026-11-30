@@ -1,4 +1,4 @@
-import { describe, expect, test } from 'bun:test'
+import { describe, expect, spyOn, test } from 'bun:test'
 import type { ErrorBody, Session } from '@wandr/contract'
 import { eq } from 'drizzle-orm'
 import { app } from '../app.ts'
@@ -206,5 +206,78 @@ describe('AC4: the cookie carries id.secret, httpOnly, Secure and SameSite=Lax; 
     const [row] = await db.select().from(sessions).where(eq(sessions.id, id))
     expect(row?.secretHash).toBe(new Bun.CryptoHasher('sha256').update(secret).digest('hex'))
     expect(JSON.stringify(row)).not.toContain(secret)
+  })
+})
+
+const signIn = (body: unknown, cookie?: string) =>
+  app.request('/api/auth/sign-in', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...(cookie && { Cookie: cookie }) },
+    body: JSON.stringify(body),
+  })
+
+const cookieOf = (response: Response) => response.headers.get('Set-Cookie')?.split(';')[0]
+
+describe('AC3: sign-in with a matching email and password starts a session; a wrong one gets the same 400 either way', () => {
+  test('a matching email in another letter case and its password', async () => {
+    await signUp({ email: 'walker@example.com', password: PASSWORD })
+
+    const response = await signIn({ email: 'Walker@EXAMPLE.com', password: PASSWORD })
+
+    expect(response.status).toBe(200)
+    expect(await response.json()).toEqual({ user: { email: 'walker@example.com' } })
+    const session = await getSession(cookieOf(response))
+    expect(await session.json()).toEqual({ user: { email: 'walker@example.com' } })
+  })
+
+  test('a new session replaces the cookie already sent', async () => {
+    await signUp({ email: 'walker@example.com', password: PASSWORD })
+    const { cookie: earlier } = await signInAs('someone@example.com')
+
+    const response = await signIn({ email: 'walker@example.com', password: PASSWORD }, earlier)
+
+    expect(response.status).toBe(200)
+    const cookie = cookieOf(response)!
+    expect(cookie).toStartWith('session=')
+    expect(cookie).not.toBe(earlier)
+    expect(await (await getSession(cookie)).json()).toEqual({
+      user: { email: 'walker@example.com' },
+    })
+  })
+
+  test('a wrong password and an unknown email get byte-identical 400 bodies and no cookie', async () => {
+    await signUp({ email: 'walker@example.com', password: PASSWORD })
+    const sessionsBefore = await sessionCount()
+
+    const wrongPassword = await signIn({ email: 'walker@example.com', password: 'wrong horse' })
+    const unknownEmail = await signIn({ email: 'nobody@example.com', password: PASSWORD })
+
+    expect(wrongPassword.status).toBe(400)
+    expect(unknownEmail.status).toBe(400)
+    const body = await wrongPassword.text()
+    expect(await unknownEmail.text()).toBe(body)
+    expect(JSON.parse(body)).toEqual({
+      error: {
+        code: 'bad_request',
+        message: 'Some fields need another look.',
+        issues: [{ path: [], message: "That email and password don't match." }],
+      },
+    })
+    expect(wrongPassword.headers.get('Set-Cookie')).toBeNull()
+    expect(unknownEmail.headers.get('Set-Cookie')).toBeNull()
+    expect(await sessionCount()).toBe(sessionsBefore)
+  })
+
+  test('an unknown email still runs Bun.password.verify, against the dummy hash', async () => {
+    const verify = spyOn(Bun.password, 'verify')
+    try {
+      const response = await signIn({ email: 'nobody@example.com', password: PASSWORD })
+
+      expect(response.status).toBe(400)
+      expect(verify).toHaveBeenCalledTimes(1)
+      expect(verify.mock.calls[0]![1]).toStartWith('$argon2id$')
+    } finally {
+      verify.mockRestore()
+    }
   })
 })
