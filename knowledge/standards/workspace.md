@@ -50,7 +50,7 @@ The compiler is TypeScript 7, from the catalog as `@typescript/native` (`npm:typ
 
 ### WS-007 — oxlint and oxfmt pass before commit
 
-Code MUST pass `turbo run lint` (oxlint) and the oxfmt check before it's committed. A rule is disabled only on its line, with a comment saying why.
+Code MUST pass `turbo run lint` (oxlint) and the oxfmt check before it's committed. A rule is disabled only on its line, with a `Why:` reference on the line above ([CMT-002](comments.md#cmt-002--a-comment-is-a-reference-a-directive-or-a-license)).
 
 ### WS-008 — File names in kebab-case
 
