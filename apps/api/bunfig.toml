@@ -1,3 +1,4 @@
 [test]
-# Brings the test database up to the latest migration before any test runs.
-preload = ["./src/test/migrate.ts"]
+# Brings the test database up to the latest migration before any test runs,
+# then empties every table before each test.
+preload = ["./src/test/migrate.ts", "./src/test/setup.ts"]

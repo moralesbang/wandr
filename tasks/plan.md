@@ -21,7 +21,7 @@ The spec's D1–D7 hold. This plan adds only how the work is ordered and tested:
 Details, acceptance criteria and verification for each task are in [`todo.md`](./todo.md).
 
 ### Phase 1: The session core
-- [ ] Task 1: Test setup and session tokens
+- [x] Task 1: Test setup and session tokens
 - [ ] Task 2: `GET /api/auth/session`, `requireSession` and `signInAs()` (AC5, AC7)
 
 ### Checkpoint: Core

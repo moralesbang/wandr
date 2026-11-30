@@ -9,13 +9,13 @@ Every task needs `bun run services` running. Its acceptance tests go in `apps/ap
 **Description:** The foundation the other tasks share: tables emptied before every API test, and the functions that create, validate, extend and delete a session (spec D3, D5). No route yet.
 
 **Acceptance criteria:**
-- [ ] `resetDatabase()` truncates every table and runs before every test through `src/test/setup.ts` in `bunfig.toml`'s `preload`; the existing health tests still pass.
-- [ ] `createSession(userId)` returns a token of the form `id.secret`, each part 24 characters of lowercase base32, and stores only the secret's SHA-256 in hex.
-- [ ] `validateSession(token)` returns the user for a matching token, comparing hashes with `crypto.timingSafeEqual`; it returns nothing for a malformed token, an unknown ID, a wrong secret or an expired session, and deletes the expired row. It extends a session with under 15 days left to 30 days from now and reports that it did.
+- [x] `resetDatabase()` truncates every table and runs before every test through `src/test/setup.ts` in `bunfig.toml`'s `preload`; the existing health tests still pass.
+- [x] `createSession(userId)` returns a token of the form `id.secret`, each part 24 characters of lowercase base32, and stores only the secret's SHA-256 in hex.
+- [x] `validateSession(token)` returns the user for a matching token, comparing hashes with `crypto.timingSafeEqual`; it returns nothing for a malformed token, an unknown ID, a wrong secret or an expired session, and deletes the expired row. It extends a session with under 15 days left to 30 days from now and reports that it did.
 
 **Verification:**
-- [ ] Unit tests in `src/auth/session.test.ts`: the token format, and a wrong secret of the right length rejected (T-009: only what the acceptance tests can't reach easily).
-- [ ] `bun run --cwd apps/api test` and `bun run typecheck` pass.
+- [x] Unit tests in `src/auth/session.test.ts`: the token format, and a wrong secret of the right length rejected (T-009: only what the acceptance tests can't reach easily).
+- [x] `bun run --cwd apps/api test` and `bun run typecheck` pass.
 
 **Dependencies:** None
 
