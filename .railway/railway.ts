@@ -1,7 +1,5 @@
 import { bucket, defineRailway, github, postgres, project, ref, service } from 'railway/iac'
 
-// Wandr in production (docs/05-architecture.md §12): one service built from the
-// Dockerfile, Postgres and a private bucket, in one Railway project and region.
 export const partial = 'wandr'
 
 export default defineRailway(() => {
@@ -9,10 +7,10 @@ export default defineRailway(() => {
   const photos = bucket('contained-chest-PiH6', { region: 'sjc' })
 
   const wandr = service('wandr', {
-    // Deploys main only once GitHub's checks pass.
+    // Why: architecture §12
     source: github('moralesbang/wandr', { branch: 'main', checkSuites: true }),
     build: { buildEnvironment: 'V3', builder: 'DOCKERFILE', dockerfilePath: 'Dockerfile' },
-    // A release starts only on a migrated database, and /api/health gates the switch.
+    // Why: architecture §12
     preDeploy: 'bun src/db/migrate.ts',
     healthcheck: '/api/health',
     healthcheckTimeout: 60,

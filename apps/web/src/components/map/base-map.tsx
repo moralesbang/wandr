@@ -7,7 +7,6 @@ import type { BaseMapProps } from './base-map.types'
 import { TAP_TOLERANCE_PX } from './tap.constants'
 import { useMapTokens } from './use-map-tokens'
 
-/** Wandr's map: our own style from the tokens, following light and dark mode without losing the view. */
 export const BaseMap = ({ children, ...props }: BaseMapProps) => {
   const tokens = useMapTokens()
   const mapStyle = useMemo(() => buildMapStyle(tokens), [tokens])

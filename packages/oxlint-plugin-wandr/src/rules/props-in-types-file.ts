@@ -1,10 +1,6 @@
 import { defineRule } from '@oxlint/plugins'
 import { isComponentName, kindOf, toPosix } from '../code-organization.ts'
 
-// code-organization ORG-004: a component's props are a named type from a .types.ts file, never an
-// inline object type. (A type declared in the .tsx itself is ORG-001's, and `import type` is
-// already required by TypeScript's verbatimModuleSyntax.)
-
 type Node = { type: string; [key: string]: unknown }
 
 const hasTypeLiteral = (node: unknown): boolean => {
@@ -56,7 +52,6 @@ export const propsInTypesFile = defineRule({
       }
     }
 
-    // Only the top level: a component is never declared inside another (ORG-001, ORG-002).
     return {
       Program(program) {
         const visit = (statement: Node) => {

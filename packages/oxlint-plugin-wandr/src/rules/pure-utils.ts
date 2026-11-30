@@ -1,12 +1,8 @@
 import { defineRule } from '@oxlint/plugins'
 import { isHookName, kindOf, toPosix } from '../code-organization.ts'
 
-// code-organization ORG-005: a .utils.ts file holds pure functions: no React, no I/O, no time or
-// randomness.
-
 type Node = { type: string; [key: string]: unknown }
 
-// Globals whose use, as an object or a call, reaches outside the function's arguments.
 const IMPURE_GLOBALS = new Set([
   'window',
   'document',

@@ -1,8 +1,5 @@
 import path from 'node:path'
 
-// Shared by the code-organization rules (knowledge/standards/code-organization.md):
-// what kind of code a file is named for, and what its top level declares.
-
 export type Kind = 'component' | 'hook' | 'types' | 'utils' | 'constants' | 'effects'
 
 export const SUFFIX_KINDS = ['types', 'utils', 'constants', 'effects'] as const
@@ -11,7 +8,6 @@ const SUFFIXED = /^(?<name>[^.]+)\.(?<kind>types|utils|constants|effects)\.ts$/
 
 export const toPosix = (file: string) => file.split(path.sep).join('/')
 
-// The kind a file's name gives it, or null when its name gives none.
 export const kindOf = (file: string): Kind | null => {
   const base = path.posix.basename(toPosix(file))
   const suffixed = SUFFIXED.exec(base)
@@ -21,7 +17,6 @@ export const kindOf = (file: string): Kind | null => {
   return null
 }
 
-// `credential-field.tsx` -> `CredentialField`; `use-online.ts` -> `useOnline`.
 const camel = (kebab: string) => kebab.replace(/-([a-z0-9])/g, (_, c: string) => c.toUpperCase())
 export const componentNameOf = (file: string) => {
   const name = camel(path.posix.basename(toPosix(file), '.tsx'))
@@ -34,7 +29,6 @@ export const isHookName = (name: string) => /^use[A-Z0-9]/.test(name)
 
 type Node = { type: string; [key: string]: unknown }
 
-// A component may be wrapped: memo(...), forwardRef(...), lazy(...).
 const WRAPPERS = new Set(['memo', 'forwardRef', 'lazy'])
 const isWrapperCall = (node: Node) => {
   if (node.type !== 'CallExpression') return false
@@ -70,7 +64,6 @@ export type Declaration =
   | { what: 'value'; name: string; node: Node; mutable: boolean }
   | { what: 'other'; node: Node }
 
-// Every top-level statement but imports and `export { … }` of local names, as what it declares.
 export const declarationsOf = (program: { body: unknown[] }): Declaration[] => {
   const out: Declaration[] = []
   const add = (statement: Node, exported: boolean) => {

@@ -2,7 +2,6 @@ import type { LngLat } from '@/components/map/map.types'
 
 export type MapFind = { id: string; title: string; lng: number; lat: number }
 
-/** What the walker did, with where on the map it happened when that matters. */
 export type EditorEdit =
   | { type: 'place-find'; at: LngLat }
   | { type: 'open-find'; findId: string }

@@ -12,8 +12,6 @@ import { bodyOf, fieldIssues, formMessageOf } from './credentials-form.utils'
 import { fieldNames } from './credentials.constants'
 import type { FieldName } from './credentials.types'
 
-// Sign in and Sign up share this form: the fields, the client-side check with the contract's
-// own schema, the API's answer mapped onto the fields it names, and where focus goes after.
 export const CredentialsForm = ({
   submitLabel,
   passwordAutoComplete,
@@ -31,15 +29,13 @@ export const CredentialsForm = ({
 
   const form = useForm({
     defaultValues: { email: '', password: '' },
-    // Nothing is checked while the visitor fills the form in. The first submit checks every
-    // field, and from then on each field is checked again as it's typed in, so an error clears
-    // as soon as it's fixed.
+    // Why: SPEC-auth-screens D6
     validationLogic: revalidateLogic({ mode: 'submit', modeAfterSubmission: 'change' }),
-    // What was typed is sent as typed: the API trims and lowercases the email itself.
+    // Why: SPEC-accounts-sessions D1
     onSubmit: ({ value }) => {
       if (!isSending) onSubmit(value)
     },
-    // Every submit runs the checks again, so each failed one can move focus, not only the first.
+    // Why: DEC-WEB-013
     canSubmitWhenInvalid: true,
     onSubmitInvalid: ({ value }) => {
       const first = fieldNames.find(
@@ -49,7 +45,6 @@ export const CredentialsForm = ({
     },
   })
 
-  // After the API answers with an error, focus goes where the error is.
   useEffect(() => {
     if (!error) return
     const issuesNow = bodyOf(error)?.error.issues ?? []

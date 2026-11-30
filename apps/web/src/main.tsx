@@ -13,24 +13,24 @@ import { routeTree } from './route-tree.gen'
 const router = createRouter({
   routeTree,
   context: { queryClient },
-  // TanStack Query owns freshness; the router always asks it.
+  // Why: DEC-WEB-020
   defaultPreloadStaleTime: 0,
   scrollRestoration: true,
-  // The fallbacks of every page, so one added later gets them for free.
+  // Why: DEC-WEB-021
   defaultNotFoundComponent: NotFoundScreen,
   defaultErrorComponent: ErrorScreen,
   defaultPendingComponent: LoadingMark,
   defaultPendingMs: 0,
 })
 
-// A sign-in or sign-out in another tab re-runs this tab's guards against the new session.
+// Why: SPEC-auth-screens D2
 onSessionChangeElsewhere(() => router.invalidate())
 
 declare module '@tanstack/react-router' {
   interface Register {
     router: typeof router
   }
-  // Every route names its page (web WEB-012); the tab reads "{title} · Wandr".
+  // Why: WEB-012
   interface StaticDataRouteOption {
     title: string
   }

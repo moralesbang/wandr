@@ -18,6 +18,6 @@ export const routeWithDrag = (
   return route
 }
 
-// Where hit areas overlap, the higher layer takes the press: what the tool edits sits on top.
+// Why: DEC-WEB-014
 export const layers = (tool: Tool) =>
   tool === 'route' ? { handle: 1, find: 2, point: 3 } : { handle: 1, point: 2, find: 3 }

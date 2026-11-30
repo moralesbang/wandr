@@ -3,7 +3,7 @@ import { useMapTokens } from './use-map-tokens'
 import type { RouteLineProps } from './route-line.types'
 import { line } from './route-line.utils'
 
-/** The route as map layers, under every marker (web WEB-008). */
+// Why: WEB-008
 export const RouteLine = ({ points, stretch = [] }: RouteLineProps) => {
   const tokens = useMapTokens()
   return (

@@ -8,9 +8,6 @@ import { signInThrottle } from '../auth/sign-in-throttle.ts'
 import { resetDatabase } from '../test/reset-database.ts'
 import { signInAs } from '../test/sign-in-as.ts'
 
-// The acceptance criteria of moralesbang/wandr#33 and AC8 of
-// spec/SPEC-accounts-sessions.md, one describe per criterion.
-
 const DAY_MS = 24 * 60 * 60 * 1000
 const UNAUTHORIZED = { error: { code: 'unauthorized', message: 'Sign in to continue.' } }
 
@@ -284,8 +281,7 @@ describe('AC3: sign-in with a matching email and password starts a session; a wr
   })
 })
 
-// No body, so no Content-Type: csrf() then wants the browser's same-origin
-// Sec-Fetch-Site, as the SPA's fetch sends it.
+// Why: DEC-API-008
 const signOut = (cookie?: string, secFetchSite = 'same-origin') =>
   app.request('/api/auth/sign-out', {
     method: 'POST',
@@ -369,7 +365,6 @@ const TOO_MANY = {
   error: { code: 'too_many_requests', message: 'Too many attempts. Try again in a few minutes.' },
 }
 
-// Moves the limiter's clock without waiting (spec D6).
 const fakeClock = () => {
   const clock = { now: Date.now() }
   signInThrottle.reset(() => clock.now)

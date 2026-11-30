@@ -1,25 +1,21 @@
 import { expect, test, type Browser, type Locator, type Page } from '@playwright/test'
 import { signUp } from './support/accounts'
 
-// The app's fallback screens: unknown address, page that didn't load, the mark shown before the
-// app runs, the page that needs JavaScript, and the tab title. Every test drives the built SPA.
-
-const LIGHT_BACKGROUND = [244, 238, 226] // #f4eee2
-const DARK_BACKGROUND = [29, 27, 24] // #1d1b18
+const LIGHT_BACKGROUND = [244, 238, 226]
+const DARK_BACKGROUND = [29, 27, 24]
 
 const NOT_FOUND_HEADING = "This path isn't on the map."
 const NOT_FOUND_TEXT = 'The address may be mistyped, or the page may have moved.'
 const ERROR_HEADING = "This page didn't load."
 const BACK_LINK = 'Back to the start'
 
-// A failure has to outlast the router's own one reload of the document before the error shows.
+// Why: DEC-E2E-001
 const ERROR_SCREEN_TIMEOUT = 20_000
 
 const spikeControls = (page: Page) => page.getByRole('region', { name: 'Spike controls' })
 const loadingMark = (page: Page) => page.getByRole('img', { name: 'Loading', exact: true })
 const journalHeading = (page: Page) => page.getByRole('heading', { name: 'Journal', level: 1 })
 
-// The mark is the Contour icon: an image served from /favicon.svg that decoded.
 async function expectContourIcon(mark: Locator) {
   await expect
     .poll(() =>
@@ -49,7 +45,6 @@ async function sizeOf(locator: Locator) {
   return locator.boundingBox()
 }
 
-// The scripts under /assets that a visit to `path` downloads, once `ready` holds.
 async function scriptsOf(
   browser: Browser,
   baseURL: string,
@@ -72,8 +67,7 @@ async function scriptsOf(
   }
 }
 
-// The chunks only the route editor page needs: what its page loads and the status page does not.
-// Blocking them leaves the app's main code, the other pages and the fallbacks untouched.
+// Why: DEC-E2E-003
 const chunkCache = new Map<string, Promise<Set<string>>>()
 
 function routeEditorChunks(browser: Browser, baseURL: string): Promise<Set<string>> {
@@ -94,8 +88,6 @@ function routeEditorChunks(browser: Browser, baseURL: string): Promise<Set<strin
   return found
 }
 
-// Keeps the route editor's chunks from downloading until `release()`: they fail at once in mode
-// `fail`, and wait for the release in mode `hold`. `requested` settles when one is first asked for.
 async function interceptRouteEditor(page: Page, chunks: Set<string>, mode: 'fail' | 'hold') {
   let released = false
   const gate = deferred()
@@ -123,8 +115,6 @@ async function showErrorScreen(page: Page, chunks: Set<string>) {
   return blocked
 }
 
-// What a user sees on the page background: the first opaque background from the element at the
-// top left corner up to the root, as red, green and blue.
 function pageBackground(page: Page): Promise<number[]> {
   return page.evaluate(() => {
     const canvas = document.createElement('canvas')
@@ -186,7 +176,6 @@ test.describe('a page that cannot load', () => {
   test('shows no technical detail', async ({ page, browser, baseURL }) => {
     await showErrorScreen(page, await routeEditorChunks(browser, baseURL!))
 
-    // The text a user can read and every piece of text in the document, hidden ones included.
     const visible = await page.locator('body').innerText()
     const everything = await page.locator('body').evaluate((body) => body.textContent ?? '')
     const technical =
@@ -350,8 +339,7 @@ test.describe('a journal page that cannot load', () => {
     page,
   }) => {
     await signUp(page)
-    // The journal page's own chunk: the journal heading's code, without the layout's Sign out.
-    // Blocking it fails the page while the layout around it still loads.
+    // Why: DEC-E2E-003
     await page.route('**/assets/_journal-*.js', async (route) => {
       const response = await route.fetch()
       const code = await response.text()

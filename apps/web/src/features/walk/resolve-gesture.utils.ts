@@ -1,24 +1,17 @@
-/**
- * The map editor's rule: what a tap or a drag does, for each tool and each thing on the map.
- * It follows the tools table in docs/04-flows.md §2 row by row (web WEB-009). Map components
- * only report gestures and apply the action this returns.
- */
-
 import type { EditorAction, Gesture, GestureTarget, Tool } from './gesture.types'
 import { none, pan } from './resolve-gesture.constants'
 
-/** Whether a drag that starts on `target` edits it, rather than panning the map. */
 export const dragEdits = (tool: Tool, target: GestureTarget): boolean => {
   const action = resolveGesture(tool, target, 'drag').type
   return action !== 'pan' && action !== 'none'
 }
 
+// Why: WEB-009
 export const resolveGesture = (
   tool: Tool,
   target: GestureTarget,
   gesture: Gesture,
 ): EditorAction => {
-  // Only a route point in the Route tool answers the key.
   if (gesture === 'delete-key') {
     return tool === 'route' && target.kind === 'point'
       ? { type: 'delete-point', pointId: target.pointId }
@@ -26,7 +19,6 @@ export const resolveGesture = (
   }
 
   switch (target.kind) {
-    // Dragging the empty map always moves it, whatever the tool.
     case 'map':
       if (gesture === 'drag') return pan
       if (tool === 'add-find') return { type: 'place-find' }
@@ -45,7 +37,6 @@ export const resolveGesture = (
         ? { type: 'select-point', pointId: target.pointId }
         : { type: 'move-point', pointId: target.pointId }
 
-    // Handles show only in the Route tool, and only a drag inserts a point.
     case 'handle':
       if (tool !== 'route' || gesture === 'tap') return none
       return { type: 'insert-point', afterPointId: target.afterPointId }

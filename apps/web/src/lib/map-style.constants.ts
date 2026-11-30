@@ -1,9 +1,6 @@
 import type { ExpressionSpecification } from 'maplibre-gl'
 
-/**
- * The colours a map style is built from: the Design System's `map-*` and route tokens, read from
- * the theme at runtime so the map switches with light and dark mode (docs/05-architecture.md §10).
- */
+// Why: architecture §10
 export const mapTokenNames = [
   'map-land',
   'map-water',

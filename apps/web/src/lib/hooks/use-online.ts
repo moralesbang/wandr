@@ -9,5 +9,4 @@ const subscribe = (onChange: () => void) => {
   }
 }
 
-// Whether the browser has a connection, kept current as it comes and goes.
 export const useOnline = () => useSyncExternalStore(subscribe, () => navigator.onLine)

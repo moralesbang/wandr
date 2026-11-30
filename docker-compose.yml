@@ -1,7 +1,4 @@
-# Postgres and an S3-compatible bucket for local development and the API tests,
-# here and in CI. `docker compose up -d --wait` starts them and creates the buckets.
-#
-# One project across checkouts and worktrees, sharing the same stack, database and buckets.
+# Why: DEC-WS-002
 name: wandr
 
 services:
@@ -23,7 +20,7 @@ services:
       timeout: 3s
       retries: 20
 
-  # RustFS, an S3-compatible server: MinIO no longer publishes images.
+  # Why: architecture §12
   s3:
     image: rustfs/rustfs:1.0.5
     environment:
@@ -42,7 +39,6 @@ services:
       timeout: 3s
       retries: 20
 
-  # Creates the development and test buckets, then exits.
   buckets:
     image: amazon/aws-cli:2.39.6
     depends_on:
@@ -59,11 +55,10 @@ services:
         aws --endpoint-url http://s3:9000 s3api head-bucket --bucket $$b 2>/dev/null ||
         aws --endpoint-url http://s3:9000 s3 mb s3://$$b; done
 
-# Inline rather than a bind mount: a host path resolves differently in each worktree, which would
-# make compose recreate postgres whenever another checkout runs `bun run services`.
+# Why: DEC-WS-002
 configs:
   postgres-init:
-    # The tests' own database, so they can empty its tables without touching local data.
+    # Why: T-004
     content: |
       CREATE DATABASE wandr_test OWNER wandr;
 

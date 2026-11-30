@@ -13,10 +13,7 @@ import { isDrag, layers, routeWithDrag } from './map-editor.utils'
 import { dragEdits, resolveGesture } from './resolve-gesture.utils'
 import { midpoints } from './route-edits.utils'
 
-/**
- * The map on the Walk screen. It reports each gesture to `resolveGesture` and applies the result
- * (web WEB-009): panning is left to the map, and every edit goes out through `onEdit`.
- */
+// Why: WEB-009
 export const MapEditor = ({
   tool,
   route,
@@ -30,7 +27,6 @@ export const MapEditor = ({
   children,
 }: MapEditorProps) => {
   const [drag, setDrag] = useState<Drag | null>(null)
-  // The action a drag resolved to when it started; it outlives the renders the drag causes.
   const dragAction = useRef<DragAction | null>(null)
   const shownRoute = routeWithDrag(route, drag)
   const layer = layers(tool)
@@ -84,7 +80,7 @@ export const MapEditor = ({
     applyTap(resolve({ kind: 'map' }, 'tap'), { lng: event.lngLat.lng, lat: event.lngLat.lat })
   }
 
-  // While a handle is dragged, the handles stay where the route was, so the dragged one stays put.
+  // Why: DEC-WEB-015
   const handles = midpoints(drag?.type === 'insert-point' ? route : shownRoute)
 
   return (

@@ -3,10 +3,7 @@ import { cn } from '@/lib/utils'
 import { useMarkerPress } from './use-marker-press'
 import type { MapHandleProps } from './map-handle.types'
 
-/**
- * Something on the map a walker can press: a 44 × 44 px hit area around a smaller mark
- * (web WEB-008). A drag that edits needs `touch-none`, or the browser scrolls instead.
- */
+// Why: WEB-008, DEC-WEB-005
 export const MapHandle = ({ at, label, press, layer, pressed, children }: MapHandleProps) => {
   const ref = useMarkerPress<HTMLButtonElement>(press)
   return (

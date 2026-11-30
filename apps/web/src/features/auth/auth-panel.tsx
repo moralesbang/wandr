@@ -1,7 +1,6 @@
 import { Card, CardContent, CardHeader } from '@/components/ui/card'
 import type { AuthPanelProps } from './auth-panel.types'
 
-// Sign in and Sign up are one centered column: the Contour mark, the card, the way across.
 export const AuthPanel = ({ title, children, footer }: AuthPanelProps) => (
   <main className="flex min-h-screen flex-col items-center gap-6 bg-background px-4 py-12">
     <img src="/favicon.svg" alt="" width={48} height={48} className="size-12" />

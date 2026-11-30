@@ -14,12 +14,10 @@ export type MapEditorProps = {
   initialViewState: MapProps['initialViewState']
   onMoveEnd?: MapProps['onMoveEnd']
   onEdit: (edit: EditorEdit) => void
-  /** Every gesture and what the rule made of it, for whoever wants to watch. */
   onGesture?: (tool: Tool, target: GestureTarget, gesture: Gesture, action: EditorAction) => void
   children?: ReactNode
 }
 
-/** A drag in progress: the map shows it live and the walk changes only when it ends. */
 export type Drag =
   | { type: 'move-find'; findId: string; at: LngLat }
   | { type: 'move-point'; pointId: string; at: LngLat }

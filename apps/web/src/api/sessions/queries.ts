@@ -6,7 +6,7 @@ export const sessionQueries = {
   current: () =>
     queryOptions({
       queryKey: [...sessionQueries.all(), 'current'] as const,
-      // A 401 isn't a failure here: it's the answer "signed out".
+      // Why: SPEC-auth-screens D2
       queryFn: async () => {
         try {
           return await unwrap(api.GET('/api/auth/session'))
@@ -15,7 +15,7 @@ export const sessionQueries = {
           throw error
         }
       },
-      // The session changes only through this layer's own mutations.
+      // Why: SPEC-auth-screens D2
       staleTime: Infinity,
     }),
 }

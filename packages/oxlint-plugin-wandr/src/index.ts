@@ -7,8 +7,6 @@ import { ownedFilesPrivate } from './rules/owned-files-private.ts'
 import { propsInTypesFile } from './rules/props-in-types-file.ts'
 import { pureUtils } from './rules/pure-utils.ts'
 
-// Wandr's own lint rules: each one turns a convention in knowledge/ into an
-// error (knowledge/standards/lint-rules.md). Referenced as `wandr/<rule-name>`.
 export default definePlugin({
   meta: { name: 'wandr' },
   rules: {

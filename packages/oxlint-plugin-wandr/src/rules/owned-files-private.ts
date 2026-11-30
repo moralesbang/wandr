@@ -3,10 +3,6 @@ import path from 'node:path'
 import { defineRule } from '@oxlint/plugins'
 import { toPosix } from '../code-organization.ts'
 
-// code-organization ORG-006: a <name>.types.ts, .utils.ts, .constants.ts or .effects.ts beside a <name>.tsx
-// belongs to that component, and only its own <name>.* files import it. A second consumer's
-// import fails until the code moves out (ORG-007).
-
 const SRC = /^(?<src>.*\/src)\//
 const ALIAS = '@/'
 const OWNED = /^(?<name>[^.]+)\.(?<kind>types|utils|constants|effects)(\.ts)?$/

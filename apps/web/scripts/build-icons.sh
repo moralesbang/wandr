@@ -1,12 +1,10 @@
 #!/bin/sh
-# Derives every PNG icon from the two SVG sources. Never edit the PNGs by hand.
-# Needs ImageMagick (`magick`). Run from apps/web: sh scripts/build-icons.sh
+# Why: DEC-WEB-001
 set -e
 cd "$(dirname "$0")/../public"
 mkdir -p icons
 
 render() {
-  # render <source.svg> <size> <out.png>
   magick -background none -density "$(($2 * 3))" "$1" -resize "${2}x${2}" "$3"
 }
 

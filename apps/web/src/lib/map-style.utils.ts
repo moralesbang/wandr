@@ -2,11 +2,7 @@ import type { ExpressionSpecification, StyleSpecification } from 'maplibre-gl'
 import { FONT, GLYPHS, MAJOR_ROADS, MINOR_ROADS, NAME, TILES } from './map-style.constants'
 import type { MapTokens } from './map-style.types'
 
-/**
- * Road width by zoom, major roads wider: thin from afar, a street a walker recognises at
- * neighbourhood zoom. MapLibre takes zoom only at the top of an expression, so the class is
- * matched at each stop.
- */
+// Why: DEC-WEB-018
 export const roadWidth = (
   major: [number, number],
   minor: [number, number],
@@ -31,7 +27,6 @@ export const roadWidth = (
   ]
 }
 
-/** Wandr's base map over OpenFreeMap's OpenMapTiles schema, quiet so the walk reads on top. */
 export const buildMapStyle = (tokens: MapTokens): StyleSpecification => ({
   version: 8,
   sources: { openmaptiles: { type: 'vector', url: TILES } },

@@ -8,8 +8,6 @@ import { ownedFilesPrivate } from './owned-files-private.ts'
 RuleTester.describe = describe
 RuleTester.it = it
 
-// The rule asks the file system whether <name>.tsx sits beside the imported file, so the tests
-// lay out a small src/ to ask about.
 const SRC = path.join(mkdtempSync(path.join(tmpdir(), 'owned-files-')), 'apps/web/src')
 const AUTH = path.join(SRC, 'features/auth')
 mkdirSync(AUTH, { recursive: true })

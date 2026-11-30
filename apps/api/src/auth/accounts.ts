@@ -7,10 +7,9 @@ const isEmailTaken = (error: unknown) => {
   return cause?.errno === '23505' && cause.constraint === 'users_email_unique'
 }
 
-// Creates the account, or returns null when the email already has one. The
-// unique constraint decides, so two concurrent sign-ups can't both succeed.
+// Why: SPEC-accounts-sessions D2
 export const createAccount = async (email: string, password: string) => {
-  // Bun's defaults: argon2id (spec D4).
+  // Why: SPEC-accounts-sessions D4
   const passwordHash = await Bun.password.hash(password)
   try {
     const [user] = await db
@@ -24,14 +23,11 @@ export const createAccount = async (email: string, password: string) => {
   }
 }
 
-// An argon2id hash, at Bun's defaults, of a password nobody knows. An unknown
-// email is verified against it, so sign-in takes as long as for a wrong
-// password and can't tell the two apart by timing (spec D2).
+// Why: SPEC-accounts-sessions D2
 const DUMMY_HASH =
   '$argon2id$v=19$m=65536,t=2,p=1$7BEolcElNE/92GKMzC6c5QC83QRlpVOuc0siDsRdsw0$/wf/sJ3lF4Fi06BjjyWEHHgkvkXvaTUrxuDfmyJGKn4'
 
-// Returns the account whose email and password match, or null. Both failures
-// take the same path: verify runs whether or not the email has an account.
+// Why: SPEC-accounts-sessions D2
 export const verifyAccount = async (email: string, password: string) => {
   const [user] = await db
     .select({ id: users.id, email: users.email, passwordHash: users.passwordHash })

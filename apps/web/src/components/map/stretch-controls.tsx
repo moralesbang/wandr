@@ -3,10 +3,7 @@ import type { StretchControlsProps } from './stretch-controls.types'
 import { place } from './stretch-controls.utils'
 import type { StretchEnd } from './stretch.types'
 
-/**
- * Steps each end of the stretch along the route, one point at a time: precise on a phone, where a
- * finger covers several points, and the way the keyboard chooses a stretch (U3).
- */
+// Why: DEC-WEB-006
 export const StretchControls = ({ total, start, end, onMove }: StretchControlsProps) => {
   const ends: { end: StretchEnd; name: string; index: number | null }[] = [
     { end: 'start', name: 'Start', index: start },

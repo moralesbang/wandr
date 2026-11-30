@@ -17,11 +17,6 @@ import { newId } from './route-editor-spike.effects'
 import type { Mode } from './route-editor-spike.types'
 import { describe, sampleRoute } from './route-editor-spike.utils'
 
-/*
- * The route editor spike (docs/04-flows.md §7): the real editor on local state, to try on a phone.
- * Nothing is saved. The Stretch mode stands in for Share's step 2 to try choosing ends by finger.
- */
-
 export const RouteEditorSpike = () => {
   const [mode, setMode] = useState<Mode>('edit')
   const [tool, setTool] = useState<Tool>('route')
@@ -95,7 +90,6 @@ export const RouteEditorSpike = () => {
       ? pointsInStretch(route, { startId: ends.startId, endId: ends.endId })
       : []
 
-  // A tap sets the start, then the end; a third tap starts over.
   const tapEnd = (pointId: string) =>
     setEnds((current) =>
       current.startId && !current.endId

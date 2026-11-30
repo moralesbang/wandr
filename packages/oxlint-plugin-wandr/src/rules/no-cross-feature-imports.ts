@@ -1,10 +1,6 @@
 import path from 'node:path'
 import { defineRule } from '@oxlint/plugins'
 
-// web WEB-003: a feature never imports from another feature. A file under
-// `src/features/<name>/` may import its own feature, and anything outside
-// `features/`, through a relative path or the `@/` alias.
-
 const FEATURE_FILE = /^(?<src>.*\/src)\/features\/(?<feature>[^/]+)\//
 const ALIAS = '@/'
 

@@ -4,14 +4,11 @@ import { db } from '../db/client.ts'
 import { sessions, users } from '../db/schema.ts'
 import { createSession, validateSession } from './session.ts'
 
-// Only what the acceptance tests can't reach easily (T-009): the token's shape
-// and how it's stored, and secrets that must not match. Expiry and extension
-// are covered through GET /api/auth/session.
+// Why: T-009, T-010
 
 const BASE32_24 = /^[abcdefghijkmnpqrstuvwxyz23456789]{24}$/
 
-// The same email in every test: it only inserts if each test starts from empty
-// tables, which proves the preload's resetDatabase runs.
+// Why: DEC-API-003
 const insertUser = async () => {
   const [user] = await db
     .insert(users)

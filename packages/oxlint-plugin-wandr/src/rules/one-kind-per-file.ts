@@ -10,8 +10,6 @@ import {
   toPosix,
 } from '../code-organization.ts'
 
-// code-organization ORG-001: a file is named for one kind of code and holds only that kind.
-
 const HOLDS: Record<Kind, string> = {
   component: 'its component',
   hook: 'its hook and the functions it keeps private',
@@ -21,12 +19,10 @@ const HOLDS: Record<Kind, string> = {
   effects: 'impure functions, module state and side effects',
 }
 
-// `credentials-form.tsx` -> `credentials-form`; `x.utils.ts` -> `x`.
 const baseOf = (file: string) =>
   path.posix.basename(file).replace(/(\.(types|utils|constants|effects))?\.tsx?$/, '')
 const kebab = (name: string) => name.replace(/([a-z0-9])([A-Z])/g, '$1-$2').toLowerCase()
 
-// Where a declaration that doesn't fit its file belongs.
 const destinationOf = (declaration: Declaration, base: string): { found: string; fix: string } => {
   if (declaration.what === 'type') return { found: 'a type', fix: `${base}.types.ts` }
   if (declaration.what === 'value') {

@@ -7,8 +7,6 @@ import { createSession, deleteSession } from '../auth/session.ts'
 import { signInThrottle } from '../auth/sign-in-throttle.ts'
 import { InvalidFields, TooManyRequests } from '../http/errors.ts'
 
-// The account and session routes of the spec's D1.
-
 const error = (description: string) => ({
   description,
   content: { 'application/json': { schema: ErrorBody } },
@@ -95,7 +93,7 @@ export const auth = new OpenAPIHono<SessionEnv>()
     const user = await verifyAccount(email, password)
     if (!user) {
       signInThrottle.recordFailure(email)
-      // One body for an unknown email and a wrong password (spec D2).
+      // Why: SPEC-accounts-sessions D2
       throw new InvalidFields([{ path: [], message: "That email and password don't match." }])
     }
     signInThrottle.clear(email)

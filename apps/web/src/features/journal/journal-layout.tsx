@@ -20,7 +20,7 @@ export const JournalLayout = () => {
         <Button
           variant="ghost"
           disabled={isSigningOut}
-          // Signing out of a journal page doesn't come back to it: no `redirect`.
+          // Why: SPEC-auth-screens D4
           onClick={() => signOut({ onSuccess: () => navigate({ to: '/sign-in' }) })}
         >
           {isSigningOut ? <Spinner aria-hidden className="size-5" /> : <LogOut aria-hidden />}

@@ -1,8 +1,6 @@
 import { defineRule } from '@oxlint/plugins'
 import { declarationsOf, hookNameOf, isHookName, kindOf, toPosix } from '../code-organization.ts'
 
-// code-organization ORG-003: a hook file holds exactly one hook, named after the file.
-
 export const oneHookPerFile = defineRule({
   meta: {
     type: 'suggestion',

@@ -13,3 +13,4 @@ A standard binds every line you write or review in the paths it applies to. Read
 | [`api.md`](standards/api.md) | `apps/api/**`, `packages/contract/**` |
 | [`testing.md`](standards/testing.md) | Every test file, and every change to code a test covers |
 | [`lint-rules.md`](standards/lint-rules.md) | Code that breaks a convention, yours or another agent's; `packages/oxlint-plugin-wandr/**`, `.oxlintrc.json` |
+| [`comments.md`](standards/comments.md) | Every comment you write, edit or review, in any file but generated ones |

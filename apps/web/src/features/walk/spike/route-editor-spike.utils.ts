@@ -1,8 +1,6 @@
 import type { RoutePoint } from '@wandr/sharing'
 import type { EditorAction, Gesture, GestureTarget, Tool } from '../gesture.types'
 
-// Ten points about 60 px apart at zoom 16: a point and its handle sit about 30 px apart. Each
-// point takes its ID from `newId`, so building the route stays apart from making IDs.
 export const sampleRoute = (
   center: { longitude: number; latitude: number },
   newId: () => string,

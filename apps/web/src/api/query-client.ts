@@ -4,17 +4,15 @@ import { ApiError } from './client'
 export const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
-      // A 4xx won't change by asking again; a 5xx or a dropped connection might. Offline,
-      // asking again only keeps the visitor waiting.
+      // Why: SPEC-auth-screens D2, DEC-WEB-002
       retry: (failureCount, error) =>
         navigator.onLine && failureCount < 2 && !(error instanceof ApiError && error.status < 500),
-      // Offline, the default holds a request until the network returns, with a loading mark or
-      // a spinning button meanwhile. Failing at once lets the screen say the visitor is offline.
+      // Why: SPEC-auth-screens D2
       networkMode: 'always',
     },
     mutations: { networkMode: 'always' },
   },
 })
 
-// What the router hands every loader: the cache, reached only through factories.
+// Why: DL-002
 export type DataContext = { queryClient: QueryClient }

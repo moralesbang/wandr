@@ -7,8 +7,6 @@ import {
   toPosix,
 } from '../code-organization.ts'
 
-// code-organization ORG-002: a .tsx file holds exactly one component, named after the file.
-
 export const oneComponentPerFile = defineRule({
   meta: {
     type: 'suggestion',

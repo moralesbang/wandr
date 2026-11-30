@@ -8,7 +8,7 @@ export const subscribeToColorScheme = (onChange: () => void) => {
   return () => query.removeEventListener('change', onChange)
 }
 
-// One reading per colour scheme, so the snapshot stays the same object until the scheme changes.
+// Why: DEC-WEB-008
 const readings = new Map<boolean, MapTokens>()
 
 export const readMapTokens = (): MapTokens => {
