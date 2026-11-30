@@ -1,13 +1,37 @@
 import { createRoute, OpenAPIHono } from '@hono/zod-openapi'
-import { ErrorBody, Session } from '@wandr/contract'
+import { Credentials, ErrorBody, Session } from '@wandr/contract'
+import { createAccount } from '../auth/accounts.ts'
+import { setSessionCookie } from '../auth/cookie.ts'
 import { requireSession, type SessionEnv } from '../auth/require-session.ts'
+import { createSession } from '../auth/session.ts'
+import { InvalidFields } from '../http/errors.ts'
 
 // The account and session routes of the spec's D1.
 
-const unauthorized = {
-  description: 'No valid session',
+const error = (description: string) => ({
+  description,
   content: { 'application/json': { schema: ErrorBody } },
+})
+
+const credentials = {
+  body: { content: { 'application/json': { schema: Credentials } }, required: true },
 }
+
+const session = (description: string) => ({
+  description,
+  content: { 'application/json': { schema: Session } },
+})
+
+const signUpRoute = createRoute({
+  method: 'post',
+  path: '/api/auth/sign-up',
+  summary: 'Create an account and sign in to it',
+  request: credentials,
+  responses: {
+    201: session('The account was created; the session cookie is set'),
+    400: error('Invalid fields, or the email already has an account'),
+  },
+})
 
 const sessionRoute = createRoute({
   method: 'get',
@@ -16,14 +40,21 @@ const sessionRoute = createRoute({
   security: [{ session: [] }],
   middleware: [requireSession] as const,
   responses: {
-    200: {
-      description: 'The signed-in user',
-      content: { 'application/json': { schema: Session } },
-    },
-    401: unauthorized,
+    200: session('The signed-in user'),
+    401: error('No valid session'),
   },
 })
 
-export const auth = new OpenAPIHono<SessionEnv>().openapi(sessionRoute, (c) =>
-  c.json({ user: { email: c.var.user.email } }, 200),
-)
+export const auth = new OpenAPIHono<SessionEnv>()
+  .openapi(signUpRoute, async (c) => {
+    const { email, password } = c.req.valid('json')
+    const user = await createAccount(email, password)
+    if (!user) {
+      throw new InvalidFields([
+        { path: ['email'], message: "There's already an account with this email." },
+      ])
+    }
+    setSessionCookie(c, await createSession(user.id))
+    return c.json({ user: { email: user.email } }, 201)
+  })
+  .openapi(sessionRoute, (c) => c.json({ user: { email: c.var.user.email } }, 200))

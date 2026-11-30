@@ -28,7 +28,7 @@ Details, acceptance criteria and verification for each task are in [`todo.md`](.
 - [x] `bun run --cwd apps/api test`, `bun run typecheck` and `bun run lint` pass; generated files are current
 
 ### Phase 2: Accounts
-- [ ] Task 3: Sign up (AC1, AC2, AC4)
+- [x] Task 3: Sign up (AC1, AC2, AC4)
 - [ ] Task 4: Sign in (AC3)
 - [ ] Task 5: Sign out (AC6)
 

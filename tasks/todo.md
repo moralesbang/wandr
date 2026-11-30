@@ -61,14 +61,14 @@ Every task needs `bun run services` running. Its acceptance tests go in `apps/ap
 **Description:** `POST /api/auth/sign-up` with the `Credentials` schema, argon2id hashing and the error bodies of spec D2.
 
 **Acceptance criteria:**
-- [ ] AC1: a valid email and an 8+ character password give 201 `{ user: { email } }` and a session cookie; the row's email is lowercase and its `password_hash` verifies with `Bun.password.verify` and is argon2id.
-- [ ] AC2: an email in use (in any letter case), a malformed email and a short password each give 400 with the issues of D2 and create no user and no session; a concurrent duplicate that hits the `unique` constraint gets the same "email in use" body.
-- [ ] AC4: `Set-Cookie` has `HttpOnly`, `Secure`, `SameSite=Lax`, `Path=/` and a 30-day `Max-Age`; the stored `secret_hash` is the SHA-256 of the cookie's secret and the secret appears nowhere in the row.
+- [x] AC1: a valid email and an 8+ character password give 201 `{ user: { email } }` and a session cookie; the row's email is lowercase and its `password_hash` verifies with `Bun.password.verify` and is argon2id.
+- [x] AC2: an email in use (in any letter case), a malformed email and a short password each give 400 with the issues of D2 and create no user and no session; a concurrent duplicate that hits the `unique` constraint gets the same "email in use" body.
+- [x] AC4: `Set-Cookie` has `HttpOnly`, `Secure`, `SameSite=Lax`, `Path=/` and a 30-day `Max-Age`; the stored `secret_hash` is the SHA-256 of the cookie's secret and the secret appears nowhere in the row.
 
 **Verification:**
-- [ ] Acceptance tests for AC1, AC2 and AC4 pass.
-- [ ] `bun run codegen`, `bun run --cwd apps/api test`, `bun run typecheck` and `bun run lint` pass.
-- [ ] Note how long the hashing tests take (plan risk 1).
+- [x] Acceptance tests for AC1, AC2 and AC4 pass.
+- [x] `bun run codegen`, `bun run --cwd apps/api test`, `bun run typecheck` and `bun run lint` pass.
+- [x] Note how long the hashing tests take (plan risk 1): the API suite went from ~0.3 s to ~0.8 s with the six argon2id hashes; no tuning needed.
 
 **Dependencies:** Task 2
 

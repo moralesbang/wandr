@@ -1,9 +1,9 @@
 import { describe, expect, test } from 'bun:test'
-import type { Session } from '@wandr/contract'
+import type { ErrorBody, Session } from '@wandr/contract'
 import { eq } from 'drizzle-orm'
 import { app } from '../app.ts'
 import { db } from '../db/client.ts'
-import { sessions } from '../db/schema.ts'
+import { sessions, users } from '../db/schema.ts'
 import { signInAs } from '../test/sign-in-as.ts'
 
 // The acceptance criteria of moralesbang/wandr#33 and AC8 of
@@ -99,5 +99,112 @@ describe('AC7: a test helper signs requests in as a given user', () => {
     expect(bSession.status).toBe(200)
     const { user } = (await bSession.json()) as Session
     expect(user.email).not.toBe('a@example.com')
+  })
+})
+
+const signUp = (body: unknown) =>
+  app.request('/api/auth/sign-up', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  })
+
+const PASSWORD = 'correct horse'
+const EMAIL_IN_USE = {
+  error: {
+    code: 'bad_request',
+    message: 'Some fields need another look.',
+    issues: [{ path: ['email'], message: "There's already an account with this email." }],
+  },
+}
+
+const sessionCount = async () => (await db.select().from(sessions)).length
+
+describe('AC1: sign-up creates the user, hashes the password with argon2id and starts a session', () => {
+  test('a valid email and a password of 8+ characters', async () => {
+    const response = await signUp({ email: '  Walker@Example.COM ', password: PASSWORD })
+
+    expect(response.status).toBe(201)
+    expect(await response.json()).toEqual({ user: { email: 'walker@example.com' } })
+
+    const [user] = await db.select().from(users)
+    expect(user?.email).toBe('walker@example.com')
+    expect(user?.passwordHash).toStartWith('$argon2id$')
+    expect(await Bun.password.verify(PASSWORD, user!.passwordHash)).toBe(true)
+
+    const session = await getSession(response.headers.get('Set-Cookie')!.split(';')[0])
+    expect(session.status).toBe(200)
+  })
+})
+
+describe('AC2: sign-up with an email in use, an invalid email or a short password returns 400 and creates nothing', () => {
+  test('an email in use, in another letter case', async () => {
+    await signInAs('walker@example.com')
+
+    const response = await signUp({ email: 'WALKER@example.com', password: PASSWORD })
+
+    expect(response.status).toBe(400)
+    expect(await response.json()).toEqual(EMAIL_IN_USE)
+    expect(await db.select().from(users)).toHaveLength(1)
+    expect(await sessionCount()).toBe(1)
+  })
+
+  test('two concurrent sign-ups for one email: one account, and the same body for the other', async () => {
+    const responses = await Promise.all([
+      signUp({ email: 'walker@example.com', password: PASSWORD }),
+      signUp({ email: 'walker@example.com', password: PASSWORD }),
+    ])
+
+    expect(responses.map((r) => r.status).toSorted()).toEqual([201, 400])
+    const rejected = responses.find((r) => r.status === 400)!
+    expect(await rejected.json()).toEqual(EMAIL_IN_USE)
+    expect(await db.select().from(users)).toHaveLength(1)
+    expect(await sessionCount()).toBe(1)
+  })
+
+  test.each([
+    [
+      'a malformed email',
+      { email: 'walker.example.com', password: PASSWORD },
+      ['email'],
+      undefined,
+    ],
+    [
+      'a password under 8 characters',
+      { email: 'walker@example.com', password: 'seven77' },
+      ['password'],
+      'Use at least 8 characters.',
+    ],
+  ])('%s', async (_case, body, path, message) => {
+    const response = await signUp(body)
+
+    expect(response.status).toBe(400)
+    const { error } = (await response.json()) as ErrorBody
+    expect(error.code).toBe('bad_request')
+    expect(error.issues?.map((issue) => issue.path)).toEqual([path])
+    if (message) expect(error.issues?.[0]?.message).toBe(message)
+    expect(await db.select().from(users)).toHaveLength(0)
+    expect(await sessionCount()).toBe(0)
+  })
+})
+
+describe('AC4: the cookie carries id.secret, httpOnly, Secure and SameSite=Lax; only the secret’s SHA-256 is stored', () => {
+  test('the cookie set by sign-up and the session row it names', async () => {
+    const response = await signUp({ email: 'walker@example.com', password: PASSWORD })
+
+    const [pair, ...attributes] = response.headers
+      .get('Set-Cookie')!
+      .split(';')
+      .map((p) => p.trim())
+    expect(attributes.toSorted()).toEqual(
+      ['HttpOnly', 'Max-Age=2592000', 'Path=/', 'SameSite=Lax', 'Secure'].toSorted(),
+    )
+    const [name, token] = pair!.split('=') as [string, string]
+    expect(name).toBe('session')
+    const [id, secret] = token.split('.') as [string, string]
+
+    const [row] = await db.select().from(sessions).where(eq(sessions.id, id))
+    expect(row?.secretHash).toBe(new Bun.CryptoHasher('sha256').update(secret).digest('hex'))
+    expect(JSON.stringify(row)).not.toContain(secret)
   })
 })
