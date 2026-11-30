@@ -244,7 +244,36 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /** The journal: your walks, newest first */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Your walks */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["WalkSummary"][];
+                    };
+                };
+                /** @description No valid session */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorBody"];
+                    };
+                };
+            };
+        };
         put?: never;
         /** Start a walk */
         post: {
@@ -384,6 +413,22 @@ export interface components {
             email: string;
             password: string;
         };
+        WalkSummary: {
+            /** Format: uuid */
+            id: string;
+            title: string;
+            /** Format: date */
+            date: string;
+            findCount: number;
+            hasLink: boolean;
+            bounds: components["schemas"]["Bounds"];
+        };
+        Bounds: {
+            south: number;
+            west: number;
+            north: number;
+            east: number;
+        } | null;
         Walk: {
             /** Format: uuid */
             id: string;

@@ -141,6 +141,65 @@
           "password"
         ]
       },
+      "WalkSummary": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "title": {
+            "type": "string"
+          },
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "findCount": {
+            "type": "integer"
+          },
+          "hasLink": {
+            "type": "boolean"
+          },
+          "bounds": {
+            "$ref": "#/components/schemas/Bounds"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "date",
+          "findCount",
+          "hasLink",
+          "bounds"
+        ]
+      },
+      "Bounds": {
+        "type": [
+          "object",
+          "null"
+        ],
+        "properties": {
+          "south": {
+            "type": "number"
+          },
+          "west": {
+            "type": "number"
+          },
+          "north": {
+            "type": "number"
+          },
+          "east": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "south",
+          "west",
+          "north",
+          "east"
+        ]
+      },
       "Walk": {
         "type": "object",
         "properties": {
@@ -457,6 +516,39 @@
       }
     },
     "/api/walks": {
+      "get": {
+        "summary": "The journal: your walks, newest first",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Your walks",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/WalkSummary"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      },
       "post": {
         "summary": "Start a walk",
         "security": [

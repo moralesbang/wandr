@@ -15,6 +15,7 @@ type Fixture = {
 // Why: T-005, T-006, SPEC-walks-api D6
 const FIXTURES: Record<string, Fixture> = {
   'GET /api/auth/session': {},
+  'GET /api/walks': {},
   'POST /api/walks': { body: { title: 'Canal loop', date: '2026-11-21' } },
   'GET /api/walks/{walkId}': { params: ({ walkId }) => ({ walkId }) },
 }

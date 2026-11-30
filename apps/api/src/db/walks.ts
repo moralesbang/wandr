@@ -1,7 +1,7 @@
-import type { NewWalk, Walk } from '@wandr/contract'
-import { and, asc, eq } from 'drizzle-orm'
+import type { NewWalk, Walk, WalkSummary } from '@wandr/contract'
+import { and, asc, eq, sql } from 'drizzle-orm'
 import { db } from './client.ts'
-import { finds, linkFinds, routePoints, walks } from './schema.ts'
+import { finds, linkFinds, links, routePoints, walks } from './schema.ts'
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
@@ -45,4 +45,44 @@ export const createWalk = async (userId: string, { title, date }: NewWalk): Prom
     .values({ userId, title, walkedOn: date })
     .returning({ id: walks.id, title: walks.title, date: walks.walkedOn })
   return { ...walk!, finds: [], route: [], link: null }
+}
+
+type SummaryRow = {
+  id: string
+  title: string
+  date: string
+  findCount: number
+  hasLink: boolean
+  south: number | null
+  west: number | null
+  north: number | null
+  east: number | null
+}
+
+// Why: API-003, SPEC-walks-api D2
+export const listWalks = async (userId: string): Promise<WalkSummary[]> => {
+  const rows = (await db.execute(sql`
+    select
+      ${walks.id} as "id",
+      ${walks.title} as "title",
+      to_char(${walks.walkedOn}, 'YYYY-MM-DD') as "date",
+      (select count(*)::int from ${finds} where ${finds.walkId} = ${walks.id}) as "findCount",
+      exists (select 1 from ${links} where ${links.walkId} = ${walks.id}) as "hasLink",
+      bounds.south, bounds.west, bounds.north, bounds.east
+    from ${walks}
+    left join lateral (
+      select min(lat) as south, min(lng) as west, max(lat) as north, max(lng) as east
+      from (
+        select ${finds.lat} as lat, ${finds.lng} as lng from ${finds} where ${finds.walkId} = ${walks.id}
+        union all
+        select ${routePoints.lat}, ${routePoints.lng} from ${routePoints} where ${routePoints.walkId} = ${walks.id}
+      ) as points
+    ) as bounds on true
+    where ${walks.userId} = ${userId}
+    order by ${walks.walkedOn} desc, ${walks.createdAt} desc, ${walks.id} desc
+  `)) as SummaryRow[]
+  return rows.map(({ south, west, north, east, ...walk }) => ({
+    ...walk,
+    bounds: south === null ? null : { south, west: west!, north: north!, east: east! },
+  }))
 }

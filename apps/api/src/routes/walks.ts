@@ -1,8 +1,8 @@
 import { createRoute, OpenAPIHono, z } from '@hono/zod-openapi'
-import { ErrorBody, NewWalk, Walk } from '@wandr/contract'
+import { ErrorBody, NewWalk, Walk, WalkSummary } from '@wandr/contract'
 import { HTTPException } from 'hono/http-exception'
 import { requireSession, type SessionEnv } from '../auth/require-session.ts'
-import { createWalk, findWalk } from '../db/walks.ts'
+import { createWalk, findWalk, listWalks } from '../db/walks.ts'
 
 const error = (description: string) => ({
   description,
@@ -16,6 +16,18 @@ const json = <T extends z.ZodType>(schema: T, description: string) => ({
 
 // Why: SPEC-walks-api D3
 const walkParams = { params: z.object({ walkId: z.string() }) }
+
+const listWalksRoute = createRoute({
+  method: 'get',
+  path: '/api/walks',
+  summary: 'The journal: your walks, newest first',
+  security: [{ session: [] }],
+  middleware: [requireSession] as const,
+  responses: {
+    200: json(z.array(WalkSummary), 'Your walks'),
+    401: error('No valid session'),
+  },
+})
 
 const createWalkRoute = createRoute({
   method: 'post',
@@ -52,6 +64,7 @@ const orNotFound = <T>(value: T | null) => {
 }
 
 export const walks = new OpenAPIHono<SessionEnv>()
+  .openapi(listWalksRoute, async (c) => c.json(await listWalks(c.var.userId), 200))
   .openapi(createWalkRoute, async (c) =>
     c.json(await createWalk(c.var.userId, c.req.valid('json')), 201),
   )
