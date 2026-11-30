@@ -109,9 +109,11 @@ End-to-end runs need `bun run services` and `bun run --cwd apps/api db:migrate:t
 
 ## Checkpoint: D10 gate
 
-- [ ] The branch is pushed and CI's "End to end" job passes on `chromium` and `webkit`
-- [ ] If WebKit fails because the cookie isn't kept or sent, do Task 4F before anything else
-- [ ] Review with the owner before Phase 3
+- [x] The branch is pushed and CI's "End to end" job passes on `chromium` and `webkit`
+- [x] If WebKit fails because the cookie isn't kept or sent, do Task 4F before anything else
+- [x] Review with the owner before Phase 3
+
+Result: Linux WebKit keeps and sends the cookie the page's own requests receive (AC2 and AC3 passed through the form). It doesn't send one that `page.request` received, so `e2e/support/accounts.ts` signs up from inside the page. Task 4F isn't needed.
 
 ## Task 4F (conditional): End-to-end tests over HTTPS
 
@@ -166,14 +168,14 @@ End-to-end runs need `bun run services` and `bun run --cwd apps/api db:migrate:t
 **Description:** The **Sign out** button in the journal header, with its sending and failure states, and the cache cleared on success (spec D2's `useSignOut`, D4).
 
 **Acceptance criteria:**
-- [ ] AC4: the journal page offers **Sign out** (ghost `Button`, `log-out` icon); after it the page is `/sign-in` with no `redirect`, and opening `/` again lands on Sign in.
-- [ ] On success `queryClient.clear()` runs, so nothing the account cached stays in the tab. While sending, the button is disabled and shows a `Spinner`.
-- [ ] If it fails, an `Alert` (`role="alert"`) under the header says "Couldn't sign out. Try again." and the visitor stays on `/`.
+- [x] AC4: the journal page offers **Sign out** (ghost `Button`, `log-out` icon); after it the page is `/sign-in` with no `redirect`, and opening `/` again lands on Sign in.
+- [x] On success `queryClient.clear()` runs, so nothing the account cached stays in the tab. While sending, the button is disabled and shows a `Spinner`.
+- [x] If it fails, an `Alert` (`role="alert"`) under the header says "Couldn't sign out. Try again." and the visitor stays on `/`.
 
 **Verification:**
-- [ ] `auth.spec.ts`: the AC4 test, and the failed sign-out case with `page.route` answering `/api/auth/sign-out` with a 500.
-- [ ] `bun run typecheck`, `bun run lint` and e2e pass on both projects.
-- [ ] Manual check: no loading-mark flash between Sign out and Sign in (plan risk 3).
+- [x] `auth.spec.ts`: the AC4 test, and the failed sign-out case with `page.route` answering `/api/auth/sign-out` with a 500.
+- [x] `bun run typecheck`, `bun run lint` and e2e pass on both projects.
+- [x] Manual check: no loading-mark flash between Sign out and Sign in (plan risk 3).
 
 **Dependencies:** Tasks 3, 4 (`Spinner`)
 

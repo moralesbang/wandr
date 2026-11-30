@@ -31,14 +31,14 @@ Details, acceptance criteria and verification for each task are in [`todo.md`](.
 
 ### Phase 2: Sign in (the D10 gate)
 - [x] Task 4: Sign in through the form (AC2, AC3)
-- [ ] Task 4F (only if CI's WebKit drops the cookie): end-to-end tests over HTTPS (D10 fallback)
+- [x] ~~Task 4F~~ not needed: WebKit keeps the cookie; only the test helper changed: end-to-end tests over HTTPS (D10 fallback)
 
 ### Checkpoint: D10 gate
-- [ ] The branch is pushed and CI's e2e job passes on `chromium` and `webkit`; review with the owner before Phase 3
+- [x] The branch is pushed and CI's e2e job passes on `chromium` and `webkit`; review with the owner before Phase 3
 
 ### Phase 3: Sign up and Sign out
 - [x] Task 5: Sign up and the links between the screens (AC1, AC5, D9)
-- [ ] Task 6: Sign out (AC4)
+- [x] Task 6: Sign out (AC4)
 
 ### Checkpoint: Core
 - [ ] AC1–AC5 pass on both projects; `bun run codegen` leaves no diff

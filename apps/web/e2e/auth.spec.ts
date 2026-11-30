@@ -163,3 +163,33 @@ test('a signed-in visitor who opens Sign up goes to the journal', async ({ page 
   await expect(journalHeading(page)).toBeVisible()
   await expect(page).toHaveURL('/')
 })
+
+test('AC4: the journal offers Sign out, which ends the session and opens Sign in', async ({
+  page,
+}) => {
+  await signUp(page)
+  await page.goto('/')
+  await expect(journalHeading(page)).toBeVisible()
+
+  await page.getByRole('button', { name: 'Sign out' }).click()
+
+  await expect(signInHeading(page)).toBeVisible()
+  await expect(page).toHaveURL('/sign-in')
+
+  await page.goto('/')
+
+  await expect(signInHeading(page)).toBeVisible()
+  await expect(page).toHaveURL('/sign-in?redirect=%2F')
+})
+
+test('a sign-out that fails says so and stays on the journal', async ({ page }) => {
+  await signUp(page)
+  await page.goto('/')
+  await page.route('**/api/auth/sign-out', (route) => route.fulfill({ status: 500 }))
+
+  await page.getByRole('button', { name: 'Sign out' }).click()
+
+  await expect(page.getByRole('alert')).toHaveText("Couldn't sign out. Try again.")
+  await expect(journalHeading(page)).toBeVisible()
+  await expect(page).toHaveURL('/')
+})

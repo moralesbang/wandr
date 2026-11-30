@@ -26,9 +26,10 @@ type ApiResult<Data> = { data?: Data; error?: unknown; response: Response }
 export const unwrap = async <Data>(request: Promise<ApiResult<Data>>): Promise<Data> => {
   const { data, error, response } = await request
   if (response.status === 404) throw notFound()
-  if (!response.ok || data === undefined) {
+  // A 204 has no body by design; any other answer without data is a failure.
+  if (!response.ok || (data === undefined && response.status !== 204)) {
     const body = ErrorBody.safeParse(error)
     throw new ApiError(response.status, body.success ? body.data : undefined)
   }
-  return data
+  return data as Data
 }
