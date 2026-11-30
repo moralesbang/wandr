@@ -21,10 +21,10 @@ src/
   features/        one folder per screen or flow: auth/, journal/, walk/, share/, shared-page/
   components/ui/   shadcn/ui components, themed by the Design System
   components/map/  Wandr's map overlays: FindMarker, RoutePoint, StretchEnd, RouteLine, StretchControls
-  lib/             stateless helpers
+  lib/             code two features share that isn't a component: types, utils, constants, and hooks in lib/hooks/
 ```
 
-Code MUST live in the folder its kind names.
+Code MUST live in the folder its kind names. How code splits into files inside a folder is [`code-organization.md`](code-organization.md).
 
 ### WEB-002 — Routes compose, features build
 
