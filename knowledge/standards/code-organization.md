@@ -15,7 +15,9 @@ Applies to every `.ts` and `.tsx` file under `apps/web/src/`, `api/` included, e
 - The files [`data-layer.md` DL-001](data-layer.md#dl-001--one-folder-per-resource-one-hook-per-file) fixes the content of: `api/client.ts`, `api/query-client.ts` and each `api/<resource>/queries.ts`. A query factory is one object, not a constants file.
 - Generated files (`*.gen.ts`), test files (`*.test.ts(x)`, `*.acceptance.test.ts(x)`, `test-setup.ts`) and `apps/web/e2e/`.
 
-Each rule is enforced by its own `wandr/*` rule in `packages/oxlint-plugin-wandr/`, built as [`lint-rules.md`](lint-rules.md) describes, its message naming the ORG rule and the fix. A rule marked *not yet implemented* binds all the same. Files written before this standard don't all follow it yet; their layout is not a precedent.
+The exceptions don't reach [ORG-006](#org-006--a-components-files-are-its-own): a route, `main.tsx` or a test imports a component's own files only when it is named `<name>.*` beside them, as `credentials-form.utils.test.ts` is.
+
+Each rule is enforced by its own `wandr/*` rule in `packages/oxlint-plugin-wandr/`, configured in `.oxlintrc.json` and built as [`lint-rules.md`](lint-rules.md) describes, its message naming the ORG rule and the fix.
 
 **MUST**, **MUST NOT**, **SHOULD** and **MAY** follow RFC 2119.
 
@@ -75,14 +77,17 @@ Every file MUST be named for exactly one kind, and MUST hold nothing at its top 
 | Kind | File | Holds |
 | --- | --- | --- |
 | component | `<name>.tsx` | one React component ([ORG-002](#org-002--one-component-per-file)) |
-| hook | `use-<name>.ts` | one hook ([ORG-003](#org-003--one-hook-per-file)) |
+| hook | `use-<name>.ts` | one hook and the functions it keeps private ([ORG-003](#org-003--one-hook-per-file)) |
 | types | `<name>.types.ts` | `type` and `interface` declarations, props included ([ORG-004](#org-004--props-are-declared-in-a-types-file)) |
 | utils | `<name>.utils.ts` | pure functions ([ORG-005](#org-005--utils-are-pure)) |
 | constants | `<name>.constants.ts` | `const` values that aren't functions |
+| effects | `<name>.effects.ts` | impure code that isn't React: impure functions, module state and statements run at import |
 
-`<name>` is kebab-case (workspace WS-008). A component's types, utils and constants files sit beside its `.tsx`, under the same `<name>`.
+`<name>` is kebab-case (workspace WS-008). A component's types, utils, constants and effects files sit beside its `.tsx`, under the same `<name>`.
 
-Enforced by `wandr/one-kind-per-file` (not yet implemented)
+Module state is what a module keeps between calls: a `let`, a cache such as `new Map()`, a `BroadcastChannel`. A `let` and any top-level statement, such as `setWorkerUrl(…)` in `components/map/base-map.effects.ts`, belong in an effects file. An effects file MAY be imported for its side effect alone, `import './base-map.effects'`, which `import/no-unassigned-import` allows for `**/*.effects`.
+
+Enforced by `wandr/one-kind-per-file`
 
 #### Rationale
 
@@ -92,7 +97,7 @@ An agent finds each kind of code in one predictable place, by name, without read
 
 A `.tsx` file MUST hold exactly one component, named after the file: `CredentialField` in `credential-field.tsx`, never inside `credentials-form.tsx`.
 
-Enforced by `wandr/one-component-per-file` (not yet implemented)
+Enforced by `wandr/one-component-per-file`
 
 ### ORG-003 — One hook per file
 
@@ -103,22 +108,22 @@ Beside its hook, a hook file MAY declare top-level functions it does not export,
 ```ts
 // lib/hooks/use-online.ts
 const subscribe = (onChange: () => void) => {
-  window.addEventListener('online', onChange)
-  window.addEventListener('offline', onChange)
+  addEventListener('online', onChange)
+  addEventListener('offline', onChange)
   return () => {
-    window.removeEventListener('online', onChange)
-    window.removeEventListener('offline', onChange)
+    removeEventListener('online', onChange)
+    removeEventListener('offline', onChange)
   }
 }
 
 export const useOnline = () => useSyncExternalStore(subscribe, () => navigator.onLine)
 ```
 
-Enforced by `wandr/one-hook-per-file` (not yet implemented)
+Enforced by `wandr/one-hook-per-file`, and the private functions by `wandr/one-kind-per-file`. Whether a private function belongs in a utils file is a review check.
 
 ### ORG-004 — Props are declared in a types file
 
-A component's props MUST be a named type from a `.types.ts` file, imported with `import type`. A `.tsx` file MUST NOT declare a `type` or `interface`, and its component MUST NOT annotate its props with an inline object type.
+A component's props MUST be a named type from a `.types.ts` file, imported with `import type`. A `.tsx` file MUST NOT declare a `type` or `interface`, and its component MUST NOT annotate its props with an inline object type, whole or in part (`FrameProps & { … }`).
 
 #### Good
 ```tsx
@@ -133,27 +138,29 @@ export const QueryProvider = ({ children }: QueryProviderProps) => (/* … */)
 export const QueryProvider = ({ children }: { children: ReactNode }) => (/* … */)
 ```
 
-Enforced by `wandr/props-in-types-file` (not yet implemented)
+Enforced by `wandr/props-in-types-file`; a `type` in a `.tsx` by `wandr/one-kind-per-file`, and `import type` by TypeScript's `verbatimModuleSyntax`.
 
 ### ORG-005 — Utils are pure
 
-A `.utils.ts` file MUST hold only functions whose result depends only on their arguments: no React, no I/O, no time or randomness, the meaning of pure in workspace WS-003. It MUST NOT import from `react`, and its functions MUST NOT call a hook or reach `window`, `document`, `navigator`, `localStorage`, `addEventListener`, `fetch`, `Date.now()`, `new Date()` without an argument, `Math.random()` or `crypto`.
+A `.utils.ts` file MUST hold only functions whose result depends only on their arguments: no React, no I/O, no time or randomness, the meaning of pure in workspace WS-003. It MUST NOT import from `react` or `react-dom`, and its functions MUST NOT call a hook or reach `window`, `document`, `navigator`, `location`, `history`, `localStorage`, `sessionStorage`, `crypto`, `performance`, `fetch`, `addEventListener`, `removeEventListener`, `Date.now()`, `Math.random()` or `new Date()` without an argument.
 
-Enforced by `wandr/pure-utils` (not yet implemented)
+A function that only reads a global value takes it as an argument, and its caller passes it: `safeRedirect(value, origin)` in `lib/safe-redirect.utils.ts`, which `routes/sign-in.tsx` calls with `location.origin`. Other impure code goes to an effects file, or to a hook or a component when it needs React.
+
+Enforced by `wandr/pure-utils`
 
 ## Reuse
 
-Who may import a types, utils or constants file is decided by its name and its importers' names:
+Who may import a types, utils, constants or effects file is decided by its name and its importers' names:
 
 | Level | File | Imported by |
 | --- | --- | --- |
 | 1, owned | `<name>.<kind>.ts` beside `<name>.tsx` | that component's own `<name>.*` files |
 | 2, shared in a feature | `<concept>.<kind>.ts` in the feature, with no `<concept>.tsx` beside it | any file in the feature |
-| 3, shared across features | `lib/` for types, utils, constants and hooks; `components/` for components | any file (web WEB-003) |
+| 3, shared across features | `lib/` for types, utils, constants, effects and hooks; `components/` for components | any file (web WEB-003) |
 
 ### ORG-006 — A component's files are its own
 
-A `<name>.types.ts`, `<name>.utils.ts` or `<name>.constants.ts` beside a `<name>.tsx` belongs to that component. Only files named `<name>.*` MAY import it.
+A `<name>.types.ts`, `<name>.utils.ts`, `<name>.constants.ts` or `<name>.effects.ts` beside a `<name>.tsx` belongs to that component. Only files named `<name>.*` MAY import it.
 
 #### Good
 ```ts
@@ -169,7 +176,7 @@ import { bodyOf } from './credentials-form.utils'
 
 The fix is to move `bodyOf` to `credentials.utils.ts` ([ORG-007](#org-007--code-moves-out-on-its-second-consumer)).
 
-Enforced by `wandr/owned-files-private` (not yet implemented)
+Enforced by `wandr/owned-files-private`
 
 ### ORG-007 — Code moves out on its second consumer
 
@@ -180,7 +187,7 @@ Code stays in its owner's files until a second file needs it. In the change that
 
 A component needs no move inside its feature: any file of the feature imports it from its `.tsx`.
 
-Enforced by `wandr/owned-files-private` (not yet implemented) and `wandr/no-cross-feature-imports`, which reject the second consumer's import until the code moves. That a level 2 or 3 file has a second consumer is a review check: it depends on every importer, not one file.
+Enforced by `wandr/owned-files-private` and `wandr/no-cross-feature-imports`, which reject the second consumer's import until the code moves. That a level 2 or 3 file has a second consumer is a review check: it depends on every importer, not one file.
 
 #### Rationale
 
