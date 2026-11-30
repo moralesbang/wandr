@@ -10,11 +10,17 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as StatusRouteImport } from './routes/status'
 import { Route as SpikeRouteEditorRouteImport } from './routes/spike/route-editor'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const StatusRoute = StatusRouteImport.update({
+  id: '/status',
+  path: '/status',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SpikeRouteEditorRoute = SpikeRouteEditorRouteImport.update({
@@ -25,27 +31,31 @@ const SpikeRouteEditorRoute = SpikeRouteEditorRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/status': typeof StatusRoute
   '/spike/route-editor': typeof SpikeRouteEditorRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/status': typeof StatusRoute
   '/spike/route-editor': typeof SpikeRouteEditorRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/status': typeof StatusRoute
   '/spike/route-editor': typeof SpikeRouteEditorRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/spike/route-editor'
+  fullPaths: '/' | '/status' | '/spike/route-editor'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/spike/route-editor'
-  id: '__root__' | '/' | '/spike/route-editor'
+  to: '/' | '/status' | '/spike/route-editor'
+  id: '__root__' | '/' | '/status' | '/spike/route-editor'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  StatusRoute: typeof StatusRoute
   SpikeRouteEditorRoute: typeof SpikeRouteEditorRoute
 }
 
@@ -56,6 +66,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/status': {
+      id: '/status'
+      path: '/status'
+      fullPath: '/status'
+      preLoaderRoute: typeof StatusRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/spike/route-editor': {
@@ -70,6 +87,7 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  StatusRoute: StatusRoute,
   SpikeRouteEditorRoute: SpikeRouteEditorRoute,
 }
 export const routeTree = rootRouteImport

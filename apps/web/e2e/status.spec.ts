@@ -1,8 +1,9 @@
 import { expect, test } from '@playwright/test'
 
-test('the home page shows that the API, the database and the bucket answer', async ({ page }) => {
-  await page.goto('/')
+test('the status page shows that the API, the database and the bucket answer', async ({ page }) => {
+  await page.goto('/status')
 
+  await expect(page).toHaveTitle('Status · Wandr')
   await expect(page.getByRole('heading', { name: 'Wandr', level: 1 })).toBeVisible()
   const services = page.getByRole('list', { name: 'Services' }).getByRole('listitem')
   await expect(services).toHaveText([

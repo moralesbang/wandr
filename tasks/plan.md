@@ -23,7 +23,7 @@ Details, acceptance criteria and verification for each task are in [`todo.md`](.
 
 ### Phase 1: Foundation
 - [x] Task 1: `safeRedirect` (D5)
-- [ ] Task 2: The health screen at `/status` (D1)
+- [x] Task 2: The health screen at `/status` (D1)
 - [ ] Task 3: The journal at `/` behind the guard (D1–D3, AC3 first half)
 
 ### Checkpoint: Foundation

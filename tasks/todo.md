@@ -29,14 +29,14 @@ End-to-end runs need `bun run services` and `bun run --cwd apps/api db:migrate:t
 **Description:** `/status` renders the health screen with the same loader, pending, error and screen components from `features/health/` (spec D1). `/` keeps showing it too for now, so no spec breaks; Task 3 takes `/` over.
 
 **Acceptance criteria:**
-- [ ] `routes/status.tsx` has `staticData.title` "Status" and the same `loader`, `pendingComponent`, `errorComponent` and `component` as `routes/index.tsx`.
-- [ ] `/status` shows the three services as answering, and its tab reads "Status · Wandr".
-- [ ] `GET /api/health` and the deep-link behavior are unchanged.
+- [x] `routes/status.tsx` has `staticData.title` "Status" and the same `loader`, `pendingComponent`, `errorComponent` and `component` as `routes/index.tsx`.
+- [x] `/status` shows the three services as answering, and its tab reads "Status · Wandr".
+- [x] `GET /api/health` and the deep-link behavior are unchanged.
 
 **Verification:**
-- [ ] `e2e/home.spec.ts` becomes `e2e/status.spec.ts`: the services test goes to `/status`; the deep-link test moves along unchanged.
-- [ ] The route tree is regenerated and committed.
-- [ ] `bun run typecheck`, `bun run lint` and the e2e suite pass on both projects.
+- [x] `e2e/home.spec.ts` becomes `e2e/status.spec.ts`: the services test goes to `/status`; the deep-link test moves along unchanged.
+- [x] The route tree is regenerated and committed.
+- [x] `bun run typecheck`, `bun run lint` and the e2e suite pass on both projects.
 
 **Dependencies:** None
 
