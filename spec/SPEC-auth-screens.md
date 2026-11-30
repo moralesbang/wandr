@@ -58,11 +58,13 @@ New resource `sessions` in `apps/web/src/api/sessions/`, following DL-001 to DL-
 
 `lib/safe-redirect.ts` exports `safeRedirect(value: unknown): string | undefined`, a pure function:
 
-1. Not a string, or empty → `undefined`.
+1. Not a string, or not starting with `/` → `undefined`.
 2. Parse it with `new URL(value, location.origin)`. A parse error, or an origin different from `location.origin`, → `undefined`.
-3. Otherwise return the parsed `pathname + search + hash`. A path that starts with `/sign-in` or `/sign-up` → `undefined`, so signing in can't loop.
+3. A parsed path that starts with `//` → `undefined`: `/.//evil.example` has this origin, but what is left of it is protocol-relative and leaves the app when followed.
+4. A path that starts with `/sign-in` or `/sign-up` → `undefined`, so signing in can't loop.
+5. Otherwise return the parsed `pathname + search + hash`.
 
-The URL parser does the hard part: `//evil.example`, `/\evil.example`, `https://evil.example`, `javascript:…` and paths with tabs or newlines inside them all resolve to another origin or to a non-`http` URL, and are rejected.
+The URL parser does the hard part: `//evil.example`, `/\evil.example` and `/` followed by a tab or newline and then `/evil.example` all resolve to another origin, and are rejected.
 
 - `/sign-in`'s `validateSearch` keeps `redirect` only if `safeRedirect` accepts it, so a rejected value never reaches the screen.
 - After sign-in the screen calls `navigate({ href: redirect ?? '/' })`.
@@ -219,7 +221,7 @@ Each test earns its place by the defect it would catch (T-009, T-010). The accep
   - `icons.spec.ts` reads `<head>`, which every address serves, so a redirect from `/` doesn't change it.
 - **`apps/web/src/lib/safe-redirect.test.ts`** (Vitest, T-003, one case per row with `test.each`):
   - Accepted: `/`, `/walks/abc`, `/walks/abc?step=2#x`.
-  - Rejected: `undefined`, `''`, `walks`, `//evil.example`, `/\evil.example`, `/\t/evil.example`, `https://evil.example`, `javascript:alert(1)`, `/sign-in`, `/sign-up?x=1`.
+  - Rejected: `undefined`, `''`, `walks`, `//evil.example`, `/\evil.example`, `/\t/evil.example`, `https://evil.example`, `javascript:alert(1)`, `/sign-in`, `/sign-up?x=1`, `/.//evil.example`, `/..//evil.example`, `//[` (a parse error).
 - No component tests for the forms. Every state they have is reached above, through the real screen.
 
 ## Boundaries

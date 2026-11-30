@@ -22,7 +22,7 @@ The spec's D1–D10 hold. This plan adds only how the work is ordered and tested
 Details, acceptance criteria and verification for each task are in [`todo.md`](./todo.md).
 
 ### Phase 1: Foundation
-- [ ] Task 1: `safeRedirect` (D5)
+- [x] Task 1: `safeRedirect` (D5)
 - [ ] Task 2: The health screen at `/status` (D1)
 - [ ] Task 3: The journal at `/` behind the guard (D1–D3, AC3 first half)
 

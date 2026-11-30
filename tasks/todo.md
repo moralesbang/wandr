@@ -9,12 +9,12 @@ End-to-end runs need `bun run services` and `bun run --cwd apps/api db:migrate:t
 **Description:** The pure function that decides whether a `redirect` value may be followed (spec D5). Nothing calls it yet; Task 3 wires it into `/sign-in`'s `validateSearch`.
 
 **Acceptance criteria:**
-- [ ] `safeRedirect(value: unknown): string | undefined` returns `pathname + search + hash` for a same-origin path, and `undefined` for a non-string, `''`, a parse error, another origin, or a path under `/sign-in` or `/sign-up`.
-- [ ] It parses with `new URL(value, location.origin)` and does no string matching of its own on the scheme or host.
+- [x] `safeRedirect(value: unknown): string | undefined` returns `pathname + search + hash` for a same-origin path, and `undefined` for a non-string, a value not starting with `/`, a parse error, another origin, a parsed path starting with `//`, or a path under `/sign-in` or `/sign-up`.
+- [x] It parses with `new URL(value, location.origin)` and does no string matching of its own on the scheme or host.
 
 **Verification:**
-- [ ] `apps/web/src/lib/safe-redirect.test.ts` with `test.each` (T-003). Accepted: `/`, `/walks/abc`, `/walks/abc?step=2#x`. Rejected: `undefined`, `''`, `walks`, `//evil.example`, `/\evil.example`, `/\t/evil.example`, `https://evil.example`, `javascript:alert(1)`, `/sign-in`, `/sign-up?x=1`.
-- [ ] `bun run --cwd apps/web test`, `bun run typecheck` and `bun run lint` pass.
+- [x] `apps/web/src/lib/safe-redirect.test.ts` with `test.each` (T-003). Accepted: `/`, `/walks/abc`, `/walks/abc?step=2#x`. Rejected: `undefined`, `''`, `walks`, `//evil.example`, `/\evil.example`, `/\t/evil.example`, `https://evil.example`, `javascript:alert(1)`, `/sign-in`, `/sign-up?x=1`, `/.//evil.example`, `/..//evil.example`, `//[`.
+- [x] `bun run --cwd apps/web test`, `bun run typecheck` and `bun run lint` pass.
 
 **Dependencies:** None
 
