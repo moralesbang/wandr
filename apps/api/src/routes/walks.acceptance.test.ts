@@ -1,0 +1,131 @@
+import { describe, expect, test } from 'bun:test'
+import type { ErrorBody, Walk } from '@wandr/contract'
+import { eq } from 'drizzle-orm'
+import { app } from '../app.ts'
+import { db } from '../db/client.ts'
+import { walks } from '../db/schema.ts'
+import { insertFind, insertLink, insertRoute, insertWalk } from '../test/journal-fixtures.ts'
+import { signInAs } from '../test/sign-in-as.ts'
+
+const NOT_FOUND = { error: { code: 'not_found', message: 'Not found.' } }
+
+const createWalk = (cookie: string, body: unknown) =>
+  app.request('/api/walks', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Cookie: cookie },
+    body: JSON.stringify(body),
+  })
+
+const getWalk = (cookie: string, walkId: string) =>
+  app.request(`/api/walks/${walkId}`, { headers: { Cookie: cookie } })
+
+describe('AC1: POST /api/walks creates a walk with a title and a date for the signed-in user', () => {
+  test('a title and a date give 201 with the walk, its title trimmed and nothing under it yet', async () => {
+    const { userId, cookie } = await signInAs()
+
+    const response = await createWalk(cookie, { title: '  Canal loop  ', date: '2026-11-21' })
+
+    expect(response.status).toBe(201)
+    const walk = (await response.json()) as Walk
+    expect(walk).toEqual({
+      id: expect.any(String),
+      title: 'Canal loop',
+      date: '2026-11-21',
+      finds: [],
+      route: [],
+      link: null,
+    })
+    const [row] = await db.select().from(walks).where(eq(walks.id, walk.id))
+    expect(row).toMatchObject({ userId, title: 'Canal loop', walkedOn: '2026-11-21' })
+  })
+
+  test.each([
+    ['an empty title', { title: '', date: '2026-11-21' }, ['title'], 'Give your walk a name.'],
+    ['a blank title', { title: '   ', date: '2026-11-21' }, ['title'], 'Give your walk a name.'],
+    [
+      'a title over 120 characters',
+      { title: 'a'.repeat(121), date: '2026-11-21' },
+      ['title'],
+      'Keep the name under 120 characters.',
+    ],
+    ['no title', { date: '2026-11-21' }, ['title'], undefined],
+    ['no date', { title: 'Canal loop' }, ['date'], undefined],
+    ['a date that does not exist', { title: 'Canal loop', date: '2026-02-30' }, ['date'], undefined],
+    ['a date in another format', { title: 'Canal loop', date: '30/11/2026' }, ['date'], undefined],
+  ])('%s gets 400 and creates nothing', async (_case, body, path, message) => {
+    const { cookie } = await signInAs()
+
+    const response = await createWalk(cookie, body)
+
+    expect(response.status).toBe(400)
+    const { error } = (await response.json()) as ErrorBody
+    expect(error.code).toBe('bad_request')
+    expect(error.issues).toContainEqual(
+      message ? { path, message } : { path, message: expect.any(String) },
+    )
+    expect(await db.select().from(walks)).toEqual([])
+  })
+})
+
+describe('GET /api/walks/:walkId returns the walk with its finds, route and link', () => {
+  test('finds come in the order added, the route by its sequence, and the link with its ends and finds', async () => {
+    const { userId, cookie } = await signInAs()
+    const walk = await insertWalk(userId, { title: 'Canal loop', walkedOn: '2026-11-21' })
+    const later = await insertFind(walk.id, {
+      lat: 51.52,
+      lng: -0.11,
+      note: 'Iron gate',
+      createdAt: new Date('2026-11-21T10:05:00Z'),
+    })
+    const first = await insertFind(walk.id, {
+      lat: 51.51,
+      lng: -0.1,
+      note: 'Blue door',
+      createdAt: new Date('2026-11-21T10:00:00Z'),
+    })
+    const [start, end] = await insertRoute(walk.id, [
+      { lat: 51.5, lng: -0.1 },
+      { lat: 51.53, lng: -0.12 },
+    ])
+    await insertLink(walk.id, {
+      startPointId: start!.id,
+      endPointId: end!.id,
+      findIds: [first.id],
+    })
+
+    const response = await getWalk(cookie, walk.id)
+
+    expect(response.status).toBe(200)
+    expect(await response.json()).toEqual({
+      id: walk.id,
+      title: 'Canal loop',
+      date: '2026-11-21',
+      finds: [
+        { id: first.id, lat: 51.51, lng: -0.1, note: 'Blue door', photoId: null },
+        { id: later.id, lat: 51.52, lng: -0.11, note: 'Iron gate', photoId: null },
+      ],
+      route: [
+        { id: start!.id, lat: 51.5, lng: -0.1 },
+        { id: end!.id, lat: 51.53, lng: -0.12 },
+      ],
+      link: {
+        token: expect.any(String),
+        startPointId: start!.id,
+        endPointId: end!.id,
+        findIds: [first.id],
+      },
+    })
+  })
+
+  test.each([
+    ['an unknown walk', crypto.randomUUID()],
+    ['a walk ID that is not a UUID', 'not-a-uuid'],
+  ])('%s gets 404', async (_case, walkId) => {
+    const { cookie } = await signInAs()
+
+    const response = await getWalk(cookie, walkId)
+
+    expect(response.status).toBe(404)
+    expect(await response.json()).toEqual(NOT_FOUND)
+  })
+})
