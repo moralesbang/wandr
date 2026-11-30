@@ -1,4 +1,4 @@
-import { useForm } from '@tanstack/react-form'
+import { revalidateLogic, useForm } from '@tanstack/react-form'
 import { Credentials, type ErrorBody } from '@wandr/contract'
 import { useEffect, useRef } from 'react'
 import { Alert, AlertDescription } from '@/components/ui/alert'
@@ -86,8 +86,8 @@ const CredentialField = ({
         aria-describedby={invalid ? errorId : undefined}
         {...input}
       />
-      {/* The line is kept even when empty: an error that appears on blur would otherwise push
-          the button down under a pointer that's already pressing it, and the click is lost. */}
+      {/* The line is kept even when empty, so an error appearing or clearing never moves the
+          fields and the button below it. */}
       <div className="-mt-1 min-h-5">
         <FieldError id={errorId} errors={errors} />
       </div>
@@ -114,6 +114,10 @@ export const CredentialsForm = ({
 
   const form = useForm({
     defaultValues: { email: '', password: '' },
+    // Nothing is checked while the visitor fills the form in. The first submit checks every
+    // field, and from then on each field is checked again as it's typed in, so an error clears
+    // as soon as it's fixed.
+    validationLogic: revalidateLogic({ mode: 'submit', modeAfterSubmission: 'change' }),
     // What was typed is sent as typed: the API trims and lowercases the email itself.
     onSubmit: ({ value }) => {
       if (!isSending) onSubmit(value)
@@ -151,10 +155,7 @@ export const CredentialsForm = ({
             <AlertDescription className="text-current">{formMessage}</AlertDescription>
           </Alert>
         )}
-        <form.Field
-          name="email"
-          validators={{ onBlur: Credentials.shape.email, onSubmit: Credentials.shape.email }}
-        >
+        <form.Field name="email" validators={{ onDynamic: Credentials.shape.email }}>
           {(field) => (
             <CredentialField
               name="email"
@@ -171,10 +172,7 @@ export const CredentialsForm = ({
             />
           )}
         </form.Field>
-        <form.Field
-          name="password"
-          validators={{ onBlur: Credentials.shape.password, onSubmit: Credentials.shape.password }}
-        >
+        <form.Field name="password" validators={{ onDynamic: Credentials.shape.password }}>
           {(field) => (
             <CredentialField
               name="password"

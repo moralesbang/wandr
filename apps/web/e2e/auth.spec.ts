@@ -171,6 +171,27 @@ test('D9: a malformed email says "Enter a valid email." under Email', async ({ p
   await expect(emailField).toContainText('Enter a valid email.')
 })
 
+test('a field shows no error until the form is submitted, then its error clears as it is fixed', async ({
+  page,
+}) => {
+  await page.goto('/sign-up')
+  const email = page.getByLabel('Email')
+  const emailField = page.getByRole('group').filter({ has: email })
+
+  await email.fill('walker@')
+  await page.keyboard.press('Tab')
+  await expect(emailField).not.toContainText('Enter a valid email.')
+  await expect(email).not.toHaveAttribute('aria-invalid', 'true')
+
+  await page.getByRole('button', { name: 'Sign up' }).click()
+  await expect(emailField).toContainText('Enter a valid email.')
+  await expect(email).toBeFocused()
+
+  await email.pressSequentially('example.com')
+  await expect(emailField).not.toContainText('Enter a valid email.')
+  await expect(email).not.toHaveAttribute('aria-invalid', 'true')
+})
+
 test('a signed-in visitor who opens Sign up goes to the journal', async ({ page }) => {
   await signUp(page)
   await page.goto('/sign-up')

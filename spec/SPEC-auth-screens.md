@@ -94,7 +94,7 @@ Both screens share one form component in `features/auth/` (one feature, so WEB-0
 - `<form noValidate>`: the browser's own validation bubbles stay out of the way, and the schema's messages are the only ones.
 - **Enter** in either field submits (a real `<button type="submit">`). The tab order is email, password, submit, link (flows §5, AC6).
 - **Ready → sending:** the submit button is disabled, keeps its word, adds a `Spinner` and `aria-busy="true"`, and a second submit is ignored.
-- **Client-side errors** come from `Credentials`. They show under their field once the field has been submitted or blurred.
+- **Client-side errors** come from `Credentials`. Nothing is checked while the form is filled in: the first submit checks every field and shows each error under its field. From then on each field is checked again as it's typed in, so its error clears as soon as the value is valid.
 - **Server errors** map by the issue's `path`. `['email']` and `['password']` show under that field, the same way a client-side error does. `[]` shows in the form's `Alert`. So "There's already an account with this email." sits under Email, "Use at least 8 characters." under Password, and "That email and password don't match." in the Alert.
 - **Every error keeps what was typed.** The email (AC1, AC2) and the password stay in their fields. Focus moves to the first field with an error, or to the Alert when the error isn't a field's. The Alert is `role="alert"`, so the message is announced either way.
 - Each field's error is linked with `aria-describedby`, and the field gets `aria-invalid="true"`.
