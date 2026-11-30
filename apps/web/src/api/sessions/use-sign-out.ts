@@ -1,5 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { api, unwrap } from '../client'
+import { announceSessionChange } from './session-channel'
 
 type SignOutOptions = { onSuccess?: () => void }
 
@@ -8,7 +9,10 @@ export const useSignOut = () => {
   const { mutate, isPending, error } = useMutation({
     mutationFn: () => unwrap(api.POST('/api/auth/sign-out')),
     // Nothing one account cached may outlive its session in the tab.
-    onSuccess: () => queryClient.clear(),
+    onSuccess: () => {
+      queryClient.clear()
+      announceSessionChange()
+    },
   })
   return {
     signOut: (options?: SignOutOptions) => mutate(undefined, options),

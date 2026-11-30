@@ -353,3 +353,37 @@ test('AC6: both screens work by keyboard, fit 360 px with 44 px targets, and pas
     if (colorScheme === 'light') await signUp(page)
   }
 })
+
+test.describe('Other tabs', () => {
+  test('signing out in one tab sends the others to Sign in', async ({ page, context }) => {
+    await signUp(page)
+    await page.goto('/')
+    const other = await context.newPage()
+    await other.goto('/?ref=tab')
+    await expect(journalHeading(other)).toBeVisible()
+
+    await page.getByRole('button', { name: 'Sign out' }).click()
+    await expect(signInHeading(page)).toBeVisible()
+
+    await expect(signInHeading(other)).toBeVisible()
+    await expect(other).toHaveURL('/sign-in?redirect=%2F%3Fref%3Dtab')
+  })
+
+  test('signing in in one tab takes the others on to the page they asked for', async ({
+    page,
+    context,
+  }) => {
+    const email = await signUp(page)
+    await context.clearCookies()
+    await page.goto('/sign-in')
+    const other = await context.newPage()
+    await other.goto('/?ref=tab')
+    await expect(signInHeading(other)).toBeVisible()
+
+    await signIn(page, email, 'a-long-test-password')
+    await expect(journalHeading(page)).toBeVisible()
+
+    await expect(journalHeading(other)).toBeVisible()
+    await expect(other).toHaveURL('/?ref=tab')
+  })
+})

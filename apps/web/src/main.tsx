@@ -4,6 +4,7 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { queryClient } from './api/query-client'
 import { QueryProvider } from './api/query-provider'
+import { onSessionChangeElsewhere } from './api/sessions/session-channel'
 import { ErrorScreen } from './features/app-shell/error-screen'
 import { LoadingMark } from './features/app-shell/loading-mark'
 import { NotFoundScreen } from './features/app-shell/not-found-screen'
@@ -21,6 +22,9 @@ const router = createRouter({
   defaultPendingComponent: LoadingMark,
   defaultPendingMs: 0,
 })
+
+// A sign-in or sign-out in another tab re-runs this tab's guards against the new session.
+onSessionChangeElsewhere(() => router.invalidate())
 
 declare module '@tanstack/react-router' {
   interface Register {
