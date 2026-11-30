@@ -1,12 +1,5 @@
-import type { ReactNode } from 'react'
 import { Card, CardContent, CardHeader } from '@/components/ui/card'
-
-type AuthPanelProps = {
-  title: string
-  children: ReactNode
-  // The line under the card that leads to the other screen.
-  footer: ReactNode
-}
+import type { AuthPanelProps } from './auth-panel.types'
 
 // Sign in and Sign up are one centered column: the Contour mark, the card, the way across.
 export const AuthPanel = ({ title, children, footer }: AuthPanelProps) => (

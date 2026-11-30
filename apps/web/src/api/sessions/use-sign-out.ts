@@ -1,8 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { api, unwrap } from '../client'
-import { announceSessionChange } from './session-channel'
-
-type SignOutOptions = { onSuccess?: () => void }
+import { announceSessionChange } from './session-channel.effects'
+import type { SignOutOptions } from './sign-out.types'
 
 export const useSignOut = () => {
   const queryClient = useQueryClient()

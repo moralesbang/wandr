@@ -1,18 +1,7 @@
 import { Button } from '@/components/ui/button'
-
-export type StretchEnd = 'start' | 'end'
-
-export type StretchControlsProps = {
-  /** How many points the route has. */
-  total: number
-  /** Each end's index on the route, or null while it isn't set. */
-  start: number | null
-  end: number | null
-  onMove: (end: StretchEnd, index: number) => void
-}
-
-const place = (index: number | null, total: number) =>
-  index === null ? 'Not set' : `Point ${index + 1} of ${total}`
+import type { StretchControlsProps } from './stretch-controls.types'
+import { place } from './stretch-controls.utils'
+import type { StretchEnd } from './stretch.types'
 
 /**
  * Steps each end of the stretch along the route, one point at a time: precise on a phone, where a

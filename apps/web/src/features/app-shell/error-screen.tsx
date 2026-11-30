@@ -1,8 +1,9 @@
 import { Link, useRouter } from '@tanstack/react-router'
 import { PageFrame } from '@/components/page-frame'
 import { Button } from '@/components/ui/button'
-import { OFFLINE, useOnline } from '@/lib/hooks/use-online'
-import { usePageTitle } from './page-title'
+import { useOnline } from '@/lib/hooks/use-online'
+import { OFFLINE } from '@/lib/offline.constants'
+import { usePageTitle } from './use-page-title'
 
 // Never shows the error itself: what failed is no use to a reader. Offline, it says that's
 // why, and Try again works once the connection is back.

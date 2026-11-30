@@ -1,18 +1,18 @@
 /**
- * The `redirect` value from the address, only if following it keeps the visitor in the app.
- * Anyone can write that address, so the URL parser judges it: it resolves a value the way
- * following it would, backslashes, tabs and newlines included.
+ * The `redirect` value from the address, only if following it keeps the visitor in the app, whose
+ * origin is `origin`. Anyone can write that address, so the URL parser judges it: it resolves a
+ * value the way following it would, backslashes, tabs and newlines included.
  */
-export const safeRedirect = (value: unknown): string | undefined => {
+export const safeRedirect = (value: unknown, origin: string): string | undefined => {
   if (typeof value !== 'string' || !value.startsWith('/')) return undefined
 
   let url: URL
   try {
-    url = new URL(value, location.origin)
+    url = new URL(value, origin)
   } catch {
     return undefined
   }
-  if (url.origin !== location.origin) return undefined
+  if (url.origin !== origin) return undefined
 
   // `/.//evil.example` has this origin, but what is left of it is protocol-relative and leaves
   // the app when followed.

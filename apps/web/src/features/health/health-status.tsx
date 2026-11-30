@@ -1,16 +1,7 @@
-import type { CheckStatus } from '@wandr/contract'
 import { Badge } from '@/components/ui/badge'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-
-type HealthStatusProps = {
-  checks: { database: CheckStatus; bucket: CheckStatus }
-}
-
-const ROWS = [
-  { name: 'API', status: () => 'up' as const },
-  { name: 'Database', status: (checks: HealthStatusProps['checks']) => checks.database },
-  { name: 'Photo storage', status: (checks: HealthStatusProps['checks']) => checks.bucket },
-]
+import { ROWS } from './health-status.constants'
+import type { HealthStatusProps } from './health-status.types'
 
 export const HealthStatus = ({ checks }: HealthStatusProps) => (
   <Card>

@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest'
-import { isTap, TAP_TOLERANCE_PX } from './tap'
+import { TAP_TOLERANCE_PX } from './tap.constants'
+import { isTap } from './tap.utils'
 
 describe('isTap', () => {
   test('a press that stays within the tolerance is a tap', () => {

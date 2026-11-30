@@ -1,15 +1,6 @@
 import { cn } from '@/lib/utils'
 import { MapHandle } from './map-handle'
-import type { LngLat, MarkerPress } from './use-marker-press'
-
-export type RoutePointProps = {
-  at: LngLat
-  label: string
-  press: MarkerPress
-  layer: number
-  selected?: boolean
-  dragging?: boolean
-}
+import type { RoutePointProps } from './route-point.types'
 
 export const RoutePoint = ({ at, label, press, layer, selected, dragging }: RoutePointProps) => (
   <MapHandle at={at} label={label} press={press} layer={layer} pressed={selected}>

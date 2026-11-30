@@ -1,15 +1,6 @@
 import { cn } from '@/lib/utils'
 import { MapHandle } from './map-handle'
-import type { LngLat, MarkerPress } from './use-marker-press'
-
-export type FindMarkerProps = {
-  at: LngLat
-  title: string
-  press: MarkerPress
-  layer: number
-  open?: boolean
-  dragging?: boolean
-}
+import type { FindMarkerProps } from './find-marker.types'
 
 export const FindMarker = ({ at, title, press, layer, open, dragging }: FindMarkerProps) => (
   <MapHandle at={at} label={title} press={press} layer={layer} pressed={open}>

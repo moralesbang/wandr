@@ -1,6 +1,12 @@
 import type { RoutePoint } from '@wandr/sharing'
 import { describe, expect, test } from 'vitest'
-import { appendPoint, deletePoint, insertPointAfter, midpoints, movePoint } from './route-edits'
+import {
+  appendPoint,
+  deletePoint,
+  insertPointAfter,
+  midpoints,
+  movePoint,
+} from './route-edits.utils'
 
 const point = (id: string, lng: number): RoutePoint => ({ id, lng, lat: 6 })
 const route = [point('a', 0), point('b', 2), point('c', 4)]
