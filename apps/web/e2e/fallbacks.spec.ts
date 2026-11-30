@@ -1,4 +1,5 @@
 import { expect, test, type Browser, type Locator, type Page } from '@playwright/test'
+import { signUp } from './support/accounts'
 
 // The app's fallback screens: unknown address, page that didn't load, the mark shown before the
 // app runs, the page that needs JavaScript, and the tab title. Every test drives the built SPA.
@@ -16,6 +17,7 @@ const ERROR_SCREEN_TIMEOUT = 20_000
 
 const spikeControls = (page: Page) => page.getByRole('region', { name: 'Spike controls' })
 const loadingMark = (page: Page) => page.getByRole('img', { name: 'Loading', exact: true })
+const journalHeading = (page: Page) => page.getByRole('heading', { name: 'Journal', level: 1 })
 
 // The mark is the Contour icon: an image served from /favicon.svg that decoded.
 async function expectContourIcon(mark: Locator) {
@@ -70,21 +72,21 @@ async function scriptsOf(
   }
 }
 
-// The chunks only the route editor page needs: what its page loads and the home page does not.
-// Blocking them leaves the app's main code, the home page and the fallbacks untouched.
+// The chunks only the route editor page needs: what its page loads and the status page does not.
+// Blocking them leaves the app's main code, the other pages and the fallbacks untouched.
 const chunkCache = new Map<string, Promise<Set<string>>>()
 
 function routeEditorChunks(browser: Browser, baseURL: string): Promise<Set<string>> {
   const known = chunkCache.get(baseURL)
   if (known) return known
   const found = (async () => {
-    const home = await scriptsOf(browser, baseURL, '/', (page) =>
+    const status = await scriptsOf(browser, baseURL, '/status', (page) =>
       expect(page.getByRole('heading', { name: 'Wandr', level: 1 })).toBeVisible(),
     )
     const editor = await scriptsOf(browser, baseURL, '/spike/route-editor', (page) =>
       expect(spikeControls(page)).toBeVisible({ timeout: 30_000 }),
     )
-    const only = new Set([...editor].filter((path) => !home.has(path)))
+    const only = new Set([...editor].filter((path) => !status.has(path)))
     expect(only.size, 'the route editor page has chunks of its own').toBeGreaterThan(0)
     return only
   })()
@@ -149,6 +151,7 @@ function expectColor(actual: number[], expected: number[]) {
 
 test.describe('an unknown address', () => {
   test('shows the not found copy and a link back to the start', async ({ page }) => {
+    await signUp(page)
     await page.goto('/nowhere')
 
     await expect(page.getByRole('heading', { name: NOT_FOUND_HEADING, exact: true })).toBeVisible()
@@ -157,7 +160,7 @@ test.describe('an unknown address', () => {
     await expect(back).toBeVisible()
 
     await back.click()
-    await expect(page.getByRole('heading', { name: 'Wandr', level: 1 })).toBeVisible()
+    await expect(journalHeading(page)).toBeVisible()
     expect(new URL(page.url()).pathname).toBe('/')
   })
 })
@@ -168,6 +171,7 @@ test.describe('a page that cannot load', () => {
     browser,
     baseURL,
   }) => {
+    await signUp(page)
     await showErrorScreen(page, await routeEditorChunks(browser, baseURL!))
 
     await expect(page.getByRole('button', { name: 'Try again', exact: true })).toBeVisible()
@@ -175,7 +179,7 @@ test.describe('a page that cannot load', () => {
     await expect(back).toBeVisible()
 
     await back.click()
-    await expect(page.getByRole('heading', { name: 'Wandr', level: 1 })).toBeVisible()
+    await expect(journalHeading(page)).toBeVisible()
     expect(new URL(page.url()).pathname).toBe('/')
   })
 
@@ -210,6 +214,7 @@ test.describe('a page that cannot load', () => {
 
 test.describe('the tab title', () => {
   test('follows the page, also after moving between pages without a reload', async ({ page }) => {
+    await signUp(page)
     await page.goto('/spike/route-editor')
     await expect(page).toHaveTitle('Route editor · Wandr')
 
@@ -220,6 +225,7 @@ test.describe('the tab title', () => {
     })
 
     await page.getByRole('link', { name: BACK_LINK, exact: true }).click()
+    await expect(journalHeading(page)).toBeVisible()
     await expect(page).toHaveTitle('Wandr')
 
     await page.goBack()
@@ -227,6 +233,7 @@ test.describe('the tab title', () => {
     expect(await page.evaluate(() => 'sameDocument' in window)).toBe(true)
 
     await page.goto('/')
+    await expect(journalHeading(page)).toBeVisible()
     await expect(page).toHaveTitle('Wandr')
   })
 
@@ -335,5 +342,32 @@ test.describe('the fallback screens use touch targets of at least 44 x 44 px', (
       expect(box?.width).toBeGreaterThanOrEqual(44)
       expect(box?.height).toBeGreaterThanOrEqual(44)
     }
+  })
+})
+
+test.describe('a journal page that cannot load', () => {
+  test('shows the error inside the journal layout: one main landmark, under the header, no scroll', async ({
+    page,
+  }) => {
+    await signUp(page)
+    // The journal page's own chunk: the journal heading's code, without the layout's Sign out.
+    // Blocking it fails the page while the layout around it still loads.
+    await page.route('**/assets/_journal-*.js', async (route) => {
+      const response = await route.fetch()
+      const code = await response.text()
+      if (code.includes('Journal') && !code.includes('Sign out')) return route.abort()
+      return route.fulfill({ response })
+    })
+    await page.goto('/')
+
+    await expect(page.getByRole('heading', { name: ERROR_HEADING, exact: true })).toBeVisible({
+      timeout: ERROR_SCREEN_TIMEOUT,
+    })
+    await expect(page.getByRole('button', { name: 'Sign out' })).toBeVisible()
+    await expect(page.getByRole('main')).toHaveCount(1)
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollHeight - document.documentElement.clientHeight,
+    )
+    expect(overflow).toBeLessThanOrEqual(0)
   })
 })

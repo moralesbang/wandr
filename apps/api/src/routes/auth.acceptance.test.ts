@@ -169,7 +169,7 @@ describe('AC2: sign-up with an email in use, an invalid email or a short passwor
       'a malformed email',
       { email: 'walker.example.com', password: PASSWORD },
       ['email'],
-      undefined,
+      'Enter a valid email.',
     ],
     [
       'a password under 8 characters',

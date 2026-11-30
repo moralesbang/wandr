@@ -9,13 +9,36 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
-import { Route as IndexRouteImport } from './routes/index'
+import { Route as JournalRouteImport } from './routes/_journal'
+import { Route as SignInRouteImport } from './routes/sign-in'
+import { Route as SignUpRouteImport } from './routes/sign-up'
+import { Route as StatusRouteImport } from './routes/status'
+import { Route as JournalIndexRouteImport } from './routes/_journal/index'
 import { Route as SpikeRouteEditorRouteImport } from './routes/spike/route-editor'
 
-const IndexRoute = IndexRouteImport.update({
+const JournalRoute = JournalRouteImport.update({
+  id: '/_journal',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SignInRoute = SignInRouteImport.update({
+  id: '/sign-in',
+  path: '/sign-in',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SignUpRoute = SignUpRouteImport.update({
+  id: '/sign-up',
+  path: '/sign-up',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const StatusRoute = StatusRouteImport.update({
+  id: '/status',
+  path: '/status',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const JournalIndexRoute = JournalIndexRouteImport.update({
   id: '/',
   path: '/',
-  getParentRoute: () => rootRouteImport,
+  getParentRoute: () => JournalRoute,
 } as any)
 const SpikeRouteEditorRoute = SpikeRouteEditorRouteImport.update({
   id: '/spike/route-editor',
@@ -24,39 +47,87 @@ const SpikeRouteEditorRoute = SpikeRouteEditorRouteImport.update({
 } as any)
 
 export interface FileRoutesByFullPath {
-  '/': typeof IndexRoute
+  '/': typeof JournalIndexRoute
+  '/sign-in': typeof SignInRoute
+  '/sign-up': typeof SignUpRoute
+  '/status': typeof StatusRoute
   '/spike/route-editor': typeof SpikeRouteEditorRoute
 }
 export interface FileRoutesByTo {
-  '/': typeof IndexRoute
+  '/sign-in': typeof SignInRoute
+  '/sign-up': typeof SignUpRoute
+  '/status': typeof StatusRoute
   '/spike/route-editor': typeof SpikeRouteEditorRoute
+  '/': typeof JournalIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
-  '/': typeof IndexRoute
+  '/_journal': typeof JournalRouteWithChildren
+  '/sign-in': typeof SignInRoute
+  '/sign-up': typeof SignUpRoute
+  '/status': typeof StatusRoute
   '/spike/route-editor': typeof SpikeRouteEditorRoute
+  '/_journal/': typeof JournalIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/spike/route-editor'
+  fullPaths: '/' | '/sign-in' | '/sign-up' | '/status' | '/spike/route-editor'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/spike/route-editor'
-  id: '__root__' | '/' | '/spike/route-editor'
+  to: '/sign-in' | '/sign-up' | '/status' | '/spike/route-editor' | '/'
+  id:
+    | '__root__'
+    | '/_journal'
+    | '/sign-in'
+    | '/sign-up'
+    | '/status'
+    | '/spike/route-editor'
+    | '/_journal/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
-  IndexRoute: typeof IndexRoute
+  JournalRoute: typeof JournalRouteWithChildren
+  SignInRoute: typeof SignInRoute
+  SignUpRoute: typeof SignUpRoute
+  StatusRoute: typeof StatusRoute
   SpikeRouteEditorRoute: typeof SpikeRouteEditorRoute
 }
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
-    '/': {
-      id: '/'
+    '/_journal': {
+      id: '/_journal'
+      path: ''
+      fullPath: '/'
+      preLoaderRoute: typeof JournalRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/sign-in': {
+      id: '/sign-in'
+      path: '/sign-in'
+      fullPath: '/sign-in'
+      preLoaderRoute: typeof SignInRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/sign-up': {
+      id: '/sign-up'
+      path: '/sign-up'
+      fullPath: '/sign-up'
+      preLoaderRoute: typeof SignUpRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/status': {
+      id: '/status'
+      path: '/status'
+      fullPath: '/status'
+      preLoaderRoute: typeof StatusRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/_journal/': {
+      id: '/_journal/'
       path: '/'
       fullPath: '/'
-      preLoaderRoute: typeof IndexRouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof JournalIndexRouteImport
+      parentRoute: typeof JournalRoute
     }
     '/spike/route-editor': {
       id: '/spike/route-editor'
@@ -68,8 +139,22 @@ declare module '@tanstack/react-router' {
   }
 }
 
+interface JournalRouteChildren {
+  JournalIndexRoute: typeof JournalIndexRoute
+}
+
+const JournalRouteChildren: JournalRouteChildren = {
+  JournalIndexRoute: JournalIndexRoute,
+}
+
+const JournalRouteWithChildren =
+  JournalRoute._addFileChildren(JournalRouteChildren)
+
 const rootRouteChildren: RootRouteChildren = {
-  IndexRoute: IndexRoute,
+  JournalRoute: JournalRouteWithChildren,
+  SignInRoute: SignInRoute,
+  SignUpRoute: SignUpRoute,
+  StatusRoute: StatusRoute,
   SpikeRouteEditorRoute: SpikeRouteEditorRoute,
 }
 export const routeTree = rootRouteImport

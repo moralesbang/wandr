@@ -20,7 +20,9 @@ export const PageTitleHost = ({ children }: { children: ReactNode }) => {
   const routeTitle = useMatches({
     select: (matches) => {
       const last = matches.at(-1)
-      if (!last || last.routeId === '__root__' || last.routeId === '/') return null
+      // Home is told by its path, not its ID: its route sits under the journal layout. The
+      // root's own match, all there is at an unknown address, has that path too.
+      if (!last || last.fullPath === '/') return null
       return last.staticData.title
     },
   })

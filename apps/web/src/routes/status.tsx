@@ -4,8 +4,8 @@ import { HealthError } from '@/features/health/health-error'
 import { HealthPending } from '@/features/health/health-pending'
 import { HealthScreen } from '@/features/health/health-screen'
 
-export const Route = createFileRoute('/')({
-  staticData: { title: 'Home' },
+export const Route = createFileRoute('/status')({
+  staticData: { title: 'Status' },
   loader: ({ context }) => context.queryClient.ensureQueryData(healthQueries.status()),
   pendingComponent: HealthPending,
   errorComponent: HealthError,
