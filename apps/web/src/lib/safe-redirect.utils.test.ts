@@ -1,9 +1,9 @@
 import { describe, expect, test } from 'vitest'
-import { safeRedirect } from './safe-redirect'
+import { safeRedirect } from './safe-redirect.utils'
 
 describe('safeRedirect', () => {
   test.each(['/', '/walks/abc', '/walks/abc?step=2#x'])('accepts %j', (value) => {
-    expect(safeRedirect(value)).toBe(value)
+    expect(safeRedirect(value, location.origin)).toBe(value)
   })
 
   test.each([
@@ -25,7 +25,7 @@ describe('safeRedirect', () => {
     '/%73ign-in',
     '/%E0%A4%A',
   ])('rejects %j', (value) => {
-    expect(safeRedirect(value)).toBeUndefined()
+    expect(safeRedirect(value, location.origin)).toBeUndefined()
   })
 
   // Why: SPEC-auth-screens D5
@@ -33,6 +33,6 @@ describe('safeRedirect', () => {
     ['/walks/$abc', '/walks/%24abc'],
     ['/walks/$abc?q=$x#$y', '/walks/%24abc?q=$x#$y'],
   ])('escapes the $ in the path of %j', (value, expected) => {
-    expect(safeRedirect(value)).toBe(expected)
+    expect(safeRedirect(value, location.origin)).toBe(expected)
   })
 })

@@ -1,19 +1,17 @@
-// Why: SPEC-auth-screens D5, #34 AC3
-export const safeRedirect = (value: unknown): string | undefined => {
+export const safeRedirect = (value: unknown, origin: string): string | undefined => {
   if (typeof value !== 'string' || !value.startsWith('/')) return undefined
 
   let url: URL
   try {
-    url = new URL(value, location.origin)
+    url = new URL(value, origin)
   } catch {
     return undefined
   }
-  if (url.origin !== location.origin) return undefined
+  if (url.origin !== origin) return undefined
 
   // Why: SPEC-auth-screens D5
   if (url.pathname.startsWith('//')) return undefined
 
-  // Why: SPEC-auth-screens D5
   let path: string
   try {
     path = decodeURIComponent(url.pathname).toLowerCase()

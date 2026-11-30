@@ -1,32 +1,12 @@
 import type { ExpressionSpecification, StyleSpecification } from 'maplibre-gl'
-
-// Why: architecture §10
-export const mapTokenNames = [
-  'map-land',
-  'map-water',
-  'map-park',
-  'map-building',
-  'map-road',
-  'map-road-casing',
-  'map-label',
-  'route',
-  'route-casing',
-  'link-band',
-  'background',
-] as const
-
-export type MapTokens = Record<(typeof mapTokenNames)[number], string>
-
-const TILES = 'https://tiles.openfreemap.org/planet'
-const GLYPHS = 'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf'
-const FONT = ['Noto Sans Regular']
-const NAME: ExpressionSpecification = ['coalesce', ['get', 'name_en'], ['get', 'name']]
-
-const MINOR_ROADS = ['minor', 'service', 'track']
-const MAJOR_ROADS = ['motorway', 'trunk', 'primary', 'secondary', 'tertiary']
+import { FONT, GLYPHS, MAJOR_ROADS, MINOR_ROADS, NAME, TILES } from './map-style.constants'
+import type { MapTokens } from './map-style.types'
 
 // Why: DEC-WEB-018
-const roadWidth = (major: [number, number], minor: [number, number]): ExpressionSpecification => {
+export const roadWidth = (
+  major: [number, number],
+  minor: [number, number],
+): ExpressionSpecification => {
   const byClass = (scale: number): ExpressionSpecification => [
     'match',
     ['get', 'class'],

@@ -1,27 +1,6 @@
-export type Tool = 'view' | 'add-find' | 'route'
 
-export type GestureTarget =
-  | { kind: 'map' }
-  | { kind: 'find'; findId: string }
-  | { kind: 'point'; pointId: string }
-  | { kind: 'handle'; afterPointId: string }
-
-export type Gesture = 'tap' | 'drag' | 'delete-key'
-
-export type EditorAction =
-  | { type: 'none' }
-  | { type: 'pan' }
-  | { type: 'open-find'; findId: string }
-  | { type: 'place-find' }
-  | { type: 'move-find'; findId: string }
-  | { type: 'append-point' }
-  | { type: 'select-point'; pointId: string }
-  | { type: 'move-point'; pointId: string }
-  | { type: 'insert-point'; afterPointId: string }
-  | { type: 'delete-point'; pointId: string }
-
-const none: EditorAction = { type: 'none' }
-const pan: EditorAction = { type: 'pan' }
+import type { EditorAction, Gesture, GestureTarget, Tool } from './gesture.types'
+import { none, pan } from './resolve-gesture.constants'
 
 export const dragEdits = (tool: Tool, target: GestureTarget): boolean => {
   const action = resolveGesture(tool, target, 'drag').type

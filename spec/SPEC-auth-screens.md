@@ -56,14 +56,14 @@ New resource `sessions` in `apps/web/src/api/sessions/`, following DL-001 to DL-
 - While it's sending, the button is disabled and shows a `Spinner`.
 - If it fails, an `Alert` (`role="alert"`) under the header says "Couldn't sign out. Try again." and the visitor stays on the page.
 - Every journal page gets Sign out because every journal route sits under this layout (AC4).
-- The layout's `<main>` is a `MainLandmark` (`components/page-frame.tsx`). The fallback screens (error, not found, loading) render through `PageFrame`. On their own they get a `<main>` as tall as the screen. Inside the layout they get only the space under the header, so a journal page that fails shows no second `<main>`.
+- The layout's `<main>` is a `MainLandmark` (`components/main-landmark.tsx`). The fallback screens (error, not found, loading) render through `PageFrame`. On their own they get a `<main>` as tall as the screen. Inside the layout they get only the space under the header, so a journal page that fails shows no second `<main>`.
 
 ### D5 — `redirect`
 
-`lib/safe-redirect.ts` exports `safeRedirect(value: unknown): string | undefined`, a pure function:
+`lib/safe-redirect.utils.ts` exports `safeRedirect(value: unknown, origin: string): string | undefined`, a pure function the route calls with `location.origin`:
 
 1. Not a string, or not starting with `/` → `undefined`.
-2. Parse it with `new URL(value, location.origin)`. A parse error, or an origin different from `location.origin`, → `undefined`.
+2. Parse it with `new URL(value, origin)`. A parse error, or an origin different from `origin`, → `undefined`.
 3. A parsed path that starts with `//` → `undefined`: `/.//evil.example` has this origin, but what is left of it is protocol-relative and leaves the app when followed.
 4. A path that starts with `/sign-in` or `/sign-up`, compared decoded and lowercased → `undefined`, so signing in can't loop. The router reads `/Sign-In` and `/%73ign-in` as Sign in. A path that doesn't decode → `undefined`.
 5. Otherwise return the parsed `pathname + search + hash`, with every `$` in the path escaped as `%24`. `navigate({ href })` reads `$` in a path as a parameter, so `/walks/$abc` would land on `/walks/undefined`.
@@ -167,8 +167,8 @@ apps/web/src/routes/index.tsx                  removed
 apps/web/src/route-tree.gen.ts                 regenerated
 apps/web/src/features/auth/                    sign-in-screen, sign-up-screen, the shared credentials form
 apps/web/src/features/journal/                 journal-layout (header, Sign out), journal-screen
-apps/web/src/features/app-shell/page-title.tsx home is decided by path
-apps/web/src/lib/safe-redirect.ts              + safe-redirect.test.ts
+apps/web/src/features/app-shell/page-title-host.tsx   home is decided by path; + use-page-title.ts, page-title.constants.ts
+apps/web/src/lib/safe-redirect.utils.ts        + safe-redirect.utils.test.ts
 apps/web/src/components/ui/                    input, label, field, spinner (shadcn CLI)
 apps/web/e2e/auth.spec.ts                      AC1–AC6 and the form states
 apps/web/e2e/support/accounts.ts               signUp helper for specs that need a signed-in page
@@ -227,7 +227,7 @@ Each test earns its place by the defect it would catch (T-009, T-010). The accep
   - `home.spec.ts` becomes `status.spec.ts` and checks `/status`.
   - In `fallbacks.spec.ts`, the tests that land on `/` and expect the tab "Wandr" sign in first with the helper.
   - `icons.spec.ts` reads `<head>`, which every address serves, so a redirect from `/` doesn't change it.
-- **`apps/web/src/lib/safe-redirect.test.ts`** (Vitest, T-003, one case per row with `test.each`):
+- **`apps/web/src/lib/safe-redirect.utils.test.ts`** (Vitest, T-003, one case per row with `test.each`):
   - Accepted: `/`, `/walks/abc`, `/walks/abc?step=2#x`.
   - Rejected: `undefined`, `''`, `walks`, `//evil.example`, `/\evil.example`, `/\t/evil.example`, `https://evil.example`, `javascript:alert(1)`, `/sign-in`, `/sign-up?x=1`, `/.//evil.example`, `/..//evil.example`, `//[` (a parse error).
 - No component tests for the forms. Every state they have is reached above, through the real screen.
@@ -244,7 +244,7 @@ Inherited from `SPEC-accounts-sessions.md` and the standards. The deltas:
 ## Success criteria
 
 - AC1–AC6 pass as the Playwright tests above, on Chromium and WebKit, in CI.
-- `safe-redirect.test.ts` passes every row.
+- `safe-redirect.utils.test.ts` passes every row.
 - `bunx turbo run lint typecheck test build` and `bun run --cwd apps/web e2e` pass, and the generated files match the code.
 - **Must not change:** `/status` shows what `/` showed before; the fallback screens and the tab titles behave as before for signed-in visitors; `GET /api/health` still answers; the API test suite passes untouched apart from D9's message.
 

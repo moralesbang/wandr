@@ -1,7 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import type { Credentials } from '@wandr/contract'
 import { api, unwrap } from '../client'
-import { announceSessionChange } from './session-channel'
+import { announceSessionChange } from './session-channel.effects'
 import { sessionQueries } from './queries'
 
 export const useSignUp = () => {

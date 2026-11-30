@@ -1,8 +1,4 @@
-import { useMemo, useSyncExternalStore } from 'react'
-
-// Why: SPEC-auth-screens D6
-export const OFFLINE = "You're offline."
-export const OFFLINE_RETRY = "You're offline. Connect and try again."
+import { useSyncExternalStore } from 'react'
 
 const subscribe = (onChange: () => void) => {
   addEventListener('online', onChange)
@@ -14,7 +10,3 @@ const subscribe = (onChange: () => void) => {
 }
 
 export const useOnline = () => useSyncExternalStore(subscribe, () => navigator.onLine)
-
-// Why: DEC-WEB-017
-export const useFailedOffline = (error: unknown) =>
-  useMemo(() => Boolean(error) && !navigator.onLine, [error])

@@ -1,16 +1,7 @@
 import { Button } from '@/components/ui/button'
-
-export type StretchEnd = 'start' | 'end'
-
-export type StretchControlsProps = {
-  total: number
-  start: number | null
-  end: number | null
-  onMove: (end: StretchEnd, index: number) => void
-}
-
-const place = (index: number | null, total: number) =>
-  index === null ? 'Not set' : `Point ${index + 1} of ${total}`
+import type { StretchControlsProps } from './stretch-controls.types'
+import { place } from './stretch-controls.utils'
+import type { StretchEnd } from './stretch.types'
 
 // Why: DEC-WEB-006
 export const StretchControls = ({ total, start, end, onMove }: StretchControlsProps) => {

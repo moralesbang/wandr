@@ -1,38 +1,22 @@
 import { pointsInStretch, type RoutePoint } from '@wandr/sharing'
 import { useCallback, useState } from 'react'
-import type { ViewState } from 'react-map-gl/maplibre'
 import { BaseMap } from '@/components/map/base-map'
 import { RouteLine } from '@/components/map/route-line'
 import { RoutePoint as RoutePointMarker } from '@/components/map/route-point'
-import { StretchControls, type StretchEnd } from '@/components/map/stretch-controls'
+import { StretchControls } from '@/components/map/stretch-controls'
+import type { StretchEnd } from '@/components/map/stretch.types'
 import { Button } from '@/components/ui/button'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { EditorTools } from '../editor-tools'
-import { type EditorEdit, type MapFind, MapEditor } from '../map-editor'
-import type { EditorAction, Gesture, GestureTarget, Tool } from '../resolve-gesture'
-import { appendPoint, deletePoint, insertPointAfter, movePoint } from '../route-edits'
+import type { EditorEdit, MapFind } from '../editor.types'
+import type { Tool } from '../gesture.types'
+import { MapEditor } from '../map-editor'
+import { appendPoint, deletePoint, insertPointAfter, movePoint } from '../route-edits.utils'
+import { LAURELES } from './route-editor-spike.constants'
+import { newId } from './route-editor-spike.effects'
+import type { Mode } from './route-editor-spike.types'
+import { describe, sampleRoute } from './route-editor-spike.utils'
 
-type Mode = 'edit' | 'stretch'
-
-const LAURELES: Pick<ViewState, 'longitude' | 'latitude' | 'zoom'> = {
-  longitude: -75.5936,
-  latitude: 6.2459,
-  zoom: 16,
-}
-
-// Why: DEC-WEB-016
-let lastId = 0
-const newId = () => `local-${++lastId}`
-
-const sampleRoute = (center: { longitude: number; latitude: number }): RoutePoint[] =>
-  Array.from({ length: 10 }, (_, index) => ({
-    id: newId(),
-    lng: center.longitude + (index - 4.5) * 0.0013,
-    lat: center.latitude + (index % 2 === 0 ? 0.0004 : -0.0004),
-  }))
-
-const describe = (tool: Tool, target: GestureTarget, gesture: Gesture, action: EditorAction) =>
-  `${tool} · ${gesture} on ${target.kind} → ${action.type}`
 
 export const RouteEditorSpike = () => {
   const [mode, setMode] = useState<Mode>('edit')
@@ -209,7 +193,7 @@ export const RouteEditorSpike = () => {
                 </Button>
               </>
             )}
-            <Button variant="outline" onClick={() => setRoute(sampleRoute(view))}>
+            <Button variant="outline" onClick={() => setRoute(sampleRoute(view, newId))}>
               Sample route
             </Button>
             <Button

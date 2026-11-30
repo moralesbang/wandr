@@ -1,12 +1,6 @@
 import { describe, expect, test } from 'vitest'
-import {
-  dragEdits,
-  type EditorAction,
-  type Gesture,
-  type GestureTarget,
-  resolveGesture,
-  type Tool,
-} from './resolve-gesture'
+import type { EditorAction, Gesture, GestureTarget, Tool } from './gesture.types'
+import { dragEdits, resolveGesture } from './resolve-gesture.utils'
 
 const map: GestureTarget = { kind: 'map' }
 const find: GestureTarget = { kind: 'find', findId: 'f1' }

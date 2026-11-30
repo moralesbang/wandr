@@ -1,11 +1,5 @@
-import type { ReactNode } from 'react'
 import { Card, CardContent, CardHeader } from '@/components/ui/card'
-
-type AuthPanelProps = {
-  title: string
-  children: ReactNode
-  footer: ReactNode
-}
+import type { AuthPanelProps } from './auth-panel.types'
 
 export const AuthPanel = ({ title, children, footer }: AuthPanelProps) => (
   <main className="flex min-h-screen flex-col items-center gap-6 bg-background px-4 py-12">

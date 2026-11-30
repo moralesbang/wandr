@@ -1,18 +1,7 @@
-import type { GeoJSONSourceSpecification } from 'maplibre-gl'
 import { Layer, Source } from 'react-map-gl/maplibre'
-import type { LngLat } from './use-marker-press'
 import { useMapTokens } from './use-map-tokens'
-
-export type RouteLineProps = {
-  points: readonly LngLat[]
-  stretch?: readonly LngLat[]
-}
-
-const line = (points: readonly LngLat[]): GeoJSONSourceSpecification['data'] => ({
-  type: 'Feature',
-  properties: {},
-  geometry: { type: 'LineString', coordinates: points.map(({ lng, lat }) => [lng, lat]) },
-})
+import type { RouteLineProps } from './route-line.types'
+import { line } from './route-line.utils'
 
 // Why: WEB-008
 export const RouteLine = ({ points, stretch = [] }: RouteLineProps) => {

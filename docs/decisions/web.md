@@ -16,13 +16,13 @@ A 4xx answers the same request the same way every time, so retrying it only dela
 
 ### DEC-WEB-003 — The session channel posts without a target origin
 
-`apps/web/src/api/sessions/session-channel.ts`
+`apps/web/src/api/sessions/session-channel.effects.ts`
 
 `unicorn/require-post-message-target-origin` is written for `window.postMessage`, where a message without a target origin can reach any origin. `BroadcastChannel.postMessage` takes no target origin and reaches only this origin, so the rule doesn't apply there and is disabled on that line.
 
 ### DEC-WEB-004 — MapLibre's worker starts from a Blob
 
-`apps/web/src/components/map/base-map.tsx`
+`apps/web/src/components/map/base-map.effects.ts`
 
 MapLibre looks for its worker file next to its own script, and Vite's build moves both. Vite's dev server also rewrites every module it serves, and a rewritten worker fails to start. The worker is one self-contained file, so it is imported as text into the map's chunk and started from a Blob URL, the same way in development and in production.
 
@@ -42,19 +42,19 @@ On a phone a finger covers several route points, so choosing an end by tapping i
 
 ### DEC-WEB-007 — Markers and the map share one tap tolerance
 
-`apps/web/src/components/map/tap.ts`
+`apps/web/src/components/map/tap.constants.ts`
 
 MapLibre counts a press that travels less than its `clickTolerance` as a click on the map. The markers judge their own taps, so they use the same distance, and a press means the same on a marker as on the empty map.
 
 ### DEC-WEB-008 — The map's tokens are read once per colour scheme
 
-`apps/web/src/components/map/use-map-tokens.ts`
+`apps/web/src/components/map/map-tokens.effects.ts`
 
 `useSyncExternalStore` compares snapshots by identity and renders again whenever it gets a new object, so a fresh object on every read would render without end. One reading is kept per colour scheme, and the snapshot stays the same object until the scheme changes.
 
 ### DEC-WEB-009 — Delete and Backspace keep their meaning when they delete nothing
 
-`apps/web/src/components/map/use-marker-press.ts`
+`apps/web/src/components/map/map.types.ts`
 
 A marker's delete handler returns whether it deleted, and only then is the key's default prevented. Where the current tool deletes nothing, the key keeps its usual meaning.
 
@@ -72,7 +72,7 @@ A screen reader announces a change inside a live region that is already in the p
 
 ### DEC-WEB-012 — A message never moves what's below it
 
-`apps/web/src/features/app-shell/offline-banner.tsx`, `apps/web/src/features/auth/credentials-form.tsx`
+`apps/web/src/features/app-shell/offline-banner.tsx`, `apps/web/src/features/auth/credential-field.tsx`
 
 A message that pushes the page down moves what's under the pointer, and a press that starts on a button and ends off it loses the click. The offline banner floats at the bottom of the screen, and a field keeps the line for its error even when it's empty, so an error appearing or clearing never moves the fields and the button below it.
 
@@ -84,7 +84,7 @@ By default TanStack Form ignores a submit while the form is invalid, so only the
 
 ### DEC-WEB-014 — What the tool edits sits on top
 
-`apps/web/src/features/walk/map-editor.tsx`
+`apps/web/src/features/walk/map-editor.utils.ts`
 
 Finds, route points and handles have 44 × 44 px hit areas that overlap where they are close, and the higher one takes the press. The Route tool puts route points above finds, and the other tools put finds above route points, so a press reaches what the current tool edits. Handles stay lowest.
 
@@ -96,19 +96,19 @@ The handles sit at the midpoints of the route. While a handle is dragged, the ro
 
 ### DEC-WEB-016 — The spike's IDs come from a counter
 
-`apps/web/src/features/walk/spike/route-editor-spike.tsx`
+`apps/web/src/features/walk/spike/route-editor-spike.effects.ts`
 
 `crypto.randomUUID()` exists only in secure contexts, and a phone reaches the dev server over plain http on the local network. The IDs only need to be unique on the spike's page, so a counter is enough.
 
 ### DEC-WEB-017 — Offline is judged when the failure arrives
 
-`apps/web/src/lib/hooks/use-online.ts`
+`apps/web/src/lib/hooks/use-failed-offline.ts`
 
 A form's message says why its last attempt failed. Judging it once, when the failure arrives, keeps the message the same when the connection comes back; judging it on every render would change it under the visitor.
 
 ### DEC-WEB-018 — A road's width matches its class at each zoom stop
 
-`apps/web/src/lib/map-style.ts`
+`apps/web/src/lib/map-style.utils.ts`
 
 MapLibre takes `zoom` only as the input of a top-level `interpolate` or `step`, so the road's class can't choose between two zoom curves. The style has one zoom curve, and each of its stops matches the class itself.
 
@@ -144,6 +144,6 @@ The focus ring is a `box-shadow`, which forced colours mode removes. A transpare
 
 ### DEC-WEB-024 — In development Vite serves the SPA
 
-`apps/web/vite.config.ts`, `apps/api/src/env.ts`
+`apps/api/src/env.ts`, `apps/web/vite.config.ts`
 
 In development Vite serves the SPA with its dev server and passes `/api` to the API on port 3000, so the SPA still calls its own origin, as it does in production, where Hono serves both (architecture §2). The API has no built files to serve then, and `WEB_DIST` stays unset.

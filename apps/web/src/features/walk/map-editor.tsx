@@ -1,70 +1,17 @@
-import type { RoutePoint } from '@wandr/sharing'
-import { type ReactNode, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import type { MapLayerMouseEvent } from 'react-map-gl/maplibre'
-import { BaseMap, type BaseMapProps } from '@/components/map/base-map'
+import { BaseMap } from '@/components/map/base-map'
 import { FindMarker } from '@/components/map/find-marker'
 import { MidpointHandle } from '@/components/map/midpoint-handle'
 import { RouteLine } from '@/components/map/route-line'
 import { RoutePoint as RoutePointMarker } from '@/components/map/route-point'
-import type { LngLat, MarkerPress } from '@/components/map/use-marker-press'
-import {
-  dragEdits,
-  type EditorAction,
-  type Gesture,
-  type GestureTarget,
-  resolveGesture,
-  type Tool,
-} from './resolve-gesture'
-import { insertPointAfter, midpoints, movePoint } from './route-edits'
-
-export type MapFind = { id: string; title: string; lng: number; lat: number }
-
-export type EditorEdit =
-  | { type: 'place-find'; at: LngLat }
-  | { type: 'open-find'; findId: string }
-  | { type: 'move-find'; findId: string; at: LngLat }
-  | { type: 'append-point'; at: LngLat }
-  | { type: 'select-point'; pointId: string }
-  | { type: 'move-point'; pointId: string; at: LngLat }
-  | { type: 'insert-point'; afterPointId: string; at: LngLat }
-  | { type: 'delete-point'; pointId: string }
-
-export type MapEditorProps = {
-  tool: Tool
-  route: readonly RoutePoint[]
-  finds: readonly MapFind[]
-  selectedPointId?: string | null
-  openFindId?: string | null
-  initialViewState: BaseMapProps['initialViewState']
-  onMoveEnd?: BaseMapProps['onMoveEnd']
-  onEdit: (edit: EditorEdit) => void
-  onGesture?: (tool: Tool, target: GestureTarget, gesture: Gesture, action: EditorAction) => void
-  children?: ReactNode
-}
-
-type Drag =
-  | { type: 'move-find'; findId: string; at: LngLat }
-  | { type: 'move-point'; pointId: string; at: LngLat }
-  | { type: 'insert-point'; afterPointId: string; at: LngLat }
-
-type DragAction = Extract<EditorAction, { type: Drag['type'] }>
-
-const isDrag = (action: EditorAction): action is DragAction =>
-  action.type === 'move-find' || action.type === 'move-point' || action.type === 'insert-point'
-
-const INSERTING = 'inserting'
-
-const routeWithDrag = (route: readonly RoutePoint[], drag: Drag | null): readonly RoutePoint[] => {
-  if (drag?.type === 'move-point') return movePoint(route, drag.pointId, drag.at)
-  if (drag?.type === 'insert-point') {
-    return insertPointAfter(route, drag.afterPointId, { id: INSERTING, ...drag.at })
-  }
-  return route
-}
-
-// Why: DEC-WEB-014
-const layers = (tool: Tool) =>
-  tool === 'route' ? { handle: 1, find: 2, point: 3 } : { handle: 1, point: 2, find: 3 }
+import type { LngLat, MarkerPress } from '@/components/map/map.types'
+import type { EditorAction, Gesture, GestureTarget } from './gesture.types'
+import { INSERTING } from './map-editor.constants'
+import type { Drag, DragAction, MapEditorProps } from './map-editor.types'
+import { isDrag, layers, routeWithDrag } from './map-editor.utils'
+import { dragEdits, resolveGesture } from './resolve-gesture.utils'
+import { midpoints } from './route-edits.utils'
 
 // Why: WEB-009
 export const MapEditor = ({

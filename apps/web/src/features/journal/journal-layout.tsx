@@ -1,11 +1,12 @@
 import { Outlet, useNavigate } from '@tanstack/react-router'
 import { LogOut } from 'lucide-react'
 import { useSignOut } from '@/api/sessions/use-sign-out'
-import { MainLandmark } from '@/components/page-frame'
+import { MainLandmark } from '@/components/main-landmark'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Spinner } from '@/components/ui/spinner'
-import { OFFLINE_RETRY, useFailedOffline } from '@/lib/hooks/use-online'
+import { useFailedOffline } from '@/lib/hooks/use-failed-offline'
+import { OFFLINE_RETRY } from '@/lib/offline.constants'
 
 export const JournalLayout = () => {
   const navigate = useNavigate()

@@ -1,16 +1,11 @@
 import 'maplibre-gl/dist/maplibre-gl.css'
-import { setWorkerUrl } from 'maplibre-gl'
-import workerSource from 'maplibre-gl/dist/maplibre-gl-worker.mjs?raw'
+import './base-map.effects'
 import { useMemo } from 'react'
-import { Map, type MapProps } from 'react-map-gl/maplibre'
-import { buildMapStyle } from '@/lib/map-style'
-import { TAP_TOLERANCE_PX } from './tap'
+import { Map } from 'react-map-gl/maplibre'
+import { buildMapStyle } from '@/lib/map-style.utils'
+import type { BaseMapProps } from './base-map.types'
+import { TAP_TOLERANCE_PX } from './tap.constants'
 import { useMapTokens } from './use-map-tokens'
-
-// Why: DEC-WEB-004
-setWorkerUrl(URL.createObjectURL(new Blob([workerSource], { type: 'text/javascript' })))
-
-export type BaseMapProps = Omit<MapProps, 'mapStyle' | 'clickTolerance'>
 
 export const BaseMap = ({ children, ...props }: BaseMapProps) => {
   const tokens = useMapTokens()

@@ -1,18 +1,7 @@
 import { useEffect, useLayoutEffect, useRef } from 'react'
 import { useMap } from 'react-map-gl/maplibre'
-import { isTap } from './tap'
-
-export type LngLat = { lng: number; lat: number }
-
-export type MarkerPress = {
-  edits: boolean
-  onTap: () => void
-  // Why: DEC-WEB-009
-  onDeleteKey?: () => boolean
-  onDragStart?: () => void
-  onDrag?: (at: LngLat) => void
-  onDragEnd?: (at: LngLat) => void
-}
+import type { LngLat, MarkerPress } from './map.types'
+import { isTap } from './tap.utils'
 
 // Why: DEC-WEB-005
 export const useMarkerPress = <T extends HTMLElement>(press: MarkerPress) => {

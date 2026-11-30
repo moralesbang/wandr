@@ -1,6 +1,5 @@
 import type { RoutePoint } from '@wandr/sharing'
-
-type At = { lng: number; lat: number }
+import type { At } from './route-edits.types'
 
 export const appendPoint = (route: readonly RoutePoint[], point: RoutePoint): RoutePoint[] => [
   ...route,

@@ -1,19 +1,9 @@
 import { useMatches } from '@tanstack/react-router'
-import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useState } from 'react'
+import type { PageTitleHostProps } from './page-title-host.types'
+import { OverrideContext, SITE } from './page-title.constants'
 
-const SITE = 'Wandr'
-
-const OverrideContext = createContext<(title: string | null) => void>(() => {})
-
-export const usePageTitle = (title: string) => {
-  const setOverride = useContext(OverrideContext)
-  useEffect(() => {
-    setOverride(title)
-    return () => setOverride(null)
-  }, [setOverride, title])
-}
-
-export const PageTitleHost = ({ children }: { children: ReactNode }) => {
+export const PageTitleHost = ({ children }: PageTitleHostProps) => {
   const [override, setOverride] = useState<string | null>(null)
   const routeTitle = useMatches({
     select: (matches) => {

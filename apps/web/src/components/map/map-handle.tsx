@@ -1,16 +1,7 @@
-import type { ReactNode } from 'react'
 import { Marker } from 'react-map-gl/maplibre'
 import { cn } from '@/lib/utils'
-import { type LngLat, type MarkerPress, useMarkerPress } from './use-marker-press'
-
-export type MapHandleProps = {
-  at: LngLat
-  label: string
-  press: MarkerPress
-  layer: number
-  pressed?: boolean
-  children: ReactNode
-}
+import { useMarkerPress } from './use-marker-press'
+import type { MapHandleProps } from './map-handle.types'
 
 // Why: WEB-008, DEC-WEB-005
 export const MapHandle = ({ at, label, press, layer, pressed, children }: MapHandleProps) => {
