@@ -14,7 +14,7 @@ export const useDeleteWalk = () => {
         if (!isNotFound(failure)) throw failure
       }
     },
-    // Why: SPEC-walk-screen D2
+    // Why: SPEC-walk-screen D2, DEC-WEB-025
     onSuccess: (_data, walkId) => {
       queryClient.removeQueries({ queryKey: walkQueries.detail(walkId).queryKey })
       return queryClient.invalidateQueries({ queryKey: walkQueries.list().queryKey })

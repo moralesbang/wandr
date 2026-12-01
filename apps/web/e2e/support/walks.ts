@@ -30,7 +30,7 @@ export async function addToWalkResponse(
   })
 }
 
-// Why: Hono's CSRF check rejects a body-less request without an Origin
+// Why: DEC-API-008
 export async function deleteWalkOnServer(page: Page, walkId: string) {
   const response = await page.request.delete(`/api/walks/${walkId}`, {
     headers: { Origin: new URL(page.url()).origin },
