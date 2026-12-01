@@ -29,3 +29,11 @@ export async function addToWalkResponse(
     return route.fulfill({ response, json: { ...walk, ...added } })
   })
 }
+
+// Why: Hono's CSRF check rejects a body-less request without an Origin
+export async function deleteWalkOnServer(page: Page, walkId: string) {
+  const response = await page.request.delete(`/api/walks/${walkId}`, {
+    headers: { Origin: new URL(page.url()).origin },
+  })
+  expect(response.status()).toBe(204)
+}

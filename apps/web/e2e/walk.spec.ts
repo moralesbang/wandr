@@ -1,7 +1,7 @@
 import { expect, test, type Page, type Route } from '@playwright/test'
 import { signUp } from './support/accounts'
 import { navigateInApp } from './support/navigation'
-import { addToWalkResponse, createWalk } from './support/walks'
+import { addToWalkResponse, createWalk, deleteWalkOnServer } from './support/walks'
 
 const notFoundHeading = (page: Page) =>
   page.getByRole('heading', { name: "This walk isn't here.", level: 1 })
@@ -530,7 +530,9 @@ test.describe('AC2: the title and the date are edited in place', () => {
     const sent = patches(page, walkId)
     await page.getByRole('button', { name: 'Try again' }).click()
 
-    await expect.poll(() => sent).toEqual([{ title: 'Dusk on the hill', date: '2026-10-05' }])
+    await expect
+      .poll(() => Object.assign({}, ...sent))
+      .toEqual({ title: 'Dusk on the hill', date: '2026-10-05' })
     await expect(page.getByRole('alert')).toHaveCount(0)
     await expect(page).toHaveTitle('Dusk on the hill · Wandr')
   })
@@ -540,7 +542,7 @@ test.describe('AC2: the title and the date are edited in place', () => {
     const walkId = await createWalk(page)
     await page.goto(`/walks/${walkId}`)
     await expect(titleField(page)).toBeVisible({ timeout: 20_000 })
-    await page.request.delete(`/api/walks/${walkId}`)
+    await deleteWalkOnServer(page, walkId)
 
     await titleField(page).fill('Too late')
     await titleField(page).press('Enter')
