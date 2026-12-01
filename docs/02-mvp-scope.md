@@ -14,7 +14,8 @@ The reference for what the MVP includes and what it leaves out. A feature is in 
 - **Schedule:**
   - Mon Nov 23: definition and UX.
   - Tue Nov 24: architecture and foundation (project scaffolding and a deployed walking skeleton).
-  - Wed Nov 25 – Mon Nov 30: **6 build days** of ~8 hours. Estimates below are in build days (1 d = 8 h) and include tests.
+  - Wed Nov 25: the route editor spike on a real phone.
+  - Mon Nov 30 – Sat Dec 5: **6 build days** of ~8 hours. Estimates below are in build days (1 d = 8 h) and include tests.
 - **Capacity rule:** Musts take at most 60% of build capacity (3.6 d). They currently take **3.85 d (64%)**, accepted knowingly; see [§12](#12-risks-to-this-scope).
 - **Quality bar:** a portfolio project. A smaller, polished product beats a broader, rough one: scope gives way before quality does.
 
@@ -196,14 +197,17 @@ The brief's [non-goals](./01-product-brief.md#6-non-goals) are permanent stances
 | Day | Planned | Scope |
 | --- | --- | --- |
 | Tue Nov 24 | Architecture, scaffolding, deployed walking skeleton | Foundation, outside the 6 build days |
-| Wed Nov 25 | **Route editor spike on a real phone**, then account | De-risks M4 before anything depends on it; M1 |
-| Thu Nov 26 | Walks, finds and photos | M2, M3 |
-| Fri Nov 27 | Route editor and journal | M4, M5 |
-| Sat Nov 28 | Share | M6 |
-| Sun Nov 29 | Keyboard and dark mode pass · **checkpoint at 12:00** | M7, then Shoulds from the bottom of the list up (S4 first) |
-| Mon Nov 30 | Hardening and the two-session demo | No new scope |
+| Wed Nov 25 | **Route editor spike on a real phone** | De-risks M4 before anything depends on it; done |
+| Mon Nov 30 | Account | M1 |
+| Tue Dec 1 | Walks, finds and photos | M2, M3 |
+| Wed Dec 2 | Route editor and journal · **release v0.1** | M4, M5 |
+| Thu Dec 3 | Share · **release v0.2** | M6 |
+| Fri Dec 4 | Keyboard and dark mode pass · **checkpoint at 12:00** | M7, then Shoulds from the bottom of the list up (S4 first) |
+| Sat Dec 5 | Hardening and the two-session demo · **release v1.0** | No new scope |
 
-Keyboard support and both color modes are built into each screen as it's made; Sunday closes the gaps. At the checkpoint, Shoulds start only if every Must meets its acceptance criteria.
+Keyboard support and both color modes are built into each screen as it's made; Friday closes the gaps. At the checkpoint, Shoulds start only if every Must meets its acceptance criteria.
+
+The plan is tracked on GitHub: one milestone per release (v0.1, v0.2, v1.0), one `epic` issue per Must plus one for the release, and under each epic its sub-issues, each closed by one pull request.
 
 ## 11. Assumptions
 
@@ -216,8 +220,8 @@ Keyboard support and both color modes are built into each screen as it's made; S
 
 | Risk | Impact | Mitigation |
 | --- | --- | --- |
-| Musts take 64% of capacity, above the 60% rule. | Little margin for polish; Shoulds likely don't get built. | Shoulds are cut in order without debate; Monday stays hardening only. |
-| Touch gestures for editing clash with map panning. | M4 slips or feels wrong on phones. | Spike on Wednesday on a real phone. If gestures clash, switch to an explicit edit mode and record the decision. |
+| Musts take 64% of capacity, above the 60% rule. | Little margin for polish; Shoulds likely don't get built. | Shoulds are cut in order without debate; Saturday stays hardening only. |
+| Touch gestures for editing clash with map panning. | M4 slips or feels wrong on phones. | Spike on a real phone before the build days. If gestures clash, switch to an explicit edit mode and record the decision. |
 | Selecting a stretch is awkward on a phone. | M6 slips. | Fall back to sharing the whole route or none, and record the cut. |
 | The preview and the shared page drift apart. | The walker approves something other than what gets shared. | Render both from the public projection: the preview is the projection of an unsaved selection. |
 | A route edit exposes more than the walker meant (e.g. dragging the stretch's start toward home). | Breaks the privacy promise with no preview in between. | The editor marks what's visible on the link; the stretch never grows on its own; one test per edit type in M6. |
