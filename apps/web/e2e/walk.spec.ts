@@ -550,3 +550,178 @@ test.describe('AC2: the title and the date are edited in place', () => {
     await expect(notFoundHeading(page)).toBeVisible({ timeout: 20_000 })
   })
 })
+
+const deleteButton = (page: Page) => page.getByRole('button', { name: 'Delete walk' })
+
+const journalHeading = (page: Page) => page.getByRole('heading', { name: 'Journal', level: 1 })
+
+test.describe('AC3: a walk is deleted after a confirmation', () => {
+  test('the dialog names the walk, opens on Cancel, and Cancel and Escape keep the walk', async ({
+    page,
+  }) => {
+    await signUp(page)
+    const walkId = await createWalk(page, { title: 'Laureles at dawn' })
+    await page.goto(`/walks/${walkId}`)
+    await tool(page, 'Add find').click()
+
+    await deleteButton(page).click()
+
+    const dialog = page.getByRole('alertdialog', { name: 'Delete “Laureles at dawn”?' })
+    await expect(dialog).toBeVisible()
+    await expect(dialog).toContainText(
+      "Its finds, photos and route go with it. This can't be undone.",
+    )
+    await expect(dialog.getByRole('button', { name: 'Cancel' })).toBeFocused()
+
+    await dialog.getByRole('button', { name: 'Cancel' }).click()
+    await expect(dialog).toHaveCount(0)
+    await expect(deleteButton(page)).toBeFocused()
+    await expect(tool(page, 'Add find')).toBeChecked()
+
+    await deleteButton(page).click()
+    await expect(dialog).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(dialog).toHaveCount(0)
+    await expect(deleteButton(page)).toBeFocused()
+    await expect(tool(page, 'Add find')).toBeChecked()
+    await expect(titleField(page)).toHaveValue('Laureles at dawn')
+  })
+
+  test('Delete walk lands on the journal without asking for the walk again', async ({ page }) => {
+    await signUp(page)
+    const walkId = await createWalk(page, { title: 'Laureles at dawn' })
+    await page.goto('/')
+    await expect(journalHeading(page)).toBeVisible()
+    await navigateInApp(page, `/walks/${walkId}`)
+    await expect(titleField(page)).toBeVisible({ timeout: 20_000 })
+    const gets = countGets(page, walkId)
+    const deletes: string[] = []
+    page.on('request', (request) => {
+      if (request.method() === 'DELETE') deletes.push(request.url())
+    })
+    await deleteButton(page).click()
+
+    await page
+      .getByRole('alertdialog')
+      .getByRole('button', { name: 'Delete walk', exact: true })
+      .click()
+
+    await expect(journalHeading(page)).toBeVisible()
+    await expect(page).toHaveURL('/')
+    await page.waitForTimeout(500)
+    expect(deletes).toHaveLength(1)
+    expect(gets).toHaveLength(0)
+    await expect(notFoundHeading(page)).toHaveCount(0)
+
+    await page.goBack()
+    await expect(page).toHaveURL('/')
+    await expect(page.getByRole('heading', { name: 'Laureles at dawn' })).toHaveCount(0)
+
+    await navigateInApp(page, `/walks/${walkId}`)
+    await expectNotFoundPage(page)
+    expect(gets).toHaveLength(1)
+  })
+
+  test("the deleted walk's address shows Not found", async ({ page }) => {
+    await signUp(page)
+    const walkId = await createWalk(page)
+    await page.goto(`/walks/${walkId}`)
+    await deleteButton(page).click()
+    await page
+      .getByRole('alertdialog')
+      .getByRole('button', { name: 'Delete walk', exact: true })
+      .click()
+    await expect(page).toHaveURL('/')
+
+    await page.goto(`/walks/${walkId}`)
+
+    await expectNotFoundPage(page)
+  })
+
+  test('while deleting, the button is disabled with a spinner', async ({ page }) => {
+    await signUp(page)
+    const walkId = await createWalk(page)
+    const held: Route[] = []
+    await page.goto(`/walks/${walkId}`)
+    await expect(titleField(page)).toBeVisible({ timeout: 20_000 })
+    await page.route(`**/api/walks/${walkId}`, (route) => {
+      if (route.request().method() !== 'DELETE') return route.continue()
+      held.push(route)
+    })
+    await deleteButton(page).click()
+    const confirm = page
+      .getByRole('alertdialog')
+      .getByRole('button', { name: 'Delete walk', exact: true })
+
+    await confirm.click()
+
+    await expect(confirm).toBeDisabled()
+    await expect(confirm).toHaveAttribute('aria-busy', 'true')
+    await expect.poll(() => held.length).toBe(1)
+    await Promise.all(held.map((route) => route.continue()))
+    await expect(page).toHaveURL('/')
+  })
+
+  test('a walk already gone counts as deleted', async ({ page }) => {
+    await signUp(page)
+    const walkId = await createWalk(page)
+    await page.goto(`/walks/${walkId}`)
+    await expect(titleField(page)).toBeVisible({ timeout: 20_000 })
+    await page.route(`**/api/walks/${walkId}`, (route) => {
+      if (route.request().method() === 'DELETE') return route.fulfill({ status: 404 })
+      return route.continue()
+    })
+    await deleteButton(page).click()
+
+    await page
+      .getByRole('alertdialog')
+      .getByRole('button', { name: 'Delete walk', exact: true })
+      .click()
+
+    await expect(page).toHaveURL('/')
+  })
+
+  test('a failure stays in the dialog and can be tried again', async ({ page }) => {
+    await signUp(page)
+    const walkId = await createWalk(page)
+    await page.goto(`/walks/${walkId}`)
+    await expect(titleField(page)).toBeVisible({ timeout: 20_000 })
+    let failing = true
+    await page.route(`**/api/walks/${walkId}`, (route) => {
+      if (route.request().method() === 'DELETE' && failing) return route.fulfill({ status: 500 })
+      return route.continue()
+    })
+    await deleteButton(page).click()
+    const dialog = page.getByRole('alertdialog')
+    const confirm = dialog.getByRole('button', { name: 'Delete walk', exact: true })
+
+    await confirm.click()
+
+    await expect(dialog.getByRole('alert')).toHaveText("Couldn't delete the walk. Try again.")
+    await expect(confirm).toBeEnabled()
+    await expect(page).toHaveURL(`/walks/${walkId}`)
+
+    failing = false
+    await confirm.click()
+    await expect(page).toHaveURL('/')
+  })
+
+  test('offline, the dialog says so', async ({ page, context }) => {
+    await signUp(page)
+    const walkId = await createWalk(page)
+    await page.goto(`/walks/${walkId}`)
+    await expect(titleField(page)).toBeVisible({ timeout: 20_000 })
+    await deleteButton(page).click()
+    await context.setOffline(true)
+
+    await page
+      .getByRole('alertdialog')
+      .getByRole('button', { name: 'Delete walk', exact: true })
+      .click()
+
+    await expect(page.getByRole('alertdialog').getByRole('alert')).toHaveText(
+      "You're offline. Connect and try again.",
+    )
+    await context.setOffline(false)
+  })
+})
