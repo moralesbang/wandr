@@ -149,12 +149,12 @@ bun run --cwd apps/web build && bun run --cwd apps/web e2e walk.spec.ts
 **Description:** D11: query and mutation caches report a 401 while a session is cached; the data layer drops everything, records signed out and calls a listener that `main.tsx` registers to re-run the guards.
 
 **Acceptance criteria:**
-- [ ] With cookies cleared, a save and a load of another walk each land on `/sign-in?redirect=…`; signing in returns to that page.
-- [ ] A wrong password on Sign in still shows its message and keeps the form.
-- [ ] No hook or screen checks for 401, and nothing in `src/api/` navigates.
+- [x] With cookies cleared, a save and a load of another walk each land on `/sign-in?redirect=…`; signing in returns to that page.
+- [x] A wrong password on Sign in still shows its message and keeps the form.
+- [x] No hook or screen checks for 401, and nothing in `src/api/` navigates.
 
 **Verification:**
-- [ ] `walk.spec.ts` Session test and `auth.spec.ts` pass.
+- [x] `walk.spec.ts` Session test and `auth.spec.ts` pass.
 
 **Dependencies:** Task 4
 

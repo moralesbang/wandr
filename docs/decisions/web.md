@@ -153,3 +153,9 @@ In development Vite serves the SPA with its dev server and passes `/api` to the 
 `apps/web/src/api/walks/use-delete-walk.ts`
 
 The walk's screen is still mounted when the `DELETE` answers, and the caller navigates only afterwards (DL-010). `removeQueries` drops the walk's entry without telling the screen's observer, so nothing rebuilds the query and no `GET` goes out. `invalidateQueries` or a refetch would ask for a walk that is already gone, and its Not found would flash before the journal. Removing the entry, rather than leaving it, is also what makes the walk's address show Not found afterwards instead of the cached walk. The `AC3` test counts the `GET`s of the walk after the `DELETE`.
+
+### DEC-WEB-026 — The expiry handler gets the `QueryClient` it clears
+
+`apps/web/src/api/sessions/session-expiry.effects.ts`
+
+The `QueryClient` is built with the caches that report a 401, so the handler they call can't import the `QueryClient` back without a cycle. `queryClient` hands itself over as an argument instead. The router isn't known to the data layer (DL-010), so `main.tsx` registers the function that re-runs the guards, as it does for a session that changed in another tab.
