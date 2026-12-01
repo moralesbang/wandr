@@ -52,7 +52,7 @@ Both are edited in place and save on their own.
 - **Phone (from 360 px):** one screen tall. Header (**← Journal**, Sign out as an icon button named "Sign out", then title and date); the map, edge to edge, taking the space left, with the tools floating bottom center; a fixed panel under it, at most about 40% of the height, that scrolls: the finds, then **Delete walk** at its end. No `Sheet`, drag or collapse (this replaces artboard 1a's bottom sheet).
 - **From 768 px:** the map fills the left; a `size-panel` (400 px) panel on the right holds the nav (Sign out with its word), title, date, finds and, at the bottom, **Delete walk** (artboard 1d). The tools sit top left over the map.
 - **DOM order** follows flows §5: nav, title, date, tools, map, finds, **Delete walk**. CSS places them.
-- **One header per page.** `/` keeps the "Wandr" header. `/walks/new` and every state of `/walks/:walkId` (loading, loaded, not found, error) show **← Journal** and Sign out instead, never both headers (flows §1). Sign out keeps its behavior and errors (SPEC-auth-screens D4) and moves where both features can use it (WEB-003).
+- **One header per page.** `/` keeps the "Wandr" header. `/walks/new` and every state of `/walks/:walkId` (loading, loaded, not found, error) show **← Journal** and Sign out instead, never both headers (flows §1). The journal layout owns both headers, so Sign out keeps its behavior and errors (SPEC-auth-screens D4) where it is.
 
 ### D6 — The tools
 
@@ -113,12 +113,12 @@ Format:       bun run format:check
 ```
 apps/web/src/routes/_journal/walks/new.tsx, $walkId.tsx   route definitions only
 apps/web/src/routes/_journal.tsx                          one header per page (D5)
-apps/web/src/api/walks/                                   D2
-apps/web/src/api/query-client.ts, main.tsx                D11
-apps/web/src/features/walk/                               New walk, the Walk screen and its states, finds list, delete dialog, utils
+apps/web/src/api/walks/                                   D2, and each find's title and contents (DL-008)
+apps/web/src/api/query-client.ts, api/sessions/, main.tsx D11
+apps/web/src/features/walk/                               New walk, the Walk screen and its states, finds list, delete dialog
 apps/web/src/features/journal/                            header per page
 apps/web/src/features/app-shell/                          loses what two features now share
-apps/web/src/components/                                  Sign out and the walk nav; ui/ alert-dialog, item, empty
+apps/web/src/components/                                  the form field Sign in and walks share; ui/ alert-dialog, item, empty
 apps/web/src/components/map/                              find markers out of the Tab order; route points keep focus
 apps/web/src/lib/                                         usePageTitle and anything else two features share
 apps/web/src/route-tree.gen.ts                            regenerated
@@ -154,7 +154,7 @@ deleteWalk(walkId, { onSuccess: () => navigate({ to: '/', replace: true }) })
 
 | Test | What it proves |
 | --- | --- |
-| AC1 | With `timezoneId` ahead of UTC and a fixed clock (`page.clock.setFixedTime`) on a different local day, the date defaults to the local day. An empty title shows "Give your walk a name.", an empty date D3's message. Saving opens the walk with **Add find** pressed and **Route** disabled; Back doesn't return to the form. |
+| AC1 | In `America/Bogota`, with a fixed clock (`page.clock.setFixedTime`) in the evening when UTC is already the next day, the date defaults to the local day. An empty title shows "Give your walk a name.", an empty date D3's message. Saving opens the walk with **Add find** pressed and **Route** disabled; Back doesn't return to the form. |
 | AC2 | A new title (Enter) and date (blur) survive a reload. Escape reverts without leaving Add find; an empty title isn't saved. |
 | AC3 | The dialog's copy, focus on Cancel, Cancel and Escape keep the walk and return focus. Delete lands on `/` without another `GET` of the walk after the `DELETE` (D9's no flash), and the walk's address then shows Not found. |
 | AC4 | An unknown UUID, `not-a-uuid` and a second account's walk show "This walk isn't here."; **Back to your journal** goes to `/`. |
