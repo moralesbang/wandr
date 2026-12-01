@@ -3,7 +3,7 @@ import { PageFrame } from '@/components/page-frame'
 import { Button } from '@/components/ui/button'
 import { useOnline } from '@/lib/hooks/use-online'
 import { OFFLINE } from '@/lib/offline.constants'
-import { usePageTitle } from './use-page-title'
+import { usePageTitle } from '@/lib/hooks/use-page-title'
 
 // Why: SPEC-auth-screens D6, DEC-WEB-010
 export const ErrorScreen = () => {

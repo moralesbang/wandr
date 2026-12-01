@@ -1,5 +1,6 @@
 import { expect, test, type Page, type Route } from '@playwright/test'
 import { signUp } from './support/accounts'
+import { navigateInApp } from './support/navigation'
 import { createWalk } from './support/walks'
 
 const notFoundHeading = (page: Page) =>
@@ -80,11 +81,13 @@ test.describe('the Walk screen', () => {
     await signUp(page)
     const walkId = await createWalk(page)
     const held: Route[] = []
+    await page.goto('/')
+    await expect(page.getByRole('heading', { name: 'Journal', level: 1 })).toBeVisible()
     await page.route(`**/api/walks/${walkId}`, (route) => {
       held.push(route)
     })
 
-    await page.goto(`/walks/${walkId}`)
+    await navigateInApp(page, `/walks/${walkId}`)
 
     await expect(page.getByText('Loading', { exact: true })).toBeAttached()
     await expect(page.locator('[aria-busy="true"]')).toBeVisible()

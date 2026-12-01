@@ -1,5 +1,5 @@
-import { Outlet, useNavigate } from '@tanstack/react-router'
-import { LogOut } from 'lucide-react'
+import { Link, Outlet, useMatches, useNavigate } from '@tanstack/react-router'
+import { ArrowLeft, LogOut } from 'lucide-react'
 import { useSignOut } from '@/api/sessions/use-sign-out'
 import { MainLandmark } from '@/components/main-landmark'
 import { Alert, AlertDescription } from '@/components/ui/alert'
@@ -12,11 +12,22 @@ export const JournalLayout = () => {
   const navigate = useNavigate()
   const { signOut, isSigningOut, error } = useSignOut()
   const failedOffline = useFailedOffline(error)
+  // Why: SPEC-walk-screen D5
+  const onJournalHome = useMatches({ select: (matches) => matches.at(-1)?.fullPath === '/' })
 
   return (
     <div className="flex min-h-screen flex-col">
       <header className="flex items-center justify-between border-b py-1 pr-1 pl-4">
-        <p className="type-heading">Wandr</p>
+        {onJournalHome ? (
+          <p className="type-heading">Wandr</p>
+        ) : (
+          <Button variant="ghost" asChild>
+            <Link to="/">
+              <ArrowLeft aria-hidden />
+              Journal
+            </Link>
+          </Button>
+        )}
         <Button
           variant="ghost"
           disabled={isSigningOut}

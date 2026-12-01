@@ -15,13 +15,13 @@ bun run --cwd apps/web build && bun run --cwd apps/web e2e walk.spec.ts
 **Description:** `/walks/:walkId` loads a real walk and shows its title (D1, D2). The journal layout gets the second header (D5), and the route its loading and Not found states (D10).
 
 **Acceptance criteria:**
-- [ ] AC4: an unknown UUID, `not-a-uuid` and another account's walk show "This walk isn't here." with **Back to your journal**, tab "Walk not found · Wandr", after a single `GET`.
-- [ ] A walk of yours shows its title as the `h1`, tab "{title} · Wandr", under **← Journal** and Sign out; while it loads, skeletons with a hidden "Loading".
-- [ ] `/` keeps the "Wandr" header, and no page shows both.
+- [x] AC4: an unknown UUID, `not-a-uuid` and another account's walk show "This walk isn't here." with **Back to your journal**, tab "Walk not found · Wandr", after a single `GET`.
+- [x] A walk of yours shows its title as the `h1`, tab "{title} · Wandr", under **← Journal** and Sign out; while it loads, skeletons with a hidden "Loading".
+- [x] `/` keeps the "Wandr" header, and no page shows both.
 
 **Verification:**
-- [ ] `walk.spec.ts` AC4 passes; a helper in `e2e/support/walks.ts` creates walks through the API.
-- [ ] `auth.spec.ts` and `fallbacks.spec.ts` still pass.
+- [x] `walk.spec.ts` AC4 passes; a helper in `e2e/support/walks.ts` creates walks through the API.
+- [x] `auth.spec.ts` and `fallbacks.spec.ts` still pass.
 
 **Dependencies:** None
 

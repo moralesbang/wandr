@@ -24,7 +24,7 @@ The spec's D1–D11 hold. This plan adds how they're built:
 Details, acceptance criteria and verification for each task are in [`todo.md`](./todo.md).
 
 ### Phase 1: The screen
-- [ ] Task 1: The Walk route, its data, header, loading and Not found (AC4)
+- [x] Task 1: The Walk route, its data, header, loading and Not found (AC4)
 - [ ] Task 2: New walk (AC1)
 - [ ] Task 3: The map, the tools, the list of finds and the layout (AC5)
 

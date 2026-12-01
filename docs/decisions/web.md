@@ -12,7 +12,7 @@ Every PNG icon is rendered from `favicon.svg` or `icons/mark-bleed.svg`, so no s
 
 `apps/web/src/api/query-client.ts`
 
-A 4xx answers the same request the same way every time, so retrying it only delays the screen that says so. A 5xx or a dropped connection can pass, so a query asks up to twice more before it fails. Offline, a retry can't succeed and only keeps the visitor waiting (SPEC-auth-screens D2).
+A 4xx answers the same request the same way every time, and `unwrap` throws a 404 as the Router's `notFound()` instead of an `ApiError`, so the rule checks for both. Retrying it only delays the screen that says so. A 5xx or a dropped connection can pass, so a query asks up to twice more before it fails. Offline, a retry can't succeed and only keeps the visitor waiting (SPEC-auth-screens D2).
 
 ### DEC-WEB-003 — The session channel posts without a target origin
 
