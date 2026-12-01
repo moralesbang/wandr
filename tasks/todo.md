@@ -101,13 +101,13 @@ bun run --cwd apps/web build && bun run --cwd apps/web e2e walk.spec.ts
 **Description:** The two fields of D4, with TanStack Form and the contract's schemas, and an update hook whose saves run one at a time.
 
 **Acceptance criteria:**
-- [ ] AC2: a title saved with Enter and a date saved on blur are still there after a reload; typing in the date input alone sends nothing.
-- [ ] Escape restores the saved value and keeps the current tool; an empty title or date shows its message and isn't sent.
-- [ ] A failed save shows "Couldn't save. Your changes are still here."; **Try again** sends every valid unsaved field. A 404 shows Not found.
+- [x] AC2: a title saved with Enter and a date saved on blur are still there after a reload; typing in the date input alone sends nothing.
+- [x] Escape restores the saved value and keeps the current tool; an empty title or date shows its message and isn't sent.
+- [x] A failed save shows "Couldn't save. Your changes are still here."; **Try again** sends every valid unsaved field. A 404 shows Not found.
 
 **Verification:**
-- [ ] `walk.spec.ts` AC2 passes.
-- [ ] `test.each` rows for which changes a save sends.
+- [x] `walk.spec.ts` AC2 passes.
+- [x] `test.each` rows for which changes a save sends.
 
 **Dependencies:** Task 3
 

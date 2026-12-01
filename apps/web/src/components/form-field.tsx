@@ -6,6 +6,8 @@ export const FormField = ({
   name,
   label,
   errors,
+  hideLabel,
+  inputClassName,
   inputRef,
   onChange,
   ...input
@@ -14,12 +16,15 @@ export const FormField = ({
   const errorId = `${name}-error`
   return (
     <Field data-invalid={invalid}>
-      <FieldLabel htmlFor={name}>{label}</FieldLabel>
+      <FieldLabel htmlFor={name} className={hideLabel ? 'sr-only' : undefined}>
+        {label}
+      </FieldLabel>
       <Input
         ref={inputRef}
         id={name}
         name={name}
         onChange={(event) => onChange(event.target.value)}
+        className={inputClassName}
         aria-invalid={invalid}
         aria-describedby={invalid ? errorId : undefined}
         {...input}
