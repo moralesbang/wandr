@@ -1,10 +1,8 @@
-import type { FieldName } from './credentials.types'
-
-export type CredentialFieldProps = {
-  name: FieldName
+export type FormFieldProps = {
+  name: string
   label: string
-  type: 'email' | 'password'
-  autoComplete: string
+  type: 'email' | 'password' | 'text' | 'date'
+  autoComplete?: string
   value: string
   onBlur: () => void
   onChange: (value: string) => void

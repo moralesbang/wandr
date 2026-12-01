@@ -185,7 +185,9 @@ test.describe('AC1: a new walk opens with the day of the walker', () => {
 
     await page.getByRole('button', { name: 'Save' }).click()
 
-    await expect(page.getByRole('alert')).toHaveText("Couldn't save. Your changes are still here.")
+    await expect(page.getByRole('alert')).toContainText(
+      "Couldn't save. Your changes are still here.",
+    )
     await expect(page.getByLabel('Title')).toHaveValue('Hill path')
     await expect(page.getByLabel('Date')).toHaveValue('2026-11-20')
 

@@ -72,7 +72,7 @@ A screen reader announces a change inside a live region that is already in the p
 
 ### DEC-WEB-012 — A message never moves what's below it
 
-`apps/web/src/features/app-shell/offline-banner.tsx`, `apps/web/src/features/auth/credential-field.tsx`
+`apps/web/src/features/app-shell/offline-banner.tsx`, `apps/web/src/components/form-field.tsx`
 
 A message that pushes the page down moves what's under the pointer, and a press that starts on a button and ends off it loses the click. The offline banner floats at the bottom of the screen, and a field keeps the line for its error even when it's empty, so an error appearing or clearing never moves the fields and the button below it.
 

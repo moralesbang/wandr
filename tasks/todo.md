@@ -41,15 +41,15 @@ bun run --cwd apps/web build && bun run --cwd apps/web e2e walk.spec.ts
 **Description:** `/walks/new` with its form (D3), the contract's message for an empty date, the create hook, and opening the new walk with the Add find tool asked for in history state (D6).
 
 **Acceptance criteria:**
-- [ ] AC1: in `America/Bogota`, in the evening when UTC is already the next day, the date defaults to the local day.
-- [ ] AC1: an empty title shows "Give your walk a name.", an empty date "Pick the day of the walk.", and nothing is sent; a second submit while saving sends nothing.
-- [ ] Saving opens `/walks/:walkId`, passing `tool: 'add-find'`; Back doesn't return to the form. A failed save keeps both fields and offers **Try again**.
+- [x] AC1: in `America/Bogota`, in the evening when UTC is already the next day, the date defaults to the local day.
+- [x] AC1: an empty title shows "Give your walk a name.", an empty date "Pick the day of the walk.", and nothing is sent; a second submit while saving sends nothing.
+- [x] Saving opens `/walks/:walkId`, passing `tool: 'add-find'`; Back doesn't return to the form. A failed save keeps both fields and offers **Try again**.
 
 **Verification:**
-- [ ] `walk.spec.ts` AC1 passes on both projects (the tool's pressed state is asserted in Task 3).
-- [ ] An API test row for `date: ''` asserts the message; `bun run codegen` is run and any diff committed; the API suite passes.
-- [ ] `todayOf` has `test.each` rows for padding and the year boundary.
-- [ ] `auth.spec.ts` passes after the field moves.
+- [x] `walk.spec.ts` AC1 passes on both projects (the tool's pressed state is asserted in Task 3).
+- [x] An API test row for `date: ''` asserts the message; `bun run codegen` is run and any diff committed; the API suite passes.
+- [x] `todayOf` has `test.each` rows for padding and the year boundary.
+- [x] `auth.spec.ts` passes after the field moves.
 
 **Dependencies:** Task 1
 

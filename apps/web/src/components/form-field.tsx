@@ -1,15 +1,15 @@
 import { Field, FieldError, FieldLabel } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
-import type { CredentialFieldProps } from './credential-field.types'
+import type { FormFieldProps } from './form-field.types'
 
-export const CredentialField = ({
+export const FormField = ({
   name,
   label,
   errors,
   inputRef,
   onChange,
   ...input
-}: CredentialFieldProps) => {
+}: FormFieldProps) => {
   const invalid = errors.length > 0
   const errorId = `${name}-error`
   return (
