@@ -147,3 +147,9 @@ The focus ring is a `box-shadow`, which forced colours mode removes. A transpare
 `apps/api/src/env.ts`, `apps/web/vite.config.ts`
 
 In development Vite serves the SPA with its dev server and passes `/api` to the API on port 3000, so the SPA still calls its own origin, as it does in production, where Hono serves both (architecture §2). The API has no built files to serve then, and `WEB_DIST` stays unset.
+
+### DEC-WEB-025 — A deleted walk leaves the cache without a refetch
+
+`apps/web/src/api/walks/use-delete-walk.ts`
+
+The walk's screen is still mounted when the `DELETE` answers, and the caller navigates only afterwards (DL-010). `removeQueries` drops the walk's entry without telling the screen's observer, so nothing rebuilds the query and no `GET` goes out. `invalidateQueries` or a refetch would ask for a walk that is already gone, and its Not found would flash before the journal. Removing the entry, rather than leaving it, is also what makes the walk's address show Not found afterwards instead of the cached walk. The `AC3` test counts the `GET`s of the walk after the `DELETE`.

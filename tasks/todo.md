@@ -124,13 +124,13 @@ bun run --cwd apps/web build && bun run --cwd apps/web e2e walk.spec.ts
 **Description:** The button, the confirmation and the delete hook (D9). A 404 resolves as done.
 
 **Acceptance criteria:**
-- [ ] AC3: the dialog has flows §4's copy with the saved title, opens on **Cancel**; Cancel and Escape keep the walk, return focus and keep the tool.
-- [ ] AC3: **Delete walk** lands on `/` with no `GET` of the walk after the `DELETE`; its address then shows Not found, and Back doesn't show the walk.
-- [ ] A failure stays in the dialog with "Couldn't delete the walk. Try again.", or the offline copy.
+- [x] AC3: the dialog has flows §4's copy with the saved title, opens on **Cancel**; Cancel and Escape keep the walk, return focus and keep the tool.
+- [x] AC3: **Delete walk** lands on `/` with no `GET` of the walk after the `DELETE`; its address then shows Not found, and Back doesn't show the walk.
+- [x] A failure stays in the dialog with "Couldn't delete the walk. Try again.", or the offline copy.
 
 **Verification:**
-- [ ] `walk.spec.ts` AC3 passes, its assertion written first.
-- [ ] The mechanism that avoids the flash has its `DEC-WEB-*` entry.
+- [x] `walk.spec.ts` AC3 passes, its assertion written first.
+- [x] The mechanism that avoids the flash has its `DEC-WEB-*` entry.
 
 **Dependencies:** Task 4
 

@@ -1,6 +1,7 @@
 import { useParams } from '@tanstack/react-router'
 import { useWalk } from '@/api/walks/use-walk'
 import { usePageTitle } from '@/lib/hooks/use-page-title'
+import { DeleteWalkDialog } from './delete-walk-dialog'
 import { FindsList } from './finds-list'
 import { WalkDetails } from './walk-details'
 import { WalkMap } from './walk-map'
@@ -16,6 +17,7 @@ export const WalkScreen = () => {
       <WalkMap finds={walk.finds} route={walk.route} />
       <div className="flex max-h-[40dvh] flex-col gap-4 overflow-y-auto border-t px-4 py-3 md:col-start-2 md:row-start-2 md:max-h-none md:border-l">
         <FindsList finds={walk.finds} />
+        <DeleteWalkDialog walk={walk} />
       </div>
     </div>
   )
