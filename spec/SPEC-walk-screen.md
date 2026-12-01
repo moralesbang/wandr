@@ -1,6 +1,6 @@
 # Spec: New walk and the Walk screen — V1
 
-Status: proposed · Issue: [moralesbang/wandr#37](https://github.com/moralesbang/wandr/issues/37) · Epic: [#35](https://github.com/moralesbang/wandr/issues/35) · Scope: M2 ([`docs/02-mvp-scope.md` §6](../docs/02-mvp-scope.md#6-must-have)) · Builds on: [`SPEC-walks-api`](SPEC-walks-api.md), [`SPEC-auth-screens`](SPEC-auth-screens.md) (both implemented)
+Status: approved · Issue: [moralesbang/wandr#37](https://github.com/moralesbang/wandr/issues/37) · Epic: [#35](https://github.com/moralesbang/wandr/issues/35) · Scope: M2 ([`docs/02-mvp-scope.md` §6](../docs/02-mvp-scope.md#6-must-have)) · Builds on: [`SPEC-walks-api`](SPEC-walks-api.md), [`SPEC-auth-screens`](SPEC-auth-screens.md) (both implemented)
 
 The issue is the source for the objective, the acceptance criteria AC1–AC6 and what's out of scope; this spec doesn't restate them. It records what the issue and the docs leave open, as decisions D1–D11.
 
@@ -192,7 +192,7 @@ Inherited from the standards and the earlier specs. The deltas:
 
 ## Open questions
 
-Approve this copy, which flows §4 doesn't have:
+None. The owner approved the spec on 2026-12-01, with this copy that flows §4 doesn't have:
 
 | Where | Copy |
 | --- | --- |
