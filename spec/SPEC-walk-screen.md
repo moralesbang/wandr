@@ -119,7 +119,7 @@ apps/web/src/features/walk/                               New walk, the Walk scr
 apps/web/src/features/journal/                            header per page
 apps/web/src/features/app-shell/                          loses what two features now share
 apps/web/src/components/                                  Sign out and the walk nav; ui/ alert-dialog, item, empty
-apps/web/src/components/map/                              markers out of the Tab order
+apps/web/src/components/map/                              find markers out of the Tab order; route points keep focus
 apps/web/src/lib/                                         usePageTitle and anything else two features share
 apps/web/src/route-tree.gen.ts                            regenerated
 apps/web/e2e/walk.spec.ts                                 AC1–AC6, D11
@@ -156,7 +156,7 @@ deleteWalk(walkId, { onSuccess: () => navigate({ to: '/', replace: true }) })
 | --- | --- |
 | AC1 | With `timezoneId` ahead of UTC and a fixed clock (`page.clock.setFixedTime`) on a different local day, the date defaults to the local day. An empty title shows "Give your walk a name.", an empty date D3's message. Saving opens the walk with **Add find** pressed and **Route** disabled; Back doesn't return to the form. |
 | AC2 | A new title (Enter) and date (blur) survive a reload. Escape reverts without leaving Add find; an empty title isn't saved. |
-| AC3 | The dialog's copy, focus on Cancel, Cancel and Escape keep the walk and return focus. Delete lands on `/`, and the walk's address then shows Not found. |
+| AC3 | The dialog's copy, focus on Cancel, Cancel and Escape keep the walk and return focus. Delete lands on `/` without another `GET` of the walk after the `DELETE` (D9's no flash), and the walk's address then shows Not found. |
 | AC4 | An unknown UUID, `not-a-uuid` and a second account's walk show "This walk isn't here."; **Back to your journal** goes to `/`. |
 | AC5 | Nothing can create finds until #38, so the test creates a real walk and adds finds to its `GET` response with `page.route`: a multi-line note, a photo without a note and one with both show their titles and contents. |
 | AC6 | Held and failed requests: the loading state, "This page didn't load.", failed create, edit and delete with their copy, and **Try again** saving. Keyboard order of D5. At 360 × 740 no horizontal scroll, with tools, panel and Delete walk reachable. Axe passes on both screens, the dialog and Not found, in light and dark (T-008). |
