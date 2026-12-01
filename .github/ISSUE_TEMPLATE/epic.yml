@@ -1,0 +1,41 @@
+name: Epic
+description: A Must, or the release, delivered through sub-issues.
+title: 'E<n> — <outcome> (M<n>)'
+labels: ['epic']
+body:
+  - type: markdown
+    attributes:
+      value: |
+        An epic groups the sub-issues that deliver one Must of `docs/02-mvp-scope.md`. Give it the milestone of the release it ships in, and link each piece of work as a sub-issue, in the order it should be built.
+  - type: textarea
+    id: outcome
+    attributes:
+      label: Outcome
+      description: The user story, as the scope words it.
+      placeholder: As a walker, I want …, so that …
+    validations:
+      required: true
+  - type: textarea
+    id: done
+    attributes:
+      label: Done when
+      description: The Must's acceptance criteria from the scope, as a checklist. The last item is always "Every sub-issue is closed."
+      value: |
+        - [ ] 
+        - [ ] Every sub-issue is closed.
+    validations:
+      required: true
+  - type: textarea
+    id: plan
+    attributes:
+      label: Plan
+      description: The planned day, and how the work is split.
+    validations:
+      required: true
+  - type: textarea
+    id: references
+    attributes:
+      label: References
+      description: The sections of docs/ the epic follows.
+    validations:
+      required: true
