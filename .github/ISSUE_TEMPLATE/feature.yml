@@ -1,0 +1,38 @@
+name: Feature
+description: One slice of an epic, closed by one pull request.
+title: '[API|Web|UX|Test|Release] <what it delivers>'
+labels: ['enhancement']
+body:
+  - type: markdown
+    attributes:
+      value: |
+        One issue is one pull request, about half a day of work at most, tests included. Give it the milestone of its epic, link it to the epic as a sub-issue, and add `privacy` if it carries a test of the privacy promise.
+  - type: textarea
+    id: description
+    attributes:
+      label: Description
+      description: What this delivers and why, where it lives in the code, and any decision already made with the product owner.
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance criteria
+      description: Numbered and checkable. Mark the ones an automated test must cover with "Test:".
+      value: |
+        AC1: 
+        AC2: 
+    validations:
+      required: true
+  - type: textarea
+    id: out-of-scope
+    attributes:
+      label: Out of scope
+      description: What a reader might expect here and isn't, and where it goes instead.
+  - type: textarea
+    id: references
+    attributes:
+      label: References
+      description: The sections of docs/ and the standards in knowledge/ this follows.
+    validations:
+      required: true
