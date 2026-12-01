@@ -1,12 +1,12 @@
 ---
 name: preship
-description: Gate between /review and /ship-local. Audits security and test coverage, gives a GO or NO-GO, and on GO closes out the spec.
+description: Gate between /review and Claude Code's /ship. Audits security and test coverage, gives a GO or NO-GO, and on GO closes out the spec.
 disable-model-invocation: true
 ---
 
 # Preship
 
-The gate before `/ship-local`, Claude Code's built-in ship. `/ship-local` commits, pushes, opens the pull request, runs its own `/code-review`, and watches CI until the merge. This skill covers what it leaves out: a security and test-coverage audit, the GO/NO-GO verdict, and the spec closeout. Only a line the user types can start `/ship-local`, so this skill ends by handing them that line.
+The gate before `/ship`, Claude Code's built-in. `/ship` commits, pushes, opens the pull request, runs its own `/code-review`, and watches CI until the merge. This skill covers what it leaves out: a security and test-coverage audit, the GO/NO-GO verdict, and the spec closeout. Only a line the user types can start `/ship`, so this skill ends by handing them that line.
 
 ## 1. Scope the change
 
@@ -18,7 +18,7 @@ Run `git fetch origin main`. The change is `git diff origin/main...HEAD` plus an
 
 Dispatch `agent-skills:security-auditor` and `agent-skills:test-engineer` as two Agent calls in one message. Give each the diff range, the issue body, and the spec path. These agents come from the agent-skills plugin, which has to be enabled in the session. Give `test-engineer` this task: map every acceptance criterion in the issue and every task in `tasks/todo.md` to a test that proves it.
 
-Leave out `code-reviewer`: `/review` already covered it, and `/ship-local` runs `/code-review`.
+Leave out `code-reviewer`: `/review` already covered it, and `/ship` runs `/code-review`.
 
 **Done when** both reports are back.
 
@@ -74,10 +74,10 @@ Follow the repo's convention, as two commits that stage only these files:
 
 ## 6. Hand off
 
-`/ship-local` needs committed work because the repository is public. If `git status --porcelain` lists anything, ask the user what to do with it.
+`/ship` needs committed work because the repository is public. If `git status --porcelain` lists anything, ask the user what to do with it.
 
 **Done when** `git status --porcelain` prints nothing. Then print the verdict and end with this line:
 
-> GO. Type `/ship-local` to push, open the pull request, and watch it until the merge.
+> GO. Type `/ship` to push, open the pull request, and watch it until the merge.
 
-Use the name `/ship-local`: agent-skills has its own `/ship` command with the same name.
+`/ship` here always means Claude Code's built-in. agent-skills' ship command is `/agent-skills:ship`, and this flow doesn't use it.

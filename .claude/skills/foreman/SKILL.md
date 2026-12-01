@@ -41,11 +41,11 @@ The rule that orders everything: **close before you open**. Half-done work, then
    | --- | --- |
    | New feature issue | `agent-skills:spec-driven-development`, writing `spec/SPEC-<slug>.md` in the house format (header `Status: … · Issue: [moralesbang/wandr#N](…)`) |
    | Half-done worktree | `agent-skills:incremental-implementation`, resuming from `tasks/todo.md` or the spec |
-   | Open PR needing review or fixes | `agent-skills:code-review-and-quality`; tell the owner `/ship` takes it to merge |
+   | Open PR needing review or fixes | `agent-skills:code-review-and-quality`; then tell the owner to type `/ship`, which watches the PR until the merge |
    | Stale spec or artifact | `agent-skills:documentation-and-adrs` |
    | Epic or board out of sync | No skill: run the `gh` command yourself, after the owner's yes |
 
-Pass the skill the issue number, its acceptance criteria and the worktree path. From here the crew owns the job; supervising it to merge belongs to `/ship`.
+Pass the skill the issue number, its acceptance criteria and the worktree path. From here the crew owns the job: spec, then `/build`, then `/preship`. After that the owner types `/ship`, Claude Code's built-in, which opens the PR and watches it until the merge. agent-skills' own ship command is `/agent-skills:ship`, and this flow doesn't use it.
 
 ## Boundaries
 
