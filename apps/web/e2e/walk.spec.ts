@@ -1,10 +1,15 @@
 import { expect, test, type Page, type Route } from '@playwright/test'
 import { signUp } from './support/accounts'
 import { navigateInApp } from './support/navigation'
-import { createWalk } from './support/walks'
+import { addToWalkResponse, createWalk } from './support/walks'
 
 const notFoundHeading = (page: Page) =>
   page.getByRole('heading', { name: "This walk isn't here.", level: 1 })
+
+const tool = (page: Page, name: 'View' | 'Add find' | 'Route') =>
+  page.getByRole('radiogroup', { name: 'Map tools' }).getByRole('radio', { name, exact: true })
+
+const mapCanvas = (page: Page) => page.locator('.maplibregl-canvas')
 
 const countGets = (page: Page, walkId: string) => {
   const gets: string[] = []
@@ -166,6 +171,8 @@ test.describe('AC1: a new walk opens with the day of the walker', () => {
       page.getByRole('heading', { name: 'Evening by the river', level: 1 }),
     ).toBeVisible()
     await expect(page).toHaveURL(/\/walks\/[0-9a-f-]{36}$/)
+    await expect(tool(page, 'Add find')).toBeChecked()
+    await expect(tool(page, 'Route')).toBeDisabled()
     expect(posts).toHaveLength(1)
 
     await page.goBack()
@@ -195,5 +202,186 @@ test.describe('AC1: a new walk opens with the day of the walker', () => {
     await page.getByRole('button', { name: 'Try again' }).click()
 
     await expect(page.getByRole('heading', { name: 'Hill path', level: 1 })).toBeVisible()
+  })
+})
+
+const IRON_GATE = crypto.randomUUID()
+const PHOTO_ONLY = crypto.randomUUID()
+const CANAL_BRIDGE = crypto.randomUUID()
+
+const sampleFinds = [
+  { id: IRON_GATE, lat: 6.25, lng: -75.57, note: 'Iron gate\nwith a second line', photoId: null },
+  { id: PHOTO_ONLY, lat: 6.26, lng: -75.58, note: null, photoId: crypto.randomUUID() },
+  {
+    id: CANAL_BRIDGE,
+    lat: 6.27,
+    lng: -75.59,
+    note: '\r\n  \r\nCanal bridge\r\nmore',
+    photoId: crypto.randomUUID(),
+  },
+]
+
+const sampleRoute = [
+  { id: crypto.randomUUID(), lat: 6.25, lng: -75.57 },
+  { id: crypto.randomUUID(), lat: 6.26, lng: -75.58 },
+]
+
+test.describe('AC5: the Walk screen shows the walk beside its map', () => {
+  test('the list counts the finds and names each by its note or photo', async ({ page }) => {
+    await signUp(page)
+    const walkId = await createWalk(page)
+    await addToWalkResponse(page, walkId, { finds: sampleFinds })
+
+    await page.goto(`/walks/${walkId}`)
+
+    await expect(page.getByRole('heading', { name: '3 finds' })).toBeVisible({ timeout: 20_000 })
+    const rows = page.getByRole('listitem').filter({ hasText: /Note|Photo/ })
+    await expect(rows).toHaveCount(3)
+    await expect(rows.nth(0)).toContainText('Iron gate')
+    await expect(rows.nth(0)).toContainText('Note')
+    await expect(rows.nth(0)).not.toContainText('with a second line')
+    await expect(rows.nth(1)).toContainText('Photo')
+    await expect(rows.nth(2)).toContainText('Canal bridge')
+    await expect(rows.nth(2)).toContainText('Note and photo')
+  })
+
+  test('a walk with one find says "1 find" and one with none says "0 finds"', async ({ page }) => {
+    await signUp(page)
+    const empty = await createWalk(page)
+    const one = await createWalk(page)
+    await addToWalkResponse(page, one, { finds: sampleFinds.slice(0, 1) })
+
+    await page.goto(`/walks/${one}`)
+    await expect(page.getByRole('heading', { name: '1 find' })).toBeVisible({ timeout: 20_000 })
+
+    await page.goto(`/walks/${empty}`)
+    await expect(page.getByRole('heading', { name: '0 finds' })).toBeVisible({ timeout: 20_000 })
+  })
+
+  test('from 768 px the list sits beside the map, under the journal header', async ({ page }) => {
+    await signUp(page)
+    const walkId = await createWalk(page)
+    await addToWalkResponse(page, walkId, { finds: sampleFinds })
+    await page.setViewportSize({ width: 1440, height: 900 })
+
+    await page.goto(`/walks/${walkId}`)
+
+    const list = page.getByRole('heading', { name: '3 finds' })
+    await expect(list).toBeVisible({ timeout: 20_000 })
+    const map = await mapCanvas(page).boundingBox()
+    const heading = await list.boundingBox()
+    const header = await page.getByRole('banner').boundingBox()
+    const title = await page.getByRole('heading', { level: 1 }).boundingBox()
+    expect(heading!.x).toBeGreaterThanOrEqual(map!.x + map!.width - 1)
+    expect(header!.x).toBeGreaterThanOrEqual(map!.x + map!.width - 1)
+    expect(title!.y).toBeGreaterThanOrEqual(header!.y + header!.height - 1)
+    await expect(page.getByRole('radiogroup', { name: 'Map tools' })).toBeInViewport()
+  })
+
+  test('on a phone the map is above a fixed panel, and its DOM order is the keyboard order', async ({
+    page,
+  }) => {
+    await signUp(page)
+    const walkId = await createWalk(page)
+    await addToWalkResponse(page, walkId, { finds: sampleFinds })
+    await page.setViewportSize({ width: 360, height: 740 })
+
+    await page.goto(`/walks/${walkId}`)
+
+    const list = page.getByRole('heading', { name: '3 finds' })
+    await expect(list).toBeVisible({ timeout: 20_000 })
+    const map = await mapCanvas(page).boundingBox()
+    const heading = await list.boundingBox()
+    expect(heading!.y).toBeGreaterThanOrEqual(map!.y + map!.height - 1)
+
+    const order = await page.evaluate(() => {
+      const parts = [
+        document.querySelector('header'),
+        document.querySelector('h1'),
+        document.querySelector('[role="radiogroup"]'),
+        document.querySelector('.maplibregl-canvas'),
+        [...document.querySelectorAll('h2')].find((h) => /finds?$/.test(h.textContent ?? '')),
+      ]
+      return parts.map((part, index) => {
+        const next = parts[index + 1]
+        if (!part || !next) return true
+        return Boolean(part.compareDocumentPosition(next) & Node.DOCUMENT_POSITION_FOLLOWING)
+      })
+    })
+    expect(order.every(Boolean)).toBe(true)
+  })
+
+  test('the attribution stays visible at 360 px, clear of the tools', async ({ page }) => {
+    await signUp(page)
+    const walkId = await createWalk(page)
+    await page.setViewportSize({ width: 360, height: 740 })
+
+    await page.goto(`/walks/${walkId}`)
+
+    const attribution = page.locator('.maplibregl-ctrl-attrib')
+    await expect(attribution).toBeVisible({ timeout: 20_000 })
+    await expect(attribution).toBeInViewport()
+    const a = await attribution.boundingBox()
+    const t = await page.getByRole('radiogroup', { name: 'Map tools' }).boundingBox()
+    const apart =
+      a!.x + a!.width <= t!.x ||
+      t!.x + t!.width <= a!.x ||
+      a!.y + a!.height <= t!.y ||
+      t!.y + t!.height <= a!.y
+    expect(apart).toBe(true)
+  })
+
+  test('finds leave the Tab order and route points keep it', async ({ page }) => {
+    await signUp(page)
+    const walkId = await createWalk(page)
+    await addToWalkResponse(page, walkId, { finds: sampleFinds, route: sampleRoute })
+
+    await page.goto(`/walks/${walkId}`)
+
+    await expect(page.getByRole('button', { name: 'Iron gate' })).toHaveAttribute(
+      'tabindex',
+      '-1',
+      {
+        timeout: 20_000,
+      },
+    )
+    await expect(page.getByRole('button', { name: 'Canal bridge' })).toHaveAttribute(
+      'tabindex',
+      '-1',
+    )
+    await expect(page.getByRole('button', { name: 'Point 1', exact: true })).not.toHaveAttribute(
+      'tabindex',
+      '-1',
+    )
+  })
+})
+
+test.describe('the tools of the Walk screen', () => {
+  test('a walk opens in View with Route disabled, and Escape leaves Add find', async ({ page }) => {
+    await signUp(page)
+    const walkId = await createWalk(page)
+
+    await page.goto(`/walks/${walkId}`)
+
+    await expect(tool(page, 'View')).toBeChecked({ timeout: 20_000 })
+    await expect(tool(page, 'Route')).toBeDisabled()
+
+    await tool(page, 'Add find').click()
+    await expect(tool(page, 'Add find')).toBeChecked()
+    await page.keyboard.press('Escape')
+    await expect(tool(page, 'View')).toBeChecked()
+  })
+
+  test('Add find places nothing when the map is tapped', async ({ page }) => {
+    await signUp(page)
+    const walkId = await createWalk(page)
+    await page.goto(`/walks/${walkId}`)
+    await tool(page, 'Add find').click()
+    await expect(mapCanvas(page)).toBeVisible({ timeout: 20_000 })
+
+    await mapCanvas(page).click({ position: { x: 120, y: 160 } })
+
+    await expect(page.getByRole('heading', { name: '0 finds' })).toBeVisible()
+    await expect(page.locator('.maplibregl-marker')).toHaveCount(0)
   })
 })

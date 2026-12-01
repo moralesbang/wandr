@@ -10,3 +10,22 @@ export async function createWalk(page: Page, walk: NewWalk = {}): Promise<string
   const created: { id: string } = await response.json()
   return created.id
 }
+
+type FindContents = { note: string | null; photoId: string | null }
+type Position = { lat: number; lng: number }
+type AddedFind = FindContents & Position & { id: string }
+type AddedPoint = Position & { id: string }
+
+// Why: SPEC-walk-screen D8
+export async function addToWalkResponse(
+  page: Page,
+  walkId: string,
+  added: { finds?: AddedFind[]; route?: AddedPoint[] },
+) {
+  await page.route(`**/api/walks/${walkId}`, async (route) => {
+    if (route.request().method() !== 'GET') return route.continue()
+    const response = await route.fetch()
+    const walk: object = await response.json()
+    return route.fulfill({ response, json: { ...walk, ...added } })
+  })
+}
