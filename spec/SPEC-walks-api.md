@@ -1,6 +1,6 @@
 # Spec: Walks API — V1
 
-Status: approved · Issue: [moralesbang/wandr#36](https://github.com/moralesbang/wandr/issues/36) · Epic: [#35](https://github.com/moralesbang/wandr/issues/35) · Scope: M2 ([`docs/02-mvp-scope.md` §6](../docs/02-mvp-scope.md#6-must-have))
+Status: implemented · Issue: [moralesbang/wandr#36](https://github.com/moralesbang/wandr/issues/36) · Epic: [#35](https://github.com/moralesbang/wandr/issues/35) · Scope: M2 ([`docs/02-mvp-scope.md` §6](../docs/02-mvp-scope.md#6-must-have))
 
 The issue is the source for the objective, the acceptance criteria AC1–AC5 and what's out of scope; this spec doesn't restate them. It records what the issue and the docs leave open.
 
