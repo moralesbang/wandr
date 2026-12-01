@@ -725,3 +725,73 @@ test.describe('AC3: a walk is deleted after a confirmation', () => {
     await context.setOffline(false)
   })
 })
+
+const PASSWORD = 'a-long-test-password'
+
+const signInAgain = async (page: Page, email: string, password: string) => {
+  await page.getByLabel('Email').fill(email)
+  await page.getByLabel('Password').fill(password)
+  await page.getByRole('button', { name: 'Sign in' }).click()
+}
+
+test.describe('Session: a session that expires mid-visit', () => {
+  test('an edit after the cookies are gone lands on Sign in, and signing in returns to the walk', async ({
+    page,
+    context,
+  }) => {
+    const email = await signUp(page)
+    const walkId = await createWalk(page, { title: 'Laureles at dawn' })
+    await page.goto(`/walks/${walkId}`)
+    await expect(titleField(page)).toBeVisible({ timeout: 20_000 })
+    await context.clearCookies()
+
+    await titleField(page).fill('Too late')
+    await titleField(page).press('Enter')
+
+    await expect(page).toHaveURL(`/sign-in?redirect=%2Fwalks%2F${walkId}`)
+    await expect(page.getByRole('heading', { name: 'Sign in', level: 1 })).toBeVisible()
+
+    await signInAgain(page, email, PASSWORD)
+
+    await expect(page).toHaveURL(`/walks/${walkId}`)
+    await expect(titleField(page)).toHaveValue('Laureles at dawn', { timeout: 20_000 })
+  })
+
+  test('loading another walk after the cookies are gone lands on Sign in too', async ({
+    page,
+    context,
+  }) => {
+    const email = await signUp(page)
+    const first = await createWalk(page)
+    const second = await createWalk(page, { title: 'Hill path' })
+    await page.goto(`/walks/${first}`)
+    await expect(titleField(page)).toBeVisible({ timeout: 20_000 })
+    await context.clearCookies()
+
+    await navigateInApp(page, `/walks/${second}`)
+
+    await expect(page).toHaveURL(`/sign-in?redirect=%2Fwalks%2F${second}`)
+
+    await signInAgain(page, email, PASSWORD)
+
+    await expect(page).toHaveURL(`/walks/${second}`)
+    await expect(titleField(page)).toHaveValue('Hill path', { timeout: 20_000 })
+  })
+
+  test('a wrong password on Sign in still says so and keeps the form', async ({
+    page,
+    context,
+  }) => {
+    const email = await signUp(page)
+    await page.goto('/')
+    await expect(journalHeading(page)).toBeVisible()
+    await context.clearCookies()
+    await page.goto('/sign-in')
+
+    await signInAgain(page, email, 'not-the-password')
+
+    await expect(page.getByRole('alert')).toHaveText("That email and password don't match.")
+    await expect(page.getByLabel('Email')).toHaveValue(email)
+    await expect(page).toHaveURL('/sign-in')
+  })
+})
