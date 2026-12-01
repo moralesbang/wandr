@@ -50,6 +50,7 @@ async function scriptsOf(
   baseURL: string,
   path: string,
   ready: (page: Page) => Promise<void>,
+  signedIn = false,
 ): Promise<Set<string>> {
   const context = await browser.newContext({ baseURL })
   try {
@@ -59,6 +60,7 @@ async function scriptsOf(
       const { pathname } = new URL(request.url())
       if (pathname.startsWith('/assets/') && pathname.endsWith('.js')) urls.add(pathname)
     })
+    if (signedIn) await signUp(page)
     await page.goto(path)
     await ready(page)
     return urls
@@ -80,7 +82,14 @@ function routeEditorChunks(browser: Browser, baseURL: string): Promise<Set<strin
     const editor = await scriptsOf(browser, baseURL, '/spike/route-editor', (page) =>
       expect(spikeControls(page)).toBeVisible({ timeout: 30_000 }),
     )
-    const only = new Set([...editor].filter((path) => !status.has(path)))
+    const journal = await scriptsOf(
+      browser,
+      baseURL,
+      '/',
+      (page) => expect(journalHeading(page)).toBeVisible(),
+      true,
+    )
+    const only = new Set([...editor].filter((path) => !status.has(path) && !journal.has(path)))
     expect(only.size, 'the route editor page has chunks of its own').toBeGreaterThan(0)
     return only
   })()

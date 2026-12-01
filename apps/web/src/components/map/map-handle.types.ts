@@ -7,5 +7,6 @@ export type MapHandleProps = {
   press: MarkerPress
   layer: number
   pressed?: boolean
+  tabbable?: boolean
   children: ReactNode
 }

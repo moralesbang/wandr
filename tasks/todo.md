@@ -68,14 +68,14 @@ bun run --cwd apps/web build && bun run --cwd apps/web e2e walk.spec.ts
 **Description:** The Walk screen's frame: the map with the walk's finds and route (D7), the tools (D6), the list (D8) and both layouts, desktop header included (D5).
 
 **Acceptance criteria:**
-- [ ] AC5: with finds added to the `GET` response (`route.fetch()` in `page.route`), the list shows "3 finds" and each row's title and "Note", "Photo" or "Note and photo", beside the map; an empty walk shows "0 finds".
-- [ ] A walk opens in View and a new walk in Add find; Route is disabled here and enabled in the spike; the group is "Map tools"; Escape returns to View unless it comes from a field or a dialog. Tapping the map places nothing.
-- [ ] Phone and desktop match D5, with its DOM order; find markers are out of the Tab order, route points keep theirs; the attribution stays visible at 360 px.
+- [x] AC5: with finds added to the `GET` response (`route.fetch()` in `page.route`), the list shows "3 finds" and each row's title and "Note", "Photo" or "Note and photo", beside the map; an empty walk shows "0 finds".
+- [x] A walk opens in View and a new walk in Add find; Route is disabled here and enabled in the spike; the group is "Map tools"; Escape returns to View unless it comes from a field or a dialog. Tapping the map places nothing.
+- [x] Phone and desktop match D5, with its DOM order; find markers are out of the Tab order, route points keep theirs; the attribution stays visible at 360 px.
 
 **Verification:**
-- [ ] `walk.spec.ts` AC5 passes, and AC1 now asserts **Add find** pressed and **Route** disabled.
-- [ ] `test.each` rows for a find's title (first line, leading blank lines, `\r\n`, whitespace only, `null`) and contents.
-- [ ] `route-point-keyboard.spec.ts` passes with the new group name.
+- [x] `walk.spec.ts` AC5 passes, and AC1 now asserts **Add find** pressed and **Route** disabled.
+- [x] `test.each` rows for a find's title (first line, leading blank lines, `\r\n`, whitespace only, `null`) and contents.
+- [x] `route-point-keyboard.spec.ts` passes with the new group name.
 - [ ] Manual check in the browser at 360 × 740 and 1440 × 900: loaded, loading and Not found, light and dark.
 
 **Dependencies:** Task 2

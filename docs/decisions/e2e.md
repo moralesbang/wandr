@@ -18,7 +18,7 @@ Safari leaves links out of the Tab order unless the visitor turns that on, and O
 
 `apps/web/e2e/fallbacks.spec.ts`
 
-The tests check the fallback screens, the journal layout and the rest of the app around a page that failed, so those must still load. Blocking every script would break them too. A test blocks only the chunks that one page downloads: the route editor's, found by comparing its scripts with the status page's, or the journal page's own chunk, told from the layout's by its text.
+The tests check the fallback screens, the journal layout and the rest of the app around a page that failed, so those must still load. Blocking every script would break them too. A test blocks only the chunks that one page downloads: the route editor's, found by comparing its scripts with the status page's and the signed-in journal's, or the journal page's own chunk, told from the layout's by its text.
 
 ### DEC-E2E-004 — The offline page test starts from Not found
 

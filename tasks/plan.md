@@ -26,7 +26,7 @@ Details, acceptance criteria and verification for each task are in [`todo.md`](.
 ### Phase 1: The screen
 - [x] Task 1: The Walk route, its data, header, loading and Not found (AC4)
 - [x] Task 2: New walk (AC1)
-- [ ] Task 3: The map, the tools, the list of finds and the layout (AC5)
+- [x] Task 3: The map, the tools, the list of finds and the layout (AC5)
 
 ### Checkpoint: Core
 - [ ] All checks and the whole e2e suite pass; the owner looks at the screen on a phone and a laptop
