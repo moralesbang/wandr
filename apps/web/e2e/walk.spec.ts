@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Page, type Route } from '@playwright/test'
 import { signUp } from './support/accounts'
 import { createWalk } from './support/walks'
 
@@ -79,10 +79,9 @@ test.describe('the Walk screen', () => {
   test('while it loads, skeletons stand in for the screen and say Loading', async ({ page }) => {
     await signUp(page)
     const walkId = await createWalk(page)
-    const held = Promise.withResolvers<void>()
-    await page.route(`**/api/walks/${walkId}`, async (route) => {
-      await held.promise
-      await route.continue()
+    const held: Route[] = []
+    await page.route(`**/api/walks/${walkId}`, (route) => {
+      held.push(route)
     })
 
     await page.goto(`/walks/${walkId}`)
@@ -90,7 +89,7 @@ test.describe('the Walk screen', () => {
     await expect(page.getByText('Loading', { exact: true })).toBeAttached()
     await expect(page.locator('[aria-busy="true"]')).toBeVisible()
     await expect(page.getByRole('link', { name: 'Journal' })).toBeVisible()
-    held.resolve()
+    await Promise.all(held.map((route) => route.continue()))
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Morning at the park')
   })
 
