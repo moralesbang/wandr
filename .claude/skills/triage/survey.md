@@ -1,6 +1,6 @@
-# Foreman run-todo
+# Triage survey
 
-The foreman's checklist for `/foreman run`. Run every section, in order, from the main checkout (`/Users/moralesbang/Projects/wandr`). Collect findings as you go; the report comes after section 4. This run only reads: nothing here changes a branch, an issue or the board.
+What `/triage` looks at, and how it classifies what it finds. Run every section, in order, from the main checkout (`/Users/moralesbang/Projects/wandr`). Collect findings as you go; the report comes after section 4. This run only reads: nothing here changes a branch, an issue or the board.
 
 Start with `git fetch origin --prune` so `origin/main` is current.
 
@@ -28,7 +28,7 @@ Classify each worktree and branch as exactly one of:
 
 An In Progress issue is half-done; match it to its worktree or branch by issue number, and flag it if none exists.
 
-Report half-done items one per line. Report orphaned and stale ones as one cleanup line each (count plus names), for the owner to decide; they never outrank closing work.
+Report half-done items one per line. Report orphaned and stale ones as one cleanup line each (count plus names), for the user to decide; they never outrank closing work.
 
 **Done when** every worktree, every local branch and every In Progress issue has a class.
 
@@ -105,4 +105,4 @@ When every open sub-issue of the current epic is blocked, move to the next open 
 
 ## Choosing the proposal
 
-Propose exactly one job, in this order: half-done work → open PR → closing debt → the next issue. Within a tier, prefer what unblocks the most, then what is cheapest to close. Name the next issue under **Después** even when closing work comes first, so the owner sees the queue.
+Propose exactly one job, in this order: half-done work → open PR → closing debt → the next issue. Within a tier, prefer what unblocks the most, then what is cheapest to close. Name the next issue under **Después** even when closing work comes first, so the user sees the queue.
