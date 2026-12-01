@@ -385,3 +385,166 @@ test.describe('the tools of the Walk screen', () => {
     await expect(page.locator('.maplibregl-marker')).toHaveCount(0)
   })
 })
+
+const titleField = (page: Page) => page.getByLabel('Title')
+const dateField = (page: Page) => page.getByLabel('Date')
+
+const patches = (page: Page, walkId: string) => {
+  const sent: unknown[] = []
+  page.on('request', (request) => {
+    if (
+      request.method() === 'PATCH' &&
+      new URL(request.url()).pathname === `/api/walks/${walkId}`
+    ) {
+      sent.push(request.postDataJSON())
+    }
+  })
+  return sent
+}
+
+test.describe('AC2: the title and the date are edited in place', () => {
+  test('a title saved with Enter and a date saved on blur survive a reload', async ({ page }) => {
+    await signUp(page)
+    const walkId = await createWalk(page)
+    await page.goto(`/walks/${walkId}`)
+    await expect(titleField(page)).toBeVisible({ timeout: 20_000 })
+
+    let patchesOk = 0
+    page.on('response', (response) => {
+      if (response.request().method() === 'PATCH' && response.ok()) patchesOk += 1
+    })
+
+    await titleField(page).fill('  Dusk on the hill  ')
+    await titleField(page).press('Enter')
+    await expect(page).toHaveTitle('Dusk on the hill · Wandr')
+    await dateField(page).fill('2026-10-05')
+    await dateField(page).blur()
+    await expect.poll(() => patchesOk).toBe(2)
+
+    await page.reload()
+
+    await expect(page.getByRole('heading', { name: 'Dusk on the hill', level: 1 })).toBeAttached({
+      timeout: 20_000,
+    })
+    await expect(titleField(page)).toHaveValue('Dusk on the hill')
+    await expect(dateField(page)).toHaveValue('2026-10-05')
+  })
+
+  test('typing in the date input alone sends nothing', async ({ page }) => {
+    await signUp(page)
+    const walkId = await createWalk(page)
+    await page.goto(`/walks/${walkId}`)
+    await expect(dateField(page)).toBeVisible({ timeout: 20_000 })
+    const sent = patches(page, walkId)
+
+    await dateField(page).focus()
+    await dateField(page).fill('2026-10-05')
+    await page.waitForTimeout(500)
+
+    expect(sent).toHaveLength(0)
+
+    await dateField(page).blur()
+    await expect.poll(() => sent).toEqual([{ date: '2026-10-05' }])
+  })
+
+  test('an unchanged value sends nothing and a save sends only what changed', async ({ page }) => {
+    await signUp(page)
+    const walkId = await createWalk(page)
+    await page.goto(`/walks/${walkId}`)
+    await expect(titleField(page)).toBeVisible({ timeout: 20_000 })
+    const sent = patches(page, walkId)
+
+    await titleField(page).focus()
+    await titleField(page).press('Enter')
+    await dateField(page).focus()
+    await dateField(page).blur()
+    expect(sent).toHaveLength(0)
+
+    await titleField(page).fill('Evening')
+    await titleField(page).press('Enter')
+    await expect.poll(() => sent).toEqual([{ title: 'Evening' }])
+  })
+
+  test('Escape puts the saved value back and keeps the tool', async ({ page }) => {
+    await signUp(page)
+    const walkId = await createWalk(page)
+    await page.goto(`/walks/${walkId}`)
+    const addFind = tool(page, 'Add find')
+    await addFind.click()
+    const sent = patches(page, walkId)
+
+    await titleField(page).fill('')
+    await titleField(page).press('Tab')
+    await expect(page.getByText('Give your walk a name.')).toBeVisible()
+    await titleField(page).focus()
+    await titleField(page).press('Escape')
+
+    await expect(titleField(page)).toHaveValue('Morning at the park')
+    await expect(page.getByText('Give your walk a name.')).toHaveCount(0)
+    await expect(addFind).toBeChecked()
+    expect(sent).toHaveLength(0)
+  })
+
+  test('an empty title or date shows its message and is not sent', async ({ page }) => {
+    await signUp(page)
+    const walkId = await createWalk(page)
+    await page.goto(`/walks/${walkId}`)
+    await expect(titleField(page)).toBeVisible({ timeout: 20_000 })
+    const sent = patches(page, walkId)
+
+    await titleField(page).fill('   ')
+    await titleField(page).press('Enter')
+    await expect(page.getByText('Give your walk a name.')).toBeVisible()
+    await dateField(page).fill('')
+    await dateField(page).blur()
+    await expect(page.getByText('Pick the day of the walk.')).toBeVisible()
+
+    expect(sent).toHaveLength(0)
+    await expect(titleField(page)).toHaveValue('   ')
+  })
+
+  test('a failed save keeps the text, and Try again sends every valid unsaved field', async ({
+    page,
+  }) => {
+    await signUp(page)
+    const walkId = await createWalk(page)
+    await page.goto(`/walks/${walkId}`)
+    await expect(titleField(page)).toBeVisible({ timeout: 20_000 })
+    let failing = true
+    await page.route(`**/api/walks/${walkId}`, (route) => {
+      if (route.request().method() === 'PATCH' && failing) return route.fulfill({ status: 500 })
+      return route.continue()
+    })
+
+    await dateField(page).fill('2026-10-05')
+    await titleField(page).fill('Dusk on the hill')
+    await titleField(page).press('Enter')
+
+    await expect(page.getByRole('alert')).toContainText(
+      "Couldn't save. Your changes are still here.",
+    )
+    await expect(titleField(page)).toHaveValue('Dusk on the hill')
+    await expect(dateField(page)).toHaveValue('2026-10-05')
+
+    failing = false
+    const sent = patches(page, walkId)
+    await page.getByRole('button', { name: 'Try again' }).click()
+
+    await expect.poll(() => sent).toEqual([{ title: 'Dusk on the hill', date: '2026-10-05' }])
+    await expect(page.getByRole('alert')).toHaveCount(0)
+    await expect(page).toHaveTitle('Dusk on the hill · Wandr')
+  })
+
+  test('a walk deleted elsewhere shows Not found on save', async ({ page }) => {
+    await signUp(page)
+    const walkId = await createWalk(page)
+    await page.goto(`/walks/${walkId}`)
+    await expect(titleField(page)).toBeVisible({ timeout: 20_000 })
+    await page.request.delete(`/api/walks/${walkId}`)
+
+    await titleField(page).fill('Too late')
+    await titleField(page).press('Enter')
+
+    await expect(notFoundHeading(page)).toBeVisible({ timeout: 20_000 })
+  })
+})
