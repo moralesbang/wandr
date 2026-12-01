@@ -1,4 +1,4 @@
-import { sql } from 'drizzle-orm'
+import { relations, sql } from 'drizzle-orm'
 import {
   check,
   date,
@@ -119,3 +119,26 @@ export const linkFinds = pgTable(
   },
   (table) => [primaryKey({ columns: [table.linkId, table.findId] })],
 )
+
+export const walksRelations = relations(walks, ({ many, one }) => ({
+  finds: many(finds),
+  routePoints: many(routePoints),
+  link: one(links),
+}))
+
+export const findsRelations = relations(finds, ({ one }) => ({
+  walk: one(walks, { fields: [finds.walkId], references: [walks.id] }),
+}))
+
+export const routePointsRelations = relations(routePoints, ({ one }) => ({
+  walk: one(walks, { fields: [routePoints.walkId], references: [walks.id] }),
+}))
+
+export const linksRelations = relations(links, ({ one, many }) => ({
+  walk: one(walks, { fields: [links.walkId], references: [walks.id] }),
+  linkFinds: many(linkFinds),
+}))
+
+export const linkFindsRelations = relations(linkFinds, ({ one }) => ({
+  link: one(links, { fields: [linkFinds.linkId], references: [links.id] }),
+}))

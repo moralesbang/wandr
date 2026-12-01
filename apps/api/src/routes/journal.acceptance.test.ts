@@ -1,0 +1,113 @@
+import { beforeEach, describe, expect, test } from 'bun:test'
+import { app } from '../app.ts'
+import { insertFind, insertLink, insertRoute, insertWalk } from '../test/journal-fixtures.ts'
+import { signInAs } from '../test/sign-in-as.ts'
+
+const UNAUTHORIZED = { error: { code: 'unauthorized', message: 'Sign in to continue.' } }
+
+type Owned = { walkId: string; findId: string }
+
+type Fixture = {
+  params?: (owned: Owned) => Record<string, string>
+  body?: unknown
+}
+
+// Why: T-005, T-006, SPEC-walks-api D6
+const FIXTURES: Record<string, Fixture> = {
+  'GET /api/auth/session': {},
+  'GET /api/walks': {},
+  'POST /api/walks': { body: { title: 'Canal loop', date: '2026-11-21' } },
+  'GET /api/walks/{walkId}': { params: ({ walkId }) => ({ walkId }) },
+  'PATCH /api/walks/{walkId}': {
+    params: ({ walkId }) => ({ walkId }),
+    body: { title: 'Taken over', date: '2026-11-30' },
+  },
+  'DELETE /api/walks/{walkId}': { params: ({ walkId }) => ({ walkId }) },
+}
+
+type Operation = { security?: Record<string, unknown>[] }
+
+const { paths }: { paths: Record<string, Record<string, Operation>> } = await Bun.file(
+  new URL('../../openapi.json', import.meta.url),
+).json()
+
+const sessionOperations = Object.entries(paths).flatMap(([path, item]) =>
+  Object.entries(item)
+    .filter(([, operation]) => operation.security?.some((scheme) => 'session' in scheme))
+    .map(([method]) => `${method.toUpperCase()} ${path}`),
+)
+
+const fixtureOf = (operation: string) => {
+  const fixture = FIXTURES[operation]
+  if (!fixture) throw new Error(`${operation} has no fixture in journal.acceptance.test.ts`)
+  return fixture
+}
+
+const toUrl = (path: string, params: Record<string, string> = {}) =>
+  path.replace(/\{(\w+)\}/g, (_, name: string) => params[name] ?? `missing-${name}`)
+
+const send = (operation: string, params?: Record<string, string>, cookie?: string) => {
+  const [method, path] = operation.split(' ') as [string, string]
+  const { body } = fixtureOf(operation)
+  return app.request(toUrl(path, params), {
+    method,
+    headers: {
+      // Why: DEC-API-008
+      'Sec-Fetch-Site': 'same-origin',
+      ...(body !== undefined && { 'Content-Type': 'application/json' }),
+      ...(cookie && { Cookie: cookie }),
+    },
+    ...(body !== undefined && { body: JSON.stringify(body) }),
+  })
+}
+
+test('every journal route has a fixture', () => {
+  expect(sessionOperations.length).toBeGreaterThan(1)
+  for (const operation of sessionOperations) fixtureOf(operation)
+})
+
+describe('#36 AC4: every journal route answers 401 without a session', () => {
+  test.each(sessionOperations)('%s', async (operation) => {
+    const response = await send(operation, {
+      walkId: crypto.randomUUID(),
+      findId: crypto.randomUUID(),
+    })
+
+    expect(response.status).toBe(401)
+    expect(await response.json()).toEqual(UNAUTHORIZED)
+  })
+})
+
+describe("#36 AC5: account B gets the same 404 as an unknown ID for account A's walk", () => {
+  const withParams = sessionOperations.filter((operation) => fixtureOf(operation).params)
+  let a: { cookie: string; owned: Owned }
+  let b: { cookie: string }
+
+  beforeEach(async () => {
+    const accountA = await signInAs('a@example.com')
+    const walk = await insertWalk(accountA.userId)
+    const find = await insertFind(walk.id)
+    const [start] = await insertRoute(walk.id, [{ lat: 51.5, lng: -0.1 }])
+    await insertLink(walk.id, { startPointId: start!.id, findIds: [find.id] })
+    a = { cookie: accountA.cookie, owned: { walkId: walk.id, findId: find.id } }
+    b = await signInAs('b@example.com')
+  })
+
+  test.each(withParams)('%s', async (operation) => {
+    const params = fixtureOf(operation).params!
+    const readA = () => send('GET /api/walks/{walkId}', { walkId: a.owned.walkId }, a.cookie)
+    const before = await (await readA()).json()
+    const unknown = await send(
+      operation,
+      params({ walkId: crypto.randomUUID(), findId: crypto.randomUUID() }),
+      b.cookie,
+    )
+
+    const response = await send(operation, params(a.owned), b.cookie)
+
+    expect(unknown.status).toBe(404)
+    expect(response.status).toBe(404)
+    expect(await response.json()).toEqual(await unknown.json())
+    expect(await (await readA()).json()).toEqual(before)
+  })
+})
