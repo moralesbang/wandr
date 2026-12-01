@@ -6,6 +6,7 @@ export type FormFieldProps = {
   type: 'email' | 'password' | 'text' | 'date'
   autoComplete?: string
   hideLabel?: boolean
+  compact?: boolean
   inputClassName?: string
   onKeyDown?: KeyboardEventHandler<HTMLInputElement>
   value: string

@@ -29,7 +29,7 @@ Details, acceptance criteria and verification for each task are in [`todo.md`](.
 - [x] Task 3: The map, the tools, the list of finds and the layout (AC5)
 
 ### Checkpoint: Core
-- [ ] All checks and the whole e2e suite pass; the owner looks at the screen on a phone and a laptop
+- [x] All checks and the whole e2e suite pass; the owner looks at the screen on a phone and a laptop
 
 ### Phase 2: Changes
 - [x] Task 4: Edit the title and the date (AC2)
@@ -37,11 +37,11 @@ Details, acceptance criteria and verification for each task are in [`todo.md`](.
 - [x] Task 6: A session that expires mid-visit (D11)
 
 ### Phase 3: The whole screen
-- [ ] Task 7: Loading, error, save-failed, 360 px, keyboard and axe (AC6)
+- [x] Task 7: Loading, error, save-failed, 360 px, keyboard and axe (AC6)
 
 ### Checkpoint: Complete
-- [ ] All checks and the whole e2e suite pass; codegen leaves no diff
-- [ ] AC1–AC6 and D11 pass on Chromium and WebKit; the spec's success criteria hold
+- [x] All checks and the whole e2e suite pass; codegen leaves no diff
+- [x] AC1–AC6 and D11 pass on Chromium and WebKit; the spec's success criteria hold
 
 ## Risks and mitigations
 

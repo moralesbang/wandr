@@ -7,6 +7,7 @@ export const FormField = ({
   label,
   errors,
   hideLabel,
+  compact,
   inputClassName,
   inputRef,
   onChange,
@@ -30,7 +31,7 @@ export const FormField = ({
         {...input}
       />
       {/* Why: DEC-WEB-012 */}
-      <div className="-mt-1 min-h-5">
+      <div className={compact ? undefined : '-mt-1 min-h-5'}>
         <FieldError id={errorId} errors={errors} />
       </div>
     </Field>

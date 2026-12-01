@@ -76,7 +76,7 @@ bun run --cwd apps/web build && bun run --cwd apps/web e2e walk.spec.ts
 - [x] `walk.spec.ts` AC5 passes, and AC1 now asserts **Add find** pressed and **Route** disabled.
 - [x] `test.each` rows for a find's title (first line, leading blank lines, `\r\n`, whitespace only, `null`) and contents.
 - [x] `route-point-keyboard.spec.ts` passes with the new group name.
-- [ ] Manual check in the browser at 360 × 740 and 1440 × 900: loaded, loading and Not found, light and dark.
+- [x] Manual check in the browser at 360 × 740 and 1440 × 900: loaded, loading and Not found, light and dark.
 
 **Dependencies:** Task 2
 
@@ -93,8 +93,8 @@ bun run --cwd apps/web build && bun run --cwd apps/web e2e walk.spec.ts
 
 ## Checkpoint: Core
 
-- [ ] All checks and `bun run --cwd apps/web e2e` pass
-- [ ] The owner looks at both screens on a phone and a laptop
+- [x] All checks and `bun run --cwd apps/web e2e` pass
+- [x] The owner looks at both screens on a phone and a laptop
 
 ## Task 4: Edit the title and the date
 
@@ -171,13 +171,13 @@ bun run --cwd apps/web build && bun run --cwd apps/web e2e walk.spec.ts
 **Description:** AC6 across both screens, closing whatever the earlier tasks left.
 
 **Acceptance criteria:**
-- [ ] AC6: held and failed requests show the loading state, "This page didn't load." under the header, and each save-failed copy.
-- [ ] AC6: at 360 × 740 neither screen scrolls sideways, and tools, panel and **Delete walk** are reachable; the keyboard follows D5's order.
-- [ ] AC6: axe passes on New walk, Walk, the dialog and Not found, in light and dark.
+- [x] AC6: held and failed requests show the loading state, "This page didn't load." under the header, and each save-failed copy.
+- [x] AC6: at 360 × 740 neither screen scrolls sideways, and tools, panel and **Delete walk** are reachable; the keyboard follows D5's order.
+- [x] AC6: axe passes on New walk, Walk, the dialog and Not found, in light and dark.
 
 **Verification:**
-- [ ] `walk.spec.ts` AC6 passes on both projects (WebKit uses `Alt+Tab` for links, DEC-E2E-002; error waits are 20 s, DEC-E2E-001).
-- [ ] The whole e2e suite passes.
+- [x] `walk.spec.ts` AC6 passes on both projects (WebKit uses `Alt+Tab` for links, DEC-E2E-002; error waits are 20 s, DEC-E2E-001).
+- [x] The whole e2e suite passes.
 
 **Dependencies:** Tasks 5 and 6
 
@@ -189,7 +189,7 @@ bun run --cwd apps/web build && bun run --cwd apps/web e2e walk.spec.ts
 
 ## Checkpoint: Complete
 
-- [ ] `bunx turbo run lint typecheck test build` and `bun run --cwd apps/web e2e` pass; `bun run codegen` leaves no diff
-- [ ] AC1–AC6 and D11 pass; the spec's success criteria hold
-- [ ] `/`, Sign in, Sign up, `/status` and the spike behave as before
-- [ ] Ready for review
+- [x] `bunx turbo run lint typecheck test build` and `bun run --cwd apps/web e2e` pass; `bun run codegen` leaves no diff
+- [x] AC1–AC6 and D11 pass; the spec's success criteria hold
+- [x] `/`, Sign in, Sign up, `/status` and the spike behave as before
+- [x] Ready for review

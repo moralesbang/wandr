@@ -1,3 +1,4 @@
+import { AxeBuilder } from '@axe-core/playwright'
 import { expect, test, type Page, type Route } from '@playwright/test'
 import { signUp } from './support/accounts'
 import { navigateInApp } from './support/navigation'
@@ -794,4 +795,180 @@ test.describe('Session: a session that expires mid-visit', () => {
     await expect(page.getByLabel('Email')).toHaveValue(email)
     await expect(page).toHaveURL('/sign-in')
   })
+})
+
+// Why: DEC-E2E-001
+const ERROR_SCREEN_TIMEOUT = 20_000
+
+const nameOfFocused = (page: Page) =>
+  page.evaluate(() => {
+    const element = document.activeElement
+    if (!element) return ''
+    const label = element.getAttribute('aria-label')
+    if (label) return label
+    if (element instanceof HTMLInputElement) return element.labels?.[0]?.textContent ?? ''
+    return element.textContent?.trim() ?? ''
+  })
+
+const horizontalOverflow = (page: Page) =>
+  page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
+
+test.describe('AC6: every state of both screens', () => {
+  test('a walk that fails to load says so under the journal header', async ({ page }) => {
+    await signUp(page)
+    const walkId = await createWalk(page)
+    await page.route(`**/api/walks/${walkId}`, (route) => route.fulfill({ status: 500 }))
+
+    await page.goto(`/walks/${walkId}`)
+
+    await expect(
+      page.getByRole('heading', { name: "This page didn't load.", level: 1 }),
+    ).toBeVisible({ timeout: ERROR_SCREEN_TIMEOUT })
+    const header = page.getByRole('banner')
+    await expect(header.getByRole('link', { name: 'Journal' })).toBeVisible()
+    await expect(header.getByRole('button', { name: 'Sign out' })).toBeVisible()
+    await expect(header).not.toContainText('Wandr')
+  })
+
+  test('at 360 × 740 neither screen scrolls sideways and everything can be reached', async ({
+    page,
+  }) => {
+    await signUp(page)
+    const walkId = await createWalk(page)
+    await addToWalkResponse(page, walkId, { finds: sampleFinds })
+    await page.setViewportSize({ width: 360, height: 740 })
+
+    await page.goto('/walks/new')
+    await expect(page.getByRole('heading', { name: 'New walk', level: 1 })).toBeVisible()
+    expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0)
+    await expect(page.getByRole('button', { name: 'Save' })).toBeInViewport()
+
+    await page.goto(`/walks/${walkId}`)
+    await expect(page.getByRole('heading', { name: '3 finds' })).toBeVisible({ timeout: 20_000 })
+    expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0)
+    await expect(page.getByRole('radiogroup', { name: 'Map tools' })).toBeInViewport()
+    await expect(titleField(page)).toBeInViewport()
+    await expect(dateField(page)).toBeInViewport()
+    await deleteButton(page).scrollIntoViewIfNeeded()
+    await expect(deleteButton(page)).toBeInViewport()
+    const documentScrolls = await page.evaluate(
+      () => document.documentElement.scrollHeight - document.documentElement.clientHeight,
+    )
+    expect(documentScrolls).toBeLessThanOrEqual(0)
+
+    for (const target of [
+      titleField(page),
+      dateField(page),
+      deleteButton(page),
+      tool(page, 'View'),
+      tool(page, 'Add find'),
+    ]) {
+      const box = (await target.boundingBox())!
+      expect(box.height).toBeGreaterThanOrEqual(44)
+      expect(box.width).toBeGreaterThanOrEqual(44)
+    }
+
+    await deleteButton(page).click()
+    const dialog = page.getByRole('alertdialog')
+    await expect(dialog).toBeInViewport({ ratio: 1 })
+    expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0)
+    const confirm = (await dialog.getByRole('button', { name: 'Delete walk' }).boundingBox())!
+    const cancel = (await dialog.getByRole('button', { name: 'Cancel' }).boundingBox())!
+    expect(confirm.y).toBeLessThan(cancel.y)
+  })
+
+  test("the keyboard follows the screen's order, from the header to Delete walk", async ({
+    page,
+  }) => {
+    await signUp(page)
+    const walkId = await createWalk(page)
+    await addToWalkResponse(page, walkId, { finds: sampleFinds, route: sampleRoute })
+    await page.setViewportSize({ width: 360, height: 740 })
+    await page.goto(`/walks/${walkId}`)
+    await expect(page.getByRole('heading', { name: '3 finds' })).toBeVisible({ timeout: 20_000 })
+
+    const visited: string[] = []
+    for (let step = 0; step < 20 && visited.at(-1) !== 'Delete walk'; step += 1) {
+      await page.keyboard.press('Tab')
+      visited.push(await nameOfFocused(page))
+    }
+
+    const order = ['Sign out', 'Title', 'Date', 'View', 'Point 1', 'Delete walk']
+    const positions = order.map((name) => visited.indexOf(name))
+    expect(
+      positions.every((position) => position >= 0),
+      visited.join(' > '),
+    ).toBe(true)
+    expect(positions, visited.join(' > ')).toEqual(positions.toSorted((a, b) => a - b))
+    expect(visited).not.toContain('Iron gate')
+  })
+})
+
+const screensOf = async (page: Page, walkId: string) => {
+  const screens: [string, () => Promise<void>][] = [
+    [
+      'New walk',
+      async () => {
+        await page.goto('/walks/new')
+        await expect(page.getByRole('heading', { name: 'New walk', level: 1 })).toBeVisible()
+      },
+    ],
+    [
+      'Walk',
+      async () => {
+        await page.goto(`/walks/${walkId}`)
+        await expect(page.getByRole('heading', { name: '3 finds' })).toBeVisible({
+          timeout: 20_000,
+        })
+        await expect(page.locator('.maplibregl-canvas')).toBeVisible()
+      },
+    ],
+    [
+      'the dialog',
+      async () => {
+        await page.goto(`/walks/${walkId}`)
+        await expect(page.getByRole('heading', { name: '3 finds' })).toBeVisible({
+          timeout: 20_000,
+        })
+        await deleteButton(page).click()
+        const dialog = page.getByRole('alertdialog')
+        await expect(dialog).toBeVisible()
+        // axe reads colors mid-fade otherwise
+        await dialog.evaluate((element) =>
+          Promise.all(
+            [element, ...document.querySelectorAll('[data-slot="alert-dialog-overlay"]')].flatMap(
+              (node) => node.getAnimations().map((animation) => animation.finished),
+            ),
+          ),
+        )
+      },
+    ],
+    [
+      'Not found',
+      async () => {
+        await page.goto(`/walks/${crypto.randomUUID()}`)
+        await expect(notFoundHeading(page)).toBeVisible({ timeout: 20_000 })
+      },
+    ],
+  ]
+  return screens
+}
+
+test('AC6: axe passes on New walk, Walk, the dialog and Not found, in light and dark', async ({
+  page,
+}) => {
+  test.setTimeout(90_000)
+  await signUp(page)
+  const walkId = await createWalk(page)
+  await addToWalkResponse(page, walkId, { finds: sampleFinds, route: sampleRoute })
+  await page.setViewportSize({ width: 360, height: 740 })
+
+  for (const colorScheme of ['light', 'dark'] as const) {
+    await page.emulateMedia({ colorScheme })
+    for (const [name, open] of await screensOf(page, walkId)) {
+      await open()
+      const { violations } = await new AxeBuilder({ page }).analyze()
+      expect(violations, `${name} in ${colorScheme}`).toEqual([])
+    }
+  }
 })

@@ -65,6 +65,7 @@ export const WalkDetails = ({ walk }: WalkDetailsProps) => {
               label={label}
               type={type}
               hideLabel
+              compact
               inputClassName={className}
               autoComplete="off"
               value={field.state.value}
