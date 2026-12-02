@@ -1,7 +1,7 @@
 import { useMatches } from '@tanstack/react-router'
 import { useEffect, useState } from 'react'
 import type { PageTitleHostProps } from './page-title-host.types'
-import { OverrideContext, SITE } from './page-title.constants'
+import { OverrideContext, SITE } from '@/lib/page-title.constants'
 
 export const PageTitleHost = ({ children }: PageTitleHostProps) => {
   const [override, setOverride] = useState<string | null>(null)

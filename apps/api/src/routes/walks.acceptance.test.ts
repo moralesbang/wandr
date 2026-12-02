@@ -48,6 +48,7 @@ describe('AC1: POST /api/walks creates a walk with a title and a date for the si
       ['title'],
       'Keep the name under 120 characters.',
     ],
+    ['an empty date', { title: 'Canal loop', date: '' }, ['date'], 'Pick the day of the walk.'],
     ['no title', { date: '2026-11-21' }, ['title'], undefined],
     ['no date', { title: 'Canal loop' }, ['date'], undefined],
     [

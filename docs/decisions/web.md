@@ -12,7 +12,7 @@ Every PNG icon is rendered from `favicon.svg` or `icons/mark-bleed.svg`, so no s
 
 `apps/web/src/api/query-client.ts`
 
-A 4xx answers the same request the same way every time, so retrying it only delays the screen that says so. A 5xx or a dropped connection can pass, so a query asks up to twice more before it fails. Offline, a retry can't succeed and only keeps the visitor waiting (SPEC-auth-screens D2).
+A 4xx answers the same request the same way every time, and `unwrap` throws a 404 as the Router's `notFound()` instead of an `ApiError`, so the rule checks for both. Retrying it only delays the screen that says so. A 5xx or a dropped connection can pass, so a query asks up to twice more before it fails. Offline, a retry can't succeed and only keeps the visitor waiting (SPEC-auth-screens D2).
 
 ### DEC-WEB-003 — The session channel posts without a target origin
 
@@ -72,7 +72,7 @@ A screen reader announces a change inside a live region that is already in the p
 
 ### DEC-WEB-012 — A message never moves what's below it
 
-`apps/web/src/features/app-shell/offline-banner.tsx`, `apps/web/src/features/auth/credential-field.tsx`
+`apps/web/src/features/app-shell/offline-banner.tsx`, `apps/web/src/components/form-field.tsx`
 
 A message that pushes the page down moves what's under the pointer, and a press that starts on a button and ends off it loses the click. The offline banner floats at the bottom of the screen, and a field keeps the line for its error even when it's empty, so an error appearing or clearing never moves the fields and the button below it.
 
@@ -147,3 +147,15 @@ The focus ring is a `box-shadow`, which forced colours mode removes. A transpare
 `apps/api/src/env.ts`, `apps/web/vite.config.ts`
 
 In development Vite serves the SPA with its dev server and passes `/api` to the API on port 3000, so the SPA still calls its own origin, as it does in production, where Hono serves both (architecture §2). The API has no built files to serve then, and `WEB_DIST` stays unset.
+
+### DEC-WEB-025 — A deleted walk leaves the cache without a refetch
+
+`apps/web/src/api/walks/use-delete-walk.ts`
+
+The walk's screen is still mounted when the `DELETE` answers, and the caller navigates only afterwards (DL-010). `removeQueries` drops the walk's entry without telling the screen's observer, so nothing rebuilds the query and no `GET` goes out. `invalidateQueries` or a refetch would ask for a walk that is already gone, and its Not found would flash before the journal. Removing the entry, rather than leaving it, is also what makes the walk's address show Not found afterwards instead of the cached walk. The `AC3` test counts the `GET`s of the walk after the `DELETE`.
+
+### DEC-WEB-026 — The expiry handler gets the `QueryClient` it clears
+
+`apps/web/src/api/sessions/session-expiry.effects.ts`
+
+The `QueryClient` is built with the caches that report a 401, so the handler they call can't import the `QueryClient` back without a cycle. `queryClient` hands itself over as an argument instead. The router isn't known to the data layer (DL-010), so `main.tsx` registers the function that re-runs the guards, as it does for a session that changed in another tab.

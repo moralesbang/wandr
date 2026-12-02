@@ -1,31 +1,37 @@
 import { Field, FieldError, FieldLabel } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
-import type { CredentialFieldProps } from './credential-field.types'
+import type { FormFieldProps } from './form-field.types'
 
-export const CredentialField = ({
+export const FormField = ({
   name,
   label,
   errors,
+  hideLabel,
+  compact,
+  inputClassName,
   inputRef,
   onChange,
   ...input
-}: CredentialFieldProps) => {
+}: FormFieldProps) => {
   const invalid = errors.length > 0
   const errorId = `${name}-error`
   return (
     <Field data-invalid={invalid}>
-      <FieldLabel htmlFor={name}>{label}</FieldLabel>
+      <FieldLabel htmlFor={name} className={hideLabel ? 'sr-only' : undefined}>
+        {label}
+      </FieldLabel>
       <Input
         ref={inputRef}
         id={name}
         name={name}
         onChange={(event) => onChange(event.target.value)}
+        className={inputClassName}
         aria-invalid={invalid}
         aria-describedby={invalid ? errorId : undefined}
         {...input}
       />
       {/* Why: DEC-WEB-012 */}
-      <div className="-mt-1 min-h-5">
+      <div className={compact ? undefined : '-mt-1 min-h-5'}>
         <FieldError id={errorId} errors={errors} />
       </div>
     </Field>

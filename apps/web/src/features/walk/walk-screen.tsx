@@ -1,0 +1,24 @@
+import { useParams } from '@tanstack/react-router'
+import { useWalk } from '@/api/walks/use-walk'
+import { usePageTitle } from '@/lib/hooks/use-page-title'
+import { DeleteWalkDialog } from './delete-walk-dialog'
+import { FindsList } from './finds-list'
+import { WalkDetails } from './walk-details'
+import { WalkMap } from './walk-map'
+
+// Why: SPEC-walk-screen D5
+export const WalkScreen = () => {
+  const { walkId } = useParams({ from: '/_journal/walks/$walkId' })
+  const walk = useWalk(walkId)
+  usePageTitle(walk.title)
+  return (
+    <div className="grid min-h-0 flex-1 grid-rows-[auto_minmax(0,1fr)_auto] md:grid-cols-[minmax(0,1fr)_var(--spacing-panel)] md:grid-rows-[auto_minmax(0,1fr)]">
+      <WalkDetails walk={walk} />
+      <WalkMap finds={walk.finds} route={walk.route} />
+      <div className="flex max-h-[40dvh] flex-col gap-4 overflow-y-auto border-t px-4 py-3 md:col-start-2 md:row-start-2 md:max-h-none md:border-l">
+        <FindsList finds={walk.finds} />
+        <DeleteWalkDialog walk={walk} />
+      </div>
+    </div>
+  )
+}

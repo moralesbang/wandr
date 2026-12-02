@@ -18,7 +18,7 @@ Safari leaves links out of the Tab order unless the visitor turns that on, and O
 
 `apps/web/e2e/fallbacks.spec.ts`
 
-The tests check the fallback screens, the journal layout and the rest of the app around a page that failed, so those must still load. Blocking every script would break them too. A test blocks only the chunks that one page downloads: the route editor's, found by comparing its scripts with the status page's, or the journal page's own chunk, told from the layout's by its text.
+The tests check the fallback screens, the journal layout and the rest of the app around a page that failed, so those must still load. Blocking every script would break them too. A test blocks only the chunks that one page downloads: the route editor's, found by comparing its scripts with the status page's and the signed-in journal's, or the journal page's own chunk, told from the layout's by its text.
 
 ### DEC-E2E-004 — The offline page test starts from Not found
 
@@ -49,3 +49,9 @@ The tests run at phone size, where Point 3 of the sample route lies beyond the m
 `apps/web/e2e/support/accounts.ts`
 
 The end-to-end tests share one running API and its database, which nothing empties between tests, and failed sign-ins are throttled by email (SPEC-accounts-sessions D6). A new email for every account keeps each test independent of the others' data and of the throttle.
+
+### DEC-E2E-009 — A held request is tested through an in-app navigation
+
+`apps/web/e2e/support/navigation.ts`
+
+On a page load the router shows the app's Contour mark until the journal layout's own match is ready, so a request held on a direct load never reaches the screen's skeletons (flows §4). Navigating inside the loaded app keeps the layout and its header, which is how a walker reaches a walk. The helper pushes the address and lets the router read it.

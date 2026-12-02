@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button'
 import { FieldGroup } from '@/components/ui/field'
 import { Spinner } from '@/components/ui/spinner'
 import { useFailedOffline } from '@/lib/hooks/use-failed-offline'
-import { CredentialField } from './credential-field'
+import { FormField } from '@/components/form-field'
 import type { CredentialsFormProps } from './credentials-form.types'
 import { bodyOf, fieldIssues, formMessageOf } from './credentials-form.utils'
 import { fieldNames } from './credentials.constants'
@@ -69,7 +69,7 @@ export const CredentialsForm = ({
         )}
         <form.Field name="email" validators={{ onDynamic: Credentials.shape.email }}>
           {(field) => (
-            <CredentialField
+            <FormField
               name="email"
               label="Email"
               type="email"
@@ -86,7 +86,7 @@ export const CredentialsForm = ({
         </form.Field>
         <form.Field name="password" validators={{ onDynamic: Credentials.shape.password }}>
           {(field) => (
-            <CredentialField
+            <FormField
               name="password"
               label="Password"
               type="password"

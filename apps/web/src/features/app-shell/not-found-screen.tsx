@@ -1,7 +1,7 @@
 import { Link } from '@tanstack/react-router'
 import { PageFrame } from '@/components/page-frame'
 import { Button } from '@/components/ui/button'
-import { usePageTitle } from './use-page-title'
+import { usePageTitle } from '@/lib/hooks/use-page-title'
 
 export const NotFoundScreen = () => {
   usePageTitle('Page not found')

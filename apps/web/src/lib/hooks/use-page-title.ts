@@ -1,5 +1,5 @@
 import { useContext, useEffect } from 'react'
-import { OverrideContext } from './page-title.constants'
+import { OverrideContext } from '@/lib/page-title.constants'
 
 export const usePageTitle = (title: string) => {
   const setOverride = useContext(OverrideContext)

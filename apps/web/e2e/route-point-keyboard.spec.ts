@@ -16,7 +16,7 @@ const deletePointButton = (page: Page) =>
 
 async function pickTool(page: Page, tool: Tool) {
   const radio = page
-    .getByRole('radiogroup', { name: 'Map tool' })
+    .getByRole('radiogroup', { name: 'Map tools' })
     .getByRole('radio', { name: tool, exact: true })
   await expect(radio).toBeVisible()
   await radio.click()
