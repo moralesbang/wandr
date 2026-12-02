@@ -2,7 +2,7 @@ import { sql } from 'drizzle-orm'
 import { signInThrottle } from '../auth/sign-in-throttle.ts'
 import { db } from '../db/client.ts'
 
-// Why: T-004, SPEC-accounts-sessions D7, DEC-API-009
+// Why: T-004, DEC-API-018, DEC-API-009
 export const resetDatabase = async () => {
   signInThrottle.reset()
   const tables = await db.execute<{ name: string }>(

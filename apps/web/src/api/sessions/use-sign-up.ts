@@ -9,7 +9,7 @@ export const useSignUp = () => {
   const { mutate, isPending, error } = useMutation({
     mutationFn: (credentials: Credentials) =>
       unwrap(api.POST('/api/auth/sign-up', { body: credentials })),
-    // Why: SPEC-auth-screens D2
+    // Why: DEC-WEB-029
     onSuccess: (session) => {
       queryClient.setQueryData(sessionQueries.current().queryKey, session)
       announceSessionChange()

@@ -6,7 +6,7 @@ export const sessionQueries = {
   current: () =>
     queryOptions({
       queryKey: [...sessionQueries.all(), 'current'] as const,
-      // Why: SPEC-auth-screens D2
+      // Why: DEC-WEB-028
       queryFn: async () => {
         try {
           return await unwrap(api.GET('/api/auth/session'))
@@ -15,7 +15,7 @@ export const sessionQueries = {
           throw error
         }
       },
-      // Why: SPEC-auth-screens D2
+      // Why: DEC-WEB-029
       staleTime: Infinity,
     }),
 }

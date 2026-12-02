@@ -2,7 +2,7 @@ import { cn } from '@/lib/utils'
 import { MapHandle } from './map-handle'
 import type { FindMarkerProps } from './find-marker.types'
 
-// Why: SPEC-walk-screen D7
+// Why: DEC-WEB-052
 export const FindMarker = ({ at, title, press, layer, open, dragging }: FindMarkerProps) => (
   <MapHandle at={at} label={title} press={press} layer={layer} pressed={open} tabbable={false}>
     <span

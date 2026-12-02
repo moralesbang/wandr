@@ -1,5 +1,5 @@
 import type { EscapePress } from './editor-tools.types'
 
-// Why: SPEC-walk-screen D6
+// Why: DEC-WEB-050
 export const returnsToView = ({ key, defaultPrevented, inFieldOrDialog }: EscapePress) =>
   key === 'Escape' && !defaultPrevented && !inFieldOrDialog

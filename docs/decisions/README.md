@@ -1,6 +1,6 @@
 # Decisions
 
-Why a piece of code is written the way it is, when [`05-architecture.md`](../05-architecture.md), a spec and the [standards](../../knowledge/README.md) don't already say. Code points here with a `Why:` comment ([comments CMT-002](../../knowledge/standards/comments.md#cmt-002--a-comment-is-a-reference-a-directive-or-a-license)); nothing else in the code explains itself.
+Why a piece of code is written the way it is, when [`05-architecture.md`](../05-architecture.md) and the [standards](../../knowledge/README.md) don't already say. Code points here with a `Why:` comment ([comments CMT-002](../../knowledge/standards/comments.md#cmt-002--a-comment-is-a-reference-a-directive-or-a-license)); nothing else in the code explains itself.
 
 ## Areas
 

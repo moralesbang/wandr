@@ -29,9 +29,9 @@ export const CredentialsForm = ({
 
   const form = useForm({
     defaultValues: { email: '', password: '' },
-    // Why: SPEC-auth-screens D6
+    // Why: DEC-WEB-039
     validationLogic: revalidateLogic({ mode: 'submit', modeAfterSubmission: 'change' }),
-    // Why: SPEC-accounts-sessions D1
+    // Why: DEC-WEB-040
     onSubmit: ({ value }) => {
       if (!isSending) onSubmit(value)
     },

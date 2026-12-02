@@ -1,6 +1,6 @@
 import { Skeleton } from '@/components/ui/skeleton'
 
-// Why: SPEC-walk-screen D10
+// Why: DEC-WEB-055
 export const WalkPending = () => (
   <div
     aria-busy="true"
