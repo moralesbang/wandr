@@ -8,7 +8,7 @@ export const PageTitleHost = ({ children }: PageTitleHostProps) => {
   const routeTitle = useMatches({
     select: (matches) => {
       const last = matches.at(-1)
-      // Why: SPEC-auth-screens D1
+      // Why: DEC-WEB-027
       if (!last || last.fullPath === '/') return null
       return last.staticData.title
     },

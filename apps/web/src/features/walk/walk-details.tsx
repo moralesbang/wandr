@@ -9,20 +9,20 @@ import type { DetailField, WalkDetailsProps } from './walk-details.types'
 import { changesOf, issueOf } from './walk-details.utils'
 import { SaveFailedAlert } from './save-failed-alert'
 
-// Why: SPEC-walk-screen D4
+// Why: DEC-WEB-047
 export const WalkDetails = ({ walk }: WalkDetailsProps) => {
   const { updateWalk, error } = useUpdateWalk(walk.id)
   const requested = useRef<WalkChanges>({})
   const form = useForm({ defaultValues: { title: walk.title, date: walk.date } })
 
-  // Why: SPEC-walk-screen D4
+  // Why: DEC-WEB-047
   if (isNotFound(error)) throw error
 
   useEffect(() => {
     if (error) requested.current = {}
   }, [error])
 
-  // Why: SPEC-walk-screen D4
+  // Why: DEC-WEB-047
   useEffect(() => {
     for (const name of detailNames) {
       if (form.getFieldValue(name).trim() === walk[name]) form.setFieldValue(name, walk[name])
@@ -71,7 +71,7 @@ export const WalkDetails = ({ walk }: WalkDetailsProps) => {
               value={field.state.value}
               onBlur={() => {
                 field.handleBlur()
-                // Why: SPEC-walk-screen D4
+                // Why: DEC-WEB-047
                 save(error ? detailNames : [name])
               }}
               onChange={field.handleChange}

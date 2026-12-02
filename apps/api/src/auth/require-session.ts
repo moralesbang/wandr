@@ -5,13 +5,13 @@ import { validateSession } from './session.ts'
 
 export type SessionEnv = {
   Variables: {
-    // Why: SPEC-accounts-sessions D5
+    // Why: API-003
     userId: string
     user: { id: string; email: string }
   }
 }
 
-// Why: SPEC-accounts-sessions D3, SPEC-accounts-sessions D5
+// Why: DEC-API-017, API-011
 export const requireSession = createMiddleware<SessionEnv>(async (c, next) => {
   const token = readSessionCookie(c)
   const session = token ? await validateSession(token) : null

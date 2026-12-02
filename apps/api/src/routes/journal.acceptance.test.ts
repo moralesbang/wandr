@@ -12,7 +12,7 @@ type Fixture = {
   body?: unknown
 }
 
-// Why: T-005, T-006, SPEC-walks-api D6
+// Why: T-005, T-006, DEC-API-026
 const FIXTURES: Record<string, Fixture> = {
   'GET /api/auth/session': {},
   'GET /api/walks': {},

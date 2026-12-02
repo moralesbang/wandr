@@ -1,2 +1,2 @@
-// Why: SPEC-walk-screen D6
+// Why: DEC-WEB-051
 export const ignoreEdit = () => {}

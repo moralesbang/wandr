@@ -24,10 +24,10 @@ const router = createRouter({
   defaultPendingMs: 0,
 })
 
-// Why: SPEC-auth-screens D2
+// Why: DEC-WEB-031
 onSessionChangeElsewhere(() => router.invalidate())
 
-// Why: SPEC-walk-screen D11
+// Why: DEC-WEB-056
 onSessionExpired(() => router.invalidate())
 
 declare module '@tanstack/react-router' {

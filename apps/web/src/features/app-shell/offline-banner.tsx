@@ -1,7 +1,7 @@
 import { useOnline } from '@/lib/hooks/use-online'
 import { OFFLINE } from '@/lib/offline.constants'
 
-// Why: SPEC-auth-screens D6, DEC-WEB-011, DEC-WEB-012
+// Why: DEC-WEB-041, DEC-WEB-011, DEC-WEB-012
 export const OfflineBanner = () => {
   const online = useOnline()
   return (

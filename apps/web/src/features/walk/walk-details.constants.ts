@@ -1,4 +1,4 @@
-// Why: SPEC-walk-screen D4
+// Why: DEC-WEB-047
 export const detailFields = [
   {
     name: 'title',

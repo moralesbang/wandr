@@ -14,7 +14,7 @@ const json = <T extends z.ZodType>(schema: T, description: string) => ({
   content: { 'application/json': { schema } },
 })
 
-// Why: SPEC-walks-api D3
+// Why: DEC-API-024
 const walkParams = { params: z.object({ walkId: z.string() }) }
 
 const listWalksRoute = createRoute({

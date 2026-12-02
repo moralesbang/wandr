@@ -21,17 +21,17 @@ export const NewWalkForm = () => {
 
   const form = useForm({
     defaultValues: { title: '', date: today },
-    // Why: SPEC-walk-screen D3
+    // Why: DEC-WEB-039
     validationLogic: revalidateLogic({ mode: 'submit', modeAfterSubmission: 'change' }),
     onSubmit: ({ value }) => {
-      // Why: SPEC-walk-screen D3
+      // Why: DEC-WEB-040
       if (sending.current) return
       sending.current = true
       createWalk(value, {
         onSettled: () => {
           sending.current = false
         },
-        // Why: SPEC-walk-screen D3, SPEC-walk-screen D6
+        // Why: DEC-WEB-046
         onSuccess: (walk) =>
           navigate({
             to: '/walks/$walkId',

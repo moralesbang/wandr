@@ -9,9 +9,9 @@ export const useCreateWalk = () => {
   const queryClient = useQueryClient()
   const { mutate, isPending, error } = useMutation({
     mutationFn: (walk: NewWalk) => unwrap(api.POST('/api/walks', { body: walk })),
-    // Why: SPEC-walk-screen D2
+    // Why: DEC-WEB-044
     onSuccess: (walk) => {
-      // Why: SPEC-walk-screen D11 — a session that expired mid-save must not repopulate the cleared cache
+      // Why: DEC-WEB-056
       if (queryClient.getQueryData(sessionQueries.current().queryKey)) {
         queryClient.setQueryData(walkQueries.detail(walk.id).queryKey, walk)
       }

@@ -13,7 +13,7 @@ export const JournalLayout = () => {
   const navigate = useNavigate()
   const { signOut, isSigningOut, error } = useSignOut()
   const failedOffline = useFailedOffline(error)
-  // Why: SPEC-walk-screen D5
+  // Why: DEC-WEB-049
   const { onJournalHome, onWalk } = useMatches({
     select: (matches) => {
       const last = matches.at(-1)
@@ -47,7 +47,7 @@ export const JournalLayout = () => {
         <Button
           variant="ghost"
           disabled={isSigningOut}
-          // Why: SPEC-auth-screens D4
+          // Why: DEC-WEB-035
           onClick={() => signOut({ onSuccess: () => navigate({ to: '/sign-in' }) })}
         >
           {isSigningOut ? <Spinner aria-hidden className="size-5" /> : <LogOut aria-hidden />}

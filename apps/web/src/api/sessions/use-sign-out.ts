@@ -7,7 +7,7 @@ export const useSignOut = () => {
   const queryClient = useQueryClient()
   const { mutate, isPending, error } = useMutation({
     mutationFn: () => unwrap(api.POST('/api/auth/sign-out')),
-    // Why: SPEC-auth-screens D2
+    // Why: DEC-WEB-029
     onSuccess: () => {
       queryClient.clear()
       announceSessionChange()

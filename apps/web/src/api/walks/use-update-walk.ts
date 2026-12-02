@@ -7,13 +7,13 @@ import { walkQueries } from './queries'
 export const useUpdateWalk = (walkId: string) => {
   const queryClient = useQueryClient()
   const { mutate, isPending, error } = useMutation({
-    // Why: SPEC-walk-screen D2
+    // Why: DEC-WEB-043
     scope: { id: `walk-${walkId}` },
     mutationFn: (changes: WalkChanges) =>
       unwrap(api.PATCH('/api/walks/{walkId}', { params: { path: { walkId } }, body: changes })),
-    // Why: SPEC-walk-screen D2
+    // Why: DEC-WEB-044
     onSuccess: (walk) => {
-      // Why: SPEC-walk-screen D11 — a session that expired mid-save must not repopulate the cleared cache
+      // Why: DEC-WEB-056
       if (queryClient.getQueryData(sessionQueries.current().queryKey)) {
         queryClient.setQueryData(walkQueries.detail(walk.id).queryKey, walk)
       }

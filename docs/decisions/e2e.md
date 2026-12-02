@@ -48,10 +48,22 @@ The tests run at phone size, where Point 3 of the sample route lies beyond the m
 
 `apps/web/e2e/support/accounts.ts`
 
-The end-to-end tests share one running API and its database, which nothing empties between tests, and failed sign-ins are throttled by email (SPEC-accounts-sessions D6). A new email for every account keeps each test independent of the others' data and of the throttle.
+The end-to-end tests share one running API and its database, which nothing empties between tests, and failed sign-ins are throttled by email (DEC-API-018). A new email for every account keeps each test independent of the others' data and of the throttle.
 
 ### DEC-E2E-009 — A held request is tested through an in-app navigation
 
 `apps/web/e2e/support/navigation.ts`
 
 On a page load the router shows the app's Contour mark until the journal layout's own match is ready, so a request held on a direct load never reaches the screen's skeletons (flows §4). Navigating inside the loaded app keeps the layout and its header, which is how a walker reaches a walk. The helper pushes the address and lets the router read it.
+
+### DEC-E2E-010 — The end-to-end tests run over HTTPS
+
+`apps/web/playwright.config.ts`, `apps/web/e2e/support/certificate.ts`, `apps/api/src/env.ts`
+
+WebKit on Linux drops a `Secure` cookie set over `http://localhost`, and the cookie stays `Secure` everywhere (DEC-API-016). The API serves TLS when the optional `TLS_CERT_FILE` and `TLS_KEY_FILE` are set; production never sets them, since Railway terminates TLS. Playwright's web server command generates a throwaway self-signed certificate before it starts the API: a `globalSetup` runs after the web server, too late.
+
+### DEC-E2E-011 — Finds and route are injected into the walk's response
+
+`apps/web/e2e/support/walks.ts`
+
+No API adds finds or route points yet (#38, #39). `addToWalkResponse` adds them to the walk's `GET` response, so the screen's list of finds and its map can be tested now.

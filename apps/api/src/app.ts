@@ -16,7 +16,7 @@ app.use(requestLogger())
 app.use(cacheControl())
 app.use('/api/*', csrf())
 
-// Why: SPEC-accounts-sessions D1
+// Why: DEC-API-012
 app.openAPIRegistry.registerComponent('securitySchemes', 'session', {
   type: 'apiKey',
   in: 'cookie',

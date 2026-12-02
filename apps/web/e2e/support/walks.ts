@@ -16,7 +16,7 @@ type Position = { lat: number; lng: number }
 type AddedFind = FindContents & Position & { id: string }
 type AddedPoint = Position & { id: string }
 
-// Why: SPEC-walk-screen D8
+// Why: DEC-E2E-011
 export async function addToWalkResponse(
   page: Page,
   walkId: string,

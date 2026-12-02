@@ -5,7 +5,7 @@ import { useOnline } from '@/lib/hooks/use-online'
 import { OFFLINE } from '@/lib/offline.constants'
 import { usePageTitle } from '@/lib/hooks/use-page-title'
 
-// Why: SPEC-auth-screens D6, DEC-WEB-010
+// Why: DEC-WEB-041, DEC-WEB-010
 export const ErrorScreen = () => {
   const router = useRouter()
   const online = useOnline()
