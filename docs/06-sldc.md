@@ -69,11 +69,11 @@ The plan takes the spec as correct and complete: it breaks the decisions into ta
 
 A task is a **vertical slice** (tracer bullet)[2]: a narrow but complete path through every layer it needs, that leaves the system green and is verifiable on its own. The hard limit: **it fits in one fresh context window**.
 
-Heuristics to split further, not rules[1]:
+**When to split a task.** The only hard rule is one context window. These are symptoms that a task is too big[1]:
 
-- It would touch more than ~5 files (L or bigger in the XS–XL scale).
-- Its title needs an "and".
-- It touches two independent subsystems.
+- Its title needs an "and": it's two tasks.
+- It touches two subsystems that don't depend on each other (e.g. auth and billing).
+- It touches more than ~5 files.
 
 **Wide refactors** are the exception[2]. A mechanical change whose blast radius fans across the codebase (rename a column, retype a shared symbol) isn't forced into a slice: it's sequenced as *expand* (new form beside the old) → *migrate* (call sites in batches, each green) → *contract* (delete the old form, blocked by every batch).
 
