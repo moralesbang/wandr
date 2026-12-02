@@ -1,0 +1,5 @@
+{
+  "name": "wandr",
+  "version": "0.1.0",
+  "description": "Project-local skills for Wandr, namespaced as /wandr:<skill>."
+}
