@@ -1,5 +1,34 @@
 # Wandr – Software Development Life Cycle
 
+## How to use
+One job is one Feature issue. Each stage runs in a **new session**: the artifacts in the job folder are the handoff, and no stage needs another stage's conversation. Ship's session is the exception that stays alive: it watches the pull request, and the retro runs there.
+
+```text
+/wandr:start <n> → /spec → /plan → /build → /verify → (/build) → /ship
+  → your review → merge → /retro → /wandr:teardown <n> --merged
+```
+
+**Where to look.** The first line of each artifact says what you need to do next:
+
+| Stage | Artifact | Statuses that wait on you |
+| --- | --- | --- |
+| Spec | `spec.md` | `insufficient-issue`, `needs-split`, `needs-answers`, `needs-approval` |
+| Plan | `plan.md` | `needs-approval` |
+| Build | `todo.md` | `needs-you` |
+| Verify | `verification-report.md` | None: `fixes-needed` → `/build`, `passed` → `/ship` |
+| Ship | the pull request | `needs-you`, `ready-for-review`, `merged` |
+
+Any other status means the agent is working, or names the next command.
+
+**Where you step in.**
+
+1. Answer and approve the spec.
+2. Approve the plan.
+3. Decide whenever Build or Ship stops in `needs-you`.
+4. Review the pull request: read it, try the main flow, leave technical comments for Ship. What you'd rather take on later becomes an issue you file.
+5. Merge.
+6. Run the retro, triage the inbox and tear the job down.
+
 ## Skills
 Stages of the life cycle mapped as skills (defined from top to bottom) for `wandr:` local plugin.
 
@@ -20,11 +49,77 @@ F = f \circ g \circ h \circ i \circ j \circ k
 
 There is no separate review stage: reviewing and simplifying the code is the last step of Build, so Verify judges the code that will actually ship.
 
+### Post-ship
+Two steps after the human merges the pull request. They sit outside $F$: they improve the process, not the product.
+
+#### Retro
+Matt Pocock's `retro`[2], installed as is. Only the human invokes it, in Ship's session, **before** teardown: teardown deletes the job folder it reads.
+
+- **Reads**: the transcripts of the job's sessions (one per stage), the repo's steering files (`CLAUDE.md`, standards, checks), the job's inbox and the pull request's comments.
+- **Returns**: improvement candidates ranked by severity, in chat: skills that could be written better, docs that were missing, rules that should become checks, friction in the flow.
+- The human turns the candidates they accept into issues. Retro writes nothing.
+
+#### Teardown
+Closes a job. It is the `wandr:teardown` skill of the local plugin, run as `/wandr:teardown <n> --merged` or `--abandoned`.
+
+The work is deterministic: a Python script in the skill folder does the cleanup, and the skill runs it, reads its output and reports what was removed and what was left.
+
+- **Refuses** while the inbox has `open` entries: the human triages them first.
+- `--merged` checks with `gh` that the pull request is merged before deleting anything. It reminds the human to run `/retro` first.
+- `--abandoned` is for a job that dies without a pull request (e.g. a spec in `needs-split`). The flag is the human's explicit decision.
+- **Removes** the worktree, the local and remote branch (when they exist) and the job folder **except `job.json`**, to which it adds `closed` (the date) and `outcome` (`merged` or `abandoned`). `.jobs/` keeps a local record of past jobs.
+
 ### 05 – Ship
-Deliver and watch for the CI. If _red_ it proactively fixes the errors, else it makes it ready for Human review letting this know to the user.
+Deliver the verified work as a pull request and see it through CI and the human's review, without ever merging it. It is the `wandr:ship` skill of the local plugin.
+
+Git and the pull request are handled by the agent with its general knowledge, with no wrapper skill. It takes ideas from Claude Code's native `/ship` (watch the pull request, never merge) but not its review: Build already reviewed the code and Verify judged it.
+
+#### Contract
+
+- **Input**: the job's `job.json`, run from the job's worktree, plus `verification-report.md` with either:
+  - status `passed`; or
+  - status `fixes-needed`, every F-line of `todo.md` ticked and `todo.md` in `ready` (the one-shot path is done).
+
+  Anything else: Ship refuses, reports it and writes nothing.
+- **Output**: the pull request on GitHub, its number in `job.json` (`pr`), the commits of the fixes, and the inbox. Ship writes no artifact of its own: the pull request is its record, since `.jobs/` never reaches GitHub.
+
+#### Process
+
+1. **Check** the input.
+2. **Rebase** onto `main`. ADRs whose number clashes with `main` are renumbered and committed with `commit-name` (see [ADRs](#adrs)). On a conflict, Ship resolves it and runs the affected tests: green, it goes on and writes a `weak-spot` to the inbox; red, it stops with `needs-you`.
+3. **Open** the pull request as a **draft**. The body is written with Matt Pocock's `pr` skill[2] (Summary, Evidence, Merge Danger), plus `Closes #N`. The verification report doesn't go into it.
+4. **Record** the pull request's number as `pr` in `job.json`.
+5. **Watch.** Ship binds the pull request to its session and turns on the desktop app's **Auto-fix**, which wakes the session on a red CI, a conflict or a review comment. Outside the desktop app, Ship asks the human to type `/steward` instead.
+6. **Ready.** When CI is green, Ship marks the pull request *ready for review* and tells the human.
+
+#### Fixes
+
+Each red CI, conflict or batch of review comments goes to a **subagent** with only the failure or the comments and the diff. These are usually small, so it fixes them with Claude Code's general knowledge: neither `tdd` nor `diagnosing-bugs` is required. Every commit goes through `commit-name`. If the subagent can't solve it, Ship stops with `needs-you` and says what it tried.
+
+**Review comments.** The human reviews the pull request quickly, tries the main flow, and leaves technical comments only where they matter. Each comment ends either fixed in code or answered in the pull request. A comment that would open scope or reopen the spec is answered as a follow-up and written to the inbox, never implemented. What the human doesn't like and chooses to take on later becomes an issue they file themselves, not work for Ship.
+
+Ship **never merges** and never closes the pull request.
+
+#### Status
+
+The status is the pull request's state on GitHub, plus `needs-you`, which Ship reports in chat.
+
+| Status | Next action for the human |
+| --- | --- |
+| `draft` | Nothing: Ship is working on CI |
+| `needs-you` | Talk to Ship about the fix or the conflict it couldn't solve, and decide |
+| `ready-for-review` | Review the pull request: read it, try the main flow, leave technical comments |
+| `merged` | Run `/retro`, triage the inbox, then `/wandr:teardown <n> --merged` |
+
+**Re-entry.** When `job.json` already has a `pr`, `/ship` opens no new pull request: it binds the existing one again and continues from its state.
+
+#### Not in scope (deliberately left out)
+Merging, a review of its own, release, deploy and staged rollouts (Addy Osmani's `shipping-and-launch`[1]: feature flags, canaries, rollback plans), and the job's cleanup (that's [teardown](#teardown)).
 
 ### 04 – Verify
-This ask a question: "Are we building the product right?". This is an extra gate that make a pass over the work done against the spec and issue (artifacts that defines what we are building). If adjustments are needed it sends a verification report to building stage to make the fixes, after that pass the baton straight to the ship stage.
+It asks one question: "Are we building the product right?". It is an extra gate between Build and Ship that judges the finished work against the artifacts that define what we build: the issue and the spec. It is the `wandr:verify` skill of the local plugin. Verify never writes code.
+
+If the work needs adjustments, Verify sends a verification report back to Build, which fixes it once and passes the baton straight to Ship.
 
 ```mermaid
 flowchart LR
@@ -50,6 +145,90 @@ flowchart LR
     linkStyle 3 stroke:#16a34a,stroke-width:2px
 ```
 
+#### Contract
+
+- **Input**: the job's `job.json`, run from the job's worktree, with `todo.md` in `ready` after the plan path and no `verification-report.md` yet. Anything else: Verify refuses, reports it and writes nothing (an existing report is [re-entry](#status-1)).
+- **Output**: `verification-report.md` and inbox entries.
+- **The oracle** is the issue (ACs, out of scope) and the spec (Decisions, Edge cases, Testing decisions, Added ACs, Out of scope). `plan.md` and `todo.md` are intent, never evidence. The inbox is read only so nothing is reported twice.
+
+#### The verifier
+
+The `/verify` session is the **orchestrator**. It dispatches **one fresh subagent** with model **Opus** and effort **medium**, one that never saw the build, and gives it only the issue, the spec and the diff `main...HEAD`. The subagent returns its verdicts. The orchestrator writes the report and the inbox.
+
+#### Evidence
+
+Verify **runs no tests**: Build left the full suite green, and CI runs it again in Ship. It does **no manual QA**: that's the human's review of the pull request.
+
+For each AC, edge case and decision, the verifier reads the diff and looks for the test that asserts the behavior at the seam named in the spec's Testing decisions:
+
+| Verdict | Meaning |
+| --- | --- |
+| `met` | The code does it and a test at its seam asserts it. The report cites the test (for a decision with no test, the code that follows it) |
+| `not met` | The code doesn't do it, or does it differently than the spec decided |
+| `unproven` | The behavior seems to be there, but no test at its seam asserts it |
+
+`not met` and `unproven` are **findings** (F1…Fn).
+
+#### Findings and the inbox
+
+A finding is only what Build can fix without reopening the spec. The rest goes to the [inbox](#inbox):
+
+- The spec or the issue is wrong, or the work reveals new scope → `follow-up`.
+- Changes outside the scope of the issue or the spec → a finding when they break an AC or a decision, otherwise a `weak-spot`.
+
+An inbox entry doesn't mean the job went wrong. The gate guarantees that the work does what the issue and the spec ask; what turns up along the way is for the human to triage.
+
+#### Report
+
+The template lives in the skill folder (`template.md`). Example (issue #42, abridged):
+
+```markdown
+Status: fixes-needed · Issue: moralesbang/wandr#42 · Spec: spec.md
+
+## Verdicts
+| Item | Verdict | Evidence |
+| --- | --- | --- |
+| AC1 | met | `api` e2e: "login returns a session" |
+| AC2 | met | `api` e2e: "expired session → 401" |
+| AC3 | not met | → F1 |
+| E2 | unproven | → F2 |
+| D1 | met | `auth` exposes `requireSession` |
+
+## Findings
+### F1 · not met · AC3
+- What: the lock counts attempts per IP; D2 decided per email.
+- Where: `apps/api/src/auth/`
+
+### F2 · unproven · E2
+- What: concurrent logins seem handled, but no test at the `auth` unit seam asserts it.
+```
+
+Build's one-shot path turns the Findings into the F-lines of `todo.md`.
+
+#### Process
+
+1. **Check** the input.
+2. **Verify.** Dispatch the verifier.
+3. **Write** the report and the inbox entries.
+4. **Stop.** Name the next step, `/build` (`fixes-needed`) or `/ship` (`passed`), and end the turn. Verify never runs in the same turn as Build or Ship.
+
+#### Status
+
+The status lives in the first line of `verification-report.md`.
+
+| Status | Next action for the human |
+| --- | --- |
+| `verifying` | Nothing: the verifier is working |
+| `fixes-needed` | Run `/build` (the one-shot path) |
+| `passed` | Run `/ship` |
+
+**Re-entry.** `verifying` starts the verification again. `fixes-needed` and `passed` are reported and left as they are.
+
+**One verify per job.** The verification budget is 1/1: after the one-shot path, Build hands the work straight to Ship.
+
+#### Not in scope (deliberately left out)
+Running tests, manual QA, verifying again after the one-shot path, and judging against the plan.
+
 ### 03 – Build
 The implementation of a plan in an intelligent way, test first. A plan breaks the job into tasks, so the result of this stage is a Sum: every task is built, and when all of them are done the work is reviewed and handed to Verify. It is the `wandr:build` skill of the local plugin, based on Matt Pocock's `implement`[2].
 
@@ -62,9 +241,9 @@ The implementation of a plan in an intelligent way, test first. A plan breaks th
 
 - **Input**: the job's `job.json`, run from the job's worktree, plus one of:
   - `plan.md` with status `ready` and its `todo.md` (the **plan path**);
-  - `verification-report.md` (the **one-shot path**).
+  - `verification-report.md` with status `fixes-needed` (the **one-shot path**).
 
-  When both exist the report wins: the plan was already built. Anything else: Build refuses, reports it and writes nothing.
+  When the report says `fixes-needed`, it wins: the plan was already built. Anything else: Build refuses, reports it and writes nothing.
 - **Output**: commits on the job's branch, `todo.md` fully ticked with status `ready`, and the inbox. Build writes no report of its own: Verify judges the work against the spec and the issue, never against what Build says about itself.
 - Build only reads `plan.md` and only ticks `todo.md`. What it finds out of scope, or that the plan didn't foresee, goes to the inbox ("noticed but not touching"[1]), never into the plan.
 
@@ -119,7 +298,7 @@ Every subagent follows Matt Pocock's `tdd` skill as is[2]:
 
 #### The one-shot path
 
-With `verification-report.md`, Build first appends the report's findings to `todo.md` as `F1…Fn` lines and sets the status back to `building`. Each finding is a task, run **sequentially**, with no waves: a test that reproduces it, then the fix, then its commit, then its line is ticked. Then the full suite and a review of **only the fixes' diff**. The verification budget is spent, so it ends `ready` and names `/ship`. The path is done when every F-line is ticked: a later `/build` reports it and runs nothing.
+With `verification-report.md` in `fixes-needed`, Build first appends the report's findings to `todo.md` as `F1…Fn` lines and sets the status back to `building`. Each finding is a task, run **sequentially**, with no waves: a test that reproduces it, then the fix, then its commit, then its line is ticked. Then the full suite and a review of **only the fixes' diff**. The verification budget is spent, so it ends `ready` and names `/ship`. The path is done when every F-line is ticked: a later `/build` reports it and runs nothing.
 
 #### Status
 
@@ -321,7 +500,7 @@ A structured spec is written before any code: what we build, how we decided to b
 1. **Explore.** A subagent reads the code, `docs/`, `knowledge/standards/`, `docs/adr/` and earlier specs, so only *decisions* reach the human, never facts the repo already answers. Use the vocabulary of `docs/` and respect the ADRs in the area. The exploration leaves no evidence section in the spec.
 2. **Gate the issue.** Stop with a status, without writing the rest of the spec, when:
    - the issue has no checkable ACs or its intent is ambiguous → `insufficient-issue`, with one line on what's missing and no proposed fix;
-   - the issue bundles capabilities that are testable on their own, or exceeds half a day → `needs-split`, with the proposed split and a short to-do for the human (create the sub-issues, run `/wandr:discard` on this job, run `/wandr:start` on each sub-issue). The human does the split; spec never deletes anything.
+   - the issue bundles capabilities that are testable on their own, or exceeds half a day → `needs-split`, with the proposed split and a short to-do for the human (create the sub-issues, run `/wandr:teardown <n> --abandoned` on this job, run `/wandr:start` on each sub-issue). The human does the split; spec never deletes anything.
 3. **Draft.** Fill the template. Choose reasonable defaults and record them in Assumptions instead of asking about each one. Mark inline `[NEEDS CLARIFICATION]`[3] only where scope, security, privacy or UX hinge on the answer.
 4. **Clarify.** Resolve the markers with the human in rounds, each question with a recommended answer. Log every answer in Clarifications (Q → A) and write it into the section it affects.
 5. **Self-check.** Before asking for approval: no AC restated from the issue, every AC and edge case mapped to a seam, no open markers, no "N/A" sections, the vocabulary of `docs/`.
@@ -396,10 +575,10 @@ Set up a job before any work on it. It is mechanical: it doesn't judge the issue
 
 #### `job.json`
 
-It answers *where* and *what*, never *in which state*: the status lives in each stage's artifact. A field is added only when a stage needs it.
+It answers *where*, *what* and *whether the job is over*, never *in which state* a stage is: that status lives in each stage's artifact. A field is added only when a stage needs it: Ship adds `pr`, and [teardown](#teardown) adds `closed` and `outcome`, so the job passes into the past.
 
 ```json
-{ "issue": 12, "title": "…", "slug": "…", "branch": "…", "worktree": "…", "base": "main" }
+{ "issue": 12, "title": "…", "slug": "…", "branch": "…", "worktree": "…", "base": "main", "pr": 57, "closed": "2026-12-10", "outcome": "merged" }
 ```
 
 ## Support skills
@@ -409,9 +588,9 @@ Small skills every stage calls, so the same thing is always done the same way. T
 | --- | --- |
 | `branch-name` | Names a branch from an issue, with a small model (Haiku). The caller decides what to do with the name |
 | `commit-name` | Writes the commit message, with a small model (Haiku). Every commit of every stage goes through it |
-| `pull-request` | Opens the pull request in the project's format, renumbering ADRs that clash with `main` |
 | `adr` | Writes an [ADR](#adrs) with the template and the bar |
-| `discard` | Removes a job: its folder, branch and worktree. Refuses while its inbox has `open` entries |
+
+Git and pull requests have no support skill: the agent handles them with its general knowledge. Closing a job is [teardown](#teardown).
 
 ### ADRs
 Architecture decision records follow Matt Pocock's format[2]. They live in `docs/adr/NNNN-slug.md`.
@@ -420,7 +599,7 @@ Architecture decision records follow Matt Pocock's format[2]. They live in `docs
 - **The template.** A title and one to three sentences of context, decision and why: an ADR can be a single paragraph. **Considered Options** and **Consequences** are optional sections. There is no Status field: it goes stale.
 - **Superseding.** When a decision changes, a new ADR lists the old one under Considered Options, and the old one is deleted (git keeps it).
 - **When.** Spec and Plan mark decisions as **ADR candidate**. When the human approves the spec or the plan, the stage writes the approved candidates with the `adr` skill in the job's worktree and commits them with `commit-name`. Build doesn't write them.
-- **Numbers.** The number is assigned at commit time. If two jobs take the same number, the `pull-request` skill renumbers it when the branch is rebased onto `main`.
+- **Numbers.** The number is assigned at commit time. If two jobs take the same number, Ship renumbers it when it rebases the branch onto `main`.
 - **Readers.** Every stage respects the ADRs in the area it touches. Code doesn't point to them: agents find them in `docs/adr/`.
 
 ## Before adopting this SDLC
@@ -428,7 +607,7 @@ Work to do before the first job runs through it, each one as its own issue, in t
 
 1. **Migrate the comments**, following Matt Pocock's approach: classify every comment as tautology, excuse, stale or decision record. Delete tautologies and stale ones; delete excuses and file an issue to fix each hack; move decision records into ADRs only when they pass the [ADR bar](#adrs), otherwise delete them. Add a lint rule that bans comments, with a ratchet, and a `/delete-comment` skill to repeat the process later. The `DEC-*` entries must still resolve while the comments are classified.
 2. **Archive** `docs/decisions/` into `docs/archive/decisions/`, without migrating it, and rewrite `knowledge/standards/comments.md`: comments are banned except tool directives and licenses.
-3. **Install** Matt Pocock's `tdd` (with `tests.md` and `mocking.md`) and `codebase-design` skills[2], as they are.
+3. **Install** Matt Pocock's `tdd` (with `tests.md` and `mocking.md`), `codebase-design`, `pr` and `retro` skills[2], as they are.
 4. **Create** the [support skills](#support-skills).
 5. **Enable** agent teams: `CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS=1` in `.claude/settings.json`. With it on, any subagent spawned with a `name` becomes a teammate, in every stage: the other stages spawn their subagents without one.
 6. **Ignore** `.jobs` in `.gitignore`, without a trailing `/`, so the symlink in each worktree is ignored too.
@@ -436,13 +615,14 @@ Work to do before the first job runs through it, each one as its own issue, in t
 ## Cross-stage notes
 Commitments the definition of the other stages must honor.
 
-- **`.jobs/` doesn't survive the job.** It isn't pushed, so the spec and the plan die with the job. What has to outlive it is an [ADR](#adrs), written and committed when the spec or the plan is approved.
+- **`.jobs/` doesn't survive the job.** It isn't pushed, so the spec, the plan and the reports die with the job; [teardown](#teardown) keeps only `job.json`, as a local record. What has to outlive it is an [ADR](#adrs), written and committed when the spec or the plan is approved, and the pull request.
 - **Every stage reads and writes the same job folder**, `.jobs/<n>-<slug>/`, through the `.jobs` symlink in the job's worktree. There is only one.
 - **Only Start creates branches and worktrees.** Build's task worktrees are the exception, and they live and die inside Build. They have no `.jobs` link: only Build's orchestrator writes the job folder.
 - **Every commit goes through `commit-name`.**
 - **Build only reads `plan.md`** and only ticks `todo.md`. What it finds out of scope, or that the plan didn't foresee, goes to the inbox ("noticed but not touching"[1]), never into the plan.
 - **Any stage may write to the inbox.** A job folder isn't deleted while its inbox has `open` entries.
-- **`Closes:` is intent.** Whether an AC is met is decided against the spec and the issue after Build, not by Plan or Build.
+- **`Closes:` is intent.** Whether an AC is met is decided by Verify against the spec and the issue, not by Plan or Build.
+- **Verify judges, never fixes. Ship never merges.** The merge is always the human's.
 
 ## References
 [1] https://github.com/addyosmani/agent-skills
