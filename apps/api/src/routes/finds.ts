@@ -57,7 +57,7 @@ const deleteFindRoute = createRoute({
   },
 })
 
-export const findsRoutes = new OpenAPIHono<SessionEnv>()
+export const finds = new OpenAPIHono<SessionEnv>()
   .openapi(createFindRoute, async (c) => {
     const { walkId } = c.req.valid('param')
     return c.json(orNotFound(await createFind(c.var.userId, walkId, c.req.valid('json'))), 201)
