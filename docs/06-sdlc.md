@@ -1,4 +1,16 @@
-# Wandr – Software Development Life Cycle
+# Wandr — Software Development Life Cycle
+
+**Status:** Draft
+**Date:** December 3, 2026
+**Related:** [`05-architecture.md`](./05-architecture.md) · [`knowledge/`](../knowledge/README.md)
+
+How a Feature issue becomes a merged pull request in Wandr. Six stages, each a skill of the local `wandr` plugin for Claude Code, built to be fast with few human touchpoints:
+
+- **A fresh session per stage.** Files on disk are the handoff, never a conversation.
+- **Three human gates**: the spec, the plan and the pull request. Everything in between runs on its own unless an agent stops in `needs-you`.
+- **Independent judgment.** A fresh agent that never saw the build checks the work against the issue and the spec, never against the plan.
+
+Throughout the stages, "the human" is you: the developer who runs the flow and owns the merge.
 
 ## How to use
 One job is one Feature issue. Each stage runs in a **new session**: the artifacts in the [job folder](#job-folder) are the handoff, and no stage needs another stage's conversation. Ship's session is the exception that stays alive: it watches the pull request, and the retro runs there.
@@ -109,7 +121,7 @@ Commitments every stage honors.
 ## Stages
 The stages of the life cycle, in the order they run, each one a skill of the `wandr` local plugin.
 
-Mental model based on math composable functions. This means every stage is treat conceptually as a function independent that is evaluate with the result of the inner function (e.g. `/wandr:ship` is dispatched with the result of `/wandr:verify`. A conceptual result that is the work built and verified).
+The mental model is function composition: each stage is a function applied to the result of the one before it. Ship, for example, takes the work Verify judged, and Verify takes the work Build left `ready`. The whole life cycle is their composition:
 
 ```math
 F = f \circ g \circ h \circ i \circ j \circ k
@@ -124,7 +136,7 @@ F = f \circ g \circ h \circ i \circ j \circ k
 | $g$ | 04 – Verify |
 | $f$ | 05 – Ship |
 
-There is no separate review stage: reviewing and simplifying the code is the last step of Build, so Verify judges the code that will actually ship.
+The one break in the chain is Verify's single loop back to Build (see [04 – Verify](#04--verify)). There is no separate review stage: reviewing and simplifying the code is the last step of Build, so Verify judges the code that will actually ship.
 
 ### 00 – Start
 Set up a job before any work on it. It is mechanical: it doesn't judge the issue, that's Spec's gate. It is the `wandr:start` skill of the local plugin, run as `/wandr:start <n>`.
@@ -145,9 +157,7 @@ Set up a job before any work on it. It is mechanical: it doesn't judge the issue
 7. **Stop.** Name the next step, `/wandr:spec`, and end the turn.
 
 ### 01 – Spec
-The idea is "Measure twice, cut once". Issue tolds the intent and the acceptance criteria and we refine the intent here. As analogy we measure twice when it explores the repo to understand the current state of the codebase[2] before start coding any.
-
-A structured spec is written before any code: what we build, how we decided to build it, and how we know it's done[1]. It is the `wandr:spec` skill of the local plugin.
+*Measure twice, cut once.* The issue states the intent and the acceptance criteria. Spec measures twice: it explores the repo to understand the current state of the codebase[2], then writes a structured spec before any code: what we build, how we decided to build it, and how we know it's done[1]. It is the `wandr:spec` skill of the local plugin.
 
 #### Contract
 
@@ -173,7 +183,7 @@ A structured spec is written before any code: what we build, how we decided to b
 3. **Draft.** Fill the template. Choose reasonable defaults and record them in Assumptions instead of asking about each one. Mark inline `[NEEDS CLARIFICATION]`[3] only where scope, security, privacy or UX hinge on the answer.
 4. **Clarify.** Resolve the markers with the human in rounds, each question with a recommended answer. Log every answer in Clarifications (Q → A) and write it into the section it affects.
 5. **Self-check.** Before asking for approval: no AC restated from the issue, every AC and edge case mapped to a seam, no open markers, no "N/A" sections, the vocabulary of `docs/`.
-6. **Approve.** The human approves explicitly in chat ("aprobado"). Only then the status becomes `ready`, and the approved ADR candidates are written as [ADRs](#adrs).
+6. **Approve.** The human approves explicitly in chat ("aprobado"). Only then does the status become `ready`, and the approved ADR candidates are written as [ADRs](#adrs).
 7. **Stop.** Name the next step, `/wandr:plan`, and end the turn.
 
 #### Status
@@ -225,7 +235,7 @@ The template lives in the skill folder (`template.md`) and is the same every tim
 Separate success criteria (the issue's ACs are the oracle), EARS or Gherkin notation, Always/Ask/Never agent boundaries (they belong to Build or `CLAUDE.md`), an Alternatives section (the trade-off goes inside each decision), and a key-examples section (examples live in edge cases and tests).
 
 ### 02 – Plan
-Decompose specs into small, verifiable tasks with acceptance criteria and dependency ordering[1]. It follows parallelism when is possible but not chasing it.
+Break the spec into small, verifiable tasks in dependency order[1]. Plan marks which tasks can run in parallel, without chasing parallelism.
 
 The plan takes the spec as correct and complete: it breaks the decisions into tasks and never goes back to the spec. It is the `wandr:plan` skill of the local plugin. No code is written during planning.
 
@@ -281,7 +291,7 @@ Anything that contradicts or misaligns with the spec is never fixed here: it's a
    - No AC restated, no line numbers or function bodies.
    - Every assumption is linked to its inbox entry.
    - No "N/A" sections.
-5. **Approve.** The human reviews, especially Assumptions, Plan decisions and the inbox entries, and approves explicitly in chat. Changes requested here are to the plan (order, split), never to the spec. Only then the status becomes `ready`, and the approved ADR candidates are written as [ADRs](#adrs). When Plan wrote to the inbox, the approval request says so ("2 entries sent to the inbox").
+5. **Approve.** The human reviews, especially Assumptions, Plan decisions and the inbox entries, and approves explicitly in chat. Changes requested here are to the plan (order, split), never to the spec. Only then does the status become `ready`, and the approved ADR candidates are written as [ADRs](#adrs). When Plan wrote to the inbox, the approval request says so ("2 entries sent to the inbox").
 6. **Stop.** Name the next step, `/wandr:build`, and end the turn.
 
 #### Status
@@ -354,11 +364,11 @@ T3 and T4 can run in parallel: neither blocks the other and they share no files.
 Per-task acceptance criteria (the issue's ACs are the oracle), size estimates per task (the one-context limit already filters), human checkpoints during Build, and GitHub sub-issues per task.
 
 ### 03 – Build
-The implementation of a plan in an intelligent way, test first. A plan breaks the job into tasks, so the result of this stage is a Sum: every task is built, and when all of them are done the work is reviewed and handed to Verify. It is the `wandr:build` skill of the local plugin, based on Matt Pocock's `implement`[2].
+Implement the plan, test first. The plan breaks the job into tasks, so this stage is a sum: every task is built, and when all of them are done the work is reviewed and handed to Verify. It is the `wandr:build` skill of the local plugin, based on Matt Pocock's `implement`[2].
 
 ```math
 \sum_{n=1}^{N} h(i(j(k(x))), n)
-\qquad \text{where } h \text{ is build stage}
+\qquad \text{where } h \text{ is Build and } n \text{ is the task}
 ```
 
 #### Contract
@@ -440,7 +450,7 @@ The status lives in the first line of `todo.md`, the only artifact Build changes
 A rolling frontier instead of waves, human checkpoints during Build other than `needs-you`, retry budgets, and a build report.
 
 ### 04 – Verify
-It asks one question: "Are we building the product right?". It is an extra gate between Build and Ship that judges the finished work against the artifacts that define what we build: the issue and the spec. It is the `wandr:verify` skill of the local plugin. Verify never writes code.
+Verify asks one question: *are we building the product right?* It is the gate between Build and Ship that judges the finished work against the artifacts that define what we build: the issue and the spec. It is the `wandr:verify` skill of the local plugin. Verify never writes code.
 
 If the work needs adjustments, Verify sends a verification report back to Build, which fixes it once and passes the baton straight to Ship.
 
@@ -669,8 +679,8 @@ Work to do before the first job runs through it, each one as its own issue, in t
 6. **Ignore** `.jobs` in `.gitignore`, without a trailing `/`, so the symlink in each worktree is ignored too.
 
 ## References
-[1] https://github.com/addyosmani/agent-skills
-[2] https://github.com/mattpocock/skills
-[3] https://github.com/github/spec-kit
-[4] https://martinfowler.com/articles/exploring-gen-ai/sdd-3-tools.html
-[5] https://basecamp.com/shapeup/1.5-chapter-06
+- [1] Addy Osmani, [agent-skills](https://github.com/addyosmani/agent-skills)
+- [2] Matt Pocock, [skills](https://github.com/mattpocock/skills)
+- [3] GitHub, [Spec Kit](https://github.com/github/spec-kit)
+- [4] Birgitta Böckeler, [Understanding spec-driven development: Kiro, spec-kit and Tessl](https://martinfowler.com/articles/exploring-gen-ai/sdd-3-tools.html)
+- [5] Ryan Singer, [Shape Up, ch. 6: Risks and Rabbit Holes](https://basecamp.com/shapeup/1.5-chapter-06)
