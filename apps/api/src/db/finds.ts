@@ -1,4 +1,4 @@
-import type { FindChanges, NewFind, Walk } from '@wandr/contract'
+import { type FindChanges, type NewFind, NoteOrPhotoMessage, type Walk } from '@wandr/contract'
 import { and, eq, sql } from 'drizzle-orm'
 import { InvalidFields } from '../http/errors.ts'
 import { db } from './client.ts'
@@ -40,7 +40,7 @@ export const updateFind = async (
     if (lat === undefined && note === undefined) return true
     const nextNote = note === undefined ? find.note : note || null
     if (nextNote === null && find.photoId === null) {
-      throw new InvalidFields([{ path: ['note'], message: 'A find needs a note or a photo.' }])
+      throw new InvalidFields([{ path: ['note'], message: NoteOrPhotoMessage }])
     }
     await tx.update(finds).set({ lat, lng, note: nextNote }).where(eq(finds.id, findId))
     return true

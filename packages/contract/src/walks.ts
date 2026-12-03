@@ -20,7 +20,7 @@ const SpotMessage = 'Pick a spot on the map.'
 
 const Lat = z.number(SpotMessage).min(-90, SpotMessage).max(90, SpotMessage)
 const Lng = z.number(SpotMessage).min(-180, SpotMessage).max(180, SpotMessage)
-const NoteOrPhotoMessage = 'A find needs a note or a photo.'
+export const NoteOrPhotoMessage = 'A find needs a note or a photo.'
 const NoteMax = [2000, 'Keep the note under 2000 characters.'] as const
 const Note = z
   .string()
