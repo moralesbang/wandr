@@ -22,7 +22,7 @@ From a job's worktree, `python3 .claude/skills/wandr/scripts/job.py` prints the 
 { "issue": 42, "title": "…", "slug": "lock-account-after-failed-sign-ins", "branch": "feat/42-lock-account-after-failed-sign-ins", "worktree": "/abs/path/.claude/worktrees/42-lock-account-after-failed-sign-ins", "base": "main" }
 ```
 
-It says where the job is and what it is about, never a stage's state: that lives in each stage's artifact.
+It says where the job is and what it is about, never a stage's state: that lives in each stage's artifact. Ship adds `"pr": 57`; Teardown adds `"closed": "2026-12-10"` and `"outcome": "merged"` (or `"abandoned"`), and a job with `closed` is in the past.
 
 ## Status line
 
