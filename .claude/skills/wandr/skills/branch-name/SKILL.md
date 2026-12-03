@@ -1,17 +1,22 @@
 ---
 name: branch-name
-description: Name a git branch from a GitHub issue. Use whenever a stage needs a new branch for an issue.
+description: Names a git branch from a GitHub issue. Use whenever a stage needs a new branch for an issue.
 model: haiku
 context: fork
 ---
 
-Read the issue with `gh issue view <number> --json number,title,labels,body`.
+The caller passes the issue number and creates the branch itself.
 
-Return only the name, one line: `<type>/<number>-<slug>`. The caller creates the branch.
+1. **Read** the issue with `gh issue view <number> --json number,title,labels,body`. Done when you hold its number, title and labels.
 
-- **type**: the type `commit-name` would give the work, from its list in `.claude/skills/wandr/skills/commit-name/SKILL.md`, judged by the issue's labels. `feat` when they point to none.
-- **slug**: 2 to 5 content words from the title, lowercase English ASCII, joined by `-`.
+2. **Name** the branch by filling `template.md` (in this skill's folder). Done when you hold one name.
 
-Example: issue #42 "Lock the account after five failed sign-ins" → `feat/42-lock-account-after-failed-sign-ins`.
+3. **Check.** Run:
 
-Done when the name is at most 50 characters and `git check-ref-format --branch <name>` accepts it.
+   ```bash
+   python3 .claude/skills/wandr/skills/branch-name/scripts/branch.py check <number> <name>
+   ```
+
+   Fix every `fail:` (a shorter slug, most often) and rerun. Done when it ends on `ok`.
+
+4. **Return** only the name, on one line. Done when your reply is the name and nothing else.

@@ -26,7 +26,7 @@ It says where the job is and what it is about, never a stage's state: that lives
 
 ## Status line
 
-The first line of `spec.md`, `plan.md`, `todo.md` and `verification-report.md` is its status, which tells the human what to do next:
+The first line of `spec.md`, `plan.md` and `verification-report.md` is its status, which tells the human what to do next. `todo.md` gets one only when Build starts; Plan writes it without one.
 
 ```markdown
 Status: needs-approval · Issue: [moralesbang/wandr#42](https://github.com/moralesbang/wandr/issues/42)

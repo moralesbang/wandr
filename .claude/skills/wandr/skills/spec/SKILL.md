@@ -57,6 +57,6 @@ Run from the job's worktree.
 
    Fix what fails. Then set the status to `needs-approval`, show the human the decisions, the ADR candidates and the assumptions, and end the turn. Done when all five hold.
 
-8. **Approve.** Only an explicit approval in chat ("aprobado") counts. Write each ADR candidate the human didn't exclude with the `wandr:adr` skill in the worktree, and commit them with `wandr:commit-name`. Then, last, set the status to `ready`, so a cut turn never leaves `ready` with ADRs missing. `spec.md` lives in the job folder and is never committed. Done when every approved candidate is committed and the status is `ready`.
+8. **Approve.** Only an explicit approval in chat ("aprobado") counts. Write each ADR candidate the human didn't exclude with the `wandr:adr` skill in the worktree; it commits each one. Then, last, set the status to `ready`, so a cut turn never leaves `ready` with ADRs missing. `spec.md` lives in the job folder and is never committed. Done when every approved candidate is committed and the status is `ready`.
 
 9. **Stop.** End the turn naming the next step: `/wandr:plan`.

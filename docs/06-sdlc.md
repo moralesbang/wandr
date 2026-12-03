@@ -285,7 +285,7 @@ Anything that contradicts or misaligns with the spec is never fixed here: it's a
    3. Riskiest first (fail fast)[1].
    4. Every task leaves the system green.
 3. **Mark parallelism, don't chase it.** Each task declares `Blocked by`. Two tasks can run in parallel when neither blocks the other and they share no files (by their `Files likely touched`). Always sequential: migrations, shared state, and shared contracts (define the contract first, then parallelize)[1]. Whether to actually run them in parallel is Build's call.
-4. **Self-check.** Before asking for approval:
+4. **Self-check.** Before asking for approval. A script in the skill folder checks the mechanical items (coverage, `Closes` or `Done when`, "and" in titles, the `Blocked by` graph, "N/A", assumption links), lists the tasks that can run in parallel, and writes `todo.md`; the agent judges the rest.
    - Full coverage: every AC, edge case and decision of the spec appears in some `Closes:`.
    - Every task points to the spec, or is a prefactor or a spike.
    - No task exceeds one context or has an "and" in its title.
@@ -655,8 +655,8 @@ Architecture decision records follow Matt Pocock's format[2]. They live in `docs
 - **The bar.** A decision is an ADR only when it is **hard to reverse**, **surprising without context** and **the result of a real trade-off**. If any of the three is missing, it isn't one: offer ADRs sparingly.
 - **The template.** A title and one to three sentences of context, decision and why: an ADR can be a single paragraph. **Considered Options** and **Consequences** are optional sections. There is no Status field: it goes stale.
 - **Superseding.** When a decision changes, a new ADR lists the old one under Considered Options, and the old one is deleted (git keeps it).
-- **When.** Spec and Plan mark decisions as **ADR candidate**. When the human approves the spec or the plan, the stage writes the approved candidates with the `adr` skill in the job's worktree and commits them with `commit-name`. Build doesn't write them.
-- **Numbers.** The number is assigned at commit time. If two jobs take the same number, Ship renumbers it when it rebases the branch onto `main`.
+- **When.** Spec and Plan mark decisions as **ADR candidate**. When the human approves the spec or the plan, the stage writes the approved candidates with the `adr` skill in the job's worktree, which commits each one with `commit-name`. Build doesn't write them.
+- **Numbers.** The number is the next free one in the worktree when the ADR is written. If two jobs take the same number, Ship renumbers it when it rebases the branch onto `main`.
 - **Readers.** Every stage respects the ADRs in the area it touches. Code doesn't point to them: agents find them in `docs/adr/`.
 
 ## Support skills
@@ -669,6 +669,11 @@ Small skills every stage calls, so the same thing is always done the same way. T
 | `adr` | Writes an [ADR](#adrs) with the template and the bar |
 
 Git and pull requests have no support skill: the agent handles them with its general knowledge.
+
+## Next steps
+Work deliberately left out of the first version of the skills.
+
+- **Evals.** No skill has evals yet. Each stage skill should get at least three scenarios, run against a real job, before its behavior is trusted: the main path (a valid input that reaches the stage's final status), a refusal (an input the contract rejects, with nothing written), and a re-entry (the stage resumed from an existing artifact's status). Each scenario states its input and the checkable result: the artifact's status, the files written or left untouched, and the next command named. Until then, a skill is checked only by its scripts' own tests and by use.
 
 ## References
 - [1] Addy Osmani, [agent-skills](https://github.com/addyosmani/agent-skills)
