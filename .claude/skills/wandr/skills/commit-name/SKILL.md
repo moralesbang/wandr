@@ -26,4 +26,4 @@ The caller may pass:
 
    Fix every `fail:` and rerun. Done when it ends on `ok`.
 
-4. **Return** only the message; the caller commits it and appends its own trailers. Done when your reply is the message and nothing else.
+4. **Return** only the message; the caller commits it as is, with no trailers. Done when your reply is the message and nothing else.
