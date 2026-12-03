@@ -3,38 +3,46 @@
 ## Skills
 Stages of the life cycle mapped as skills (defined from top to bottom) for `wandr:` local plugin.
 
-Mental model based on math composable functions. This means every stage is treat conceptually as a function independent that is evaluate with the result of the inner function (e.g. `/ship` is dispatched with the result of `/review. A conceptual result that is the work reviewed in a form of report).
+Mental model based on math composable functions. This means every stage is treat conceptually as a function independent that is evaluate with the result of the inner function (e.g. `/ship` is dispatched with the result of `/verify`. A conceptual result that is the work built and verified).
 
 ```math
 F = f \circ g \circ h \circ i \circ j \circ k
 ```
 
-### 06 – Ship
+| Function | Stage |
+| --- | --- |
+| $k$ | 00 – Start |
+| $j$ | 01 – Spec |
+| $i$ | 02 – Plan |
+| $h$ | 03 – Build |
+| $g$ | 04 – Verify |
+| $f$ | 05 – Ship |
+
+There is no separate review stage: reviewing and simplifying the code is the last step of Build, so Verify judges the code that will actually ship.
+
+### 05 – Ship
 Deliver and watch for the CI. If _red_ it proactively fixes the errors, else it makes it ready for Human review letting this know to the user.
 
-### 05 – Review
-Review the code and simplify without changing its behaviour. Then it searchs for smells and antipatterns, proposing a short action plan taking all the important refactors before shipping.
-
 ### 04 – Verify
-This ask a question: "Are we building the product right?". This is an extra gate that make a pass over the work done against the spec and issue (artifacts that defines what we are building). If adjustments are needed it sends a verification report to building stage to make the fixes, after that pass the baton straight to the review stage.
+This ask a question: "Are we building the product right?". This is an extra gate that make a pass over the work done against the spec and issue (artifacts that defines what we are building). If adjustments are needed it sends a verification report to building stage to make the fixes, after that pass the baton straight to the ship stage.
 
 ```mermaid
 flowchart LR
     Build["Build"]
     Verify["Verify (1/1)"]
-    Review["Review"]
+    Ship["Ship"]
 
     Build -->|"Initial build complete"| Verify
     Verify -->|"Fixes needed: send verification-report"| Build
-    Build -->|"Fixes applied: verification budget exhausted"| Review
-    Verify -->|"No fixes needed"| Review
+    Build -->|"Fixes applied: verification budget exhausted"| Ship
+    Verify -->|"No fixes needed"| Ship
 
     classDef build fill:#dbeafe,stroke:#2563eb,stroke-width:2px,color:#1e3a8a
     classDef verify fill:#fef3c7,stroke:#d97706,stroke-width:2px,color:#78350f
-    classDef review fill:#dcfce7,stroke:#16a34a,stroke-width:2px,color:#14532d
+    classDef ship fill:#dcfce7,stroke:#16a34a,stroke-width:2px,color:#14532d
     class Build build
     class Verify verify
-    class Review review
+    class Ship ship
 
     linkStyle 0 stroke:#2563eb,stroke-width:2px
     linkStyle 1 stroke:#dc2626,stroke-width:2px
@@ -43,16 +51,90 @@ flowchart LR
 ```
 
 ### 03 – Build
-The implementation of a plan in an intelligent way. It can take just 2 things: A verification report (from `/verify`) or plan. The way to work is using Test Driven Development as strategy. A plan can break down the job chunk into small tasks, this is when the result of this stage becomes a Sum that needs to be resolved. Sequential or in parallel the task are executed reading the slice of the plan it belongs and when all the tasks are done then it is ready to review.
+The implementation of a plan in an intelligent way, test first. A plan breaks the job into tasks, so the result of this stage is a Sum: every task is built, and when all of them are done the work is reviewed and handed to Verify. It is the `wandr:build` skill of the local plugin, based on Matt Pocock's `implement`[2].
 
 ```math
-\sum_{n=1}^{N} i(j(k(x)), n)
-\qquad \text{where } i \text{ is build stage}
+\sum_{n=1}^{N} h(i(j(k(x))), n)
+\qquad \text{where } h \text{ is build stage}
 ```
 
-#### Paths based on input
+#### Contract
 
-When `verification-report.md` is taken we run over a one-shot execution. But if a plan is taken instead the plan, it is followed as it mention.
+- **Input**: the job's `job.json`, run from the job's worktree, plus one of:
+  - `plan.md` with status `ready` and its `todo.md` (the **plan path**);
+  - `verification-report.md` (the **one-shot path**).
+
+  When both exist the report wins: the plan was already built. Anything else: Build refuses, reports it and writes nothing.
+- **Output**: commits on the job's branch, `todo.md` fully ticked with status `ready`, and the inbox. Build writes no report of its own: Verify judges the work against the spec and the issue, never against what Build says about itself.
+- Build only reads `plan.md` and only ticks `todo.md`. What it finds out of scope, or that the plan didn't foresee, goes to the inbox ("noticed but not touching"[1]), never into the plan.
+
+#### Orchestration
+
+The `/build` session is the **orchestrator**: it never writes code. It dispatches **one fresh subagent per task**, giving it only that task's section of `plan.md` and the spec, and it ticks `todo.md` when the task lands green. The human talks only to the orchestrator.
+
+**Only the orchestrator writes the job folder** (`todo.md`, `inbox.md`). Task worktrees have no `.jobs` link: a subagent puts its inbox entries in its report, and the orchestrator appends them.
+
+**Waves.** The orchestrator takes the *ready* tasks (every `Blocked by` ticked) that the plan allows to run together, and launches them as a **wave** of up to **3** subagents:
+
+1. Each subagent works in its own worktree, branched from the tip of the job's branch. Build creates and merges these worktrees itself with git; it doesn't rely on automatic worktree isolation.
+2. A task with no partner in its wave runs alone, the same way.
+3. Before reporting done, each subagent merges the tip of the job's branch into its own branch and runs its tests again, so it resolves conflicts with the task's context at hand[2].
+4. The orchestrator integrates the task branches into the job's branch **one at a time**, running the tests after each merge, so a broken merge points to one task.
+5. The next wave starts from the new tip.
+
+**Merge conflicts.** Parallel tasks share no files, so a conflict comes from a side file (lockfile, barrel, generated route). The orchestrator resolves it and runs the tests of both tasks: green, it goes on; red, it stops with `needs-you`. Either way it writes a `weak-spot` to the inbox: the conflict shows a gap in the plan.
+
+**Communication.** A wave runs as an agent team: the orchestrator is the lead and each task is a teammate. Teammates talk for **coherence**, never to negotiate:
+
+- **Notices** to everyone: "I created helper X in Y", "I named this concept Z", "seam W behaves like this".
+- **Direct questions** to the owner of a file, instead of editing it.
+- **Never**: editing another task's files, or changing a shared contract by agreement between teammates. That goes to the orchestrator, which sends it to the inbox.
+
+Teammates copy the lead on every message. Teammates don't load a subagent definition's skills, so each task's prompt tells the teammate to run `tdd` itself. If agent teams aren't enabled, the wave runs without communication and Build says so; it never fails because of it.
+
+#### The task loop
+
+Every subagent follows Matt Pocock's `tdd` skill as is[2]:
+
+- **Seams are already agreed.** The seam under test is the task's `Proof`, approved with the plan, so the subagent never asks for confirmation. If that seam turns out unusable, it uses the highest existing seam that proves the behavior and reports a `weak-spot` for the inbox. It never invents a seam: that's a design decision that belongs to the spec.
+- **Vertical, one slice at a time**: one test → the minimal implementation → repeat.
+- **Red for the right reason**: the test must fail for the expected reason before any code is written.
+- **Mock only at system boundaries.** No tautological tests. The standards in `knowledge/standards/testing.md` apply (T-009, T-010).
+- **Refactoring is not part of the loop**: it belongs to the review at the end.
+- Every AC and edge case the task cites in `Closes:` ends with at least one test at its seam.
+
+**Per task**: typecheck, the affected tests and lint. Then one commit with the `commit-name` skill, carrying the task's ID (e.g. `feat(auth): login returns a session (T2)`).
+
+**Stuck.** There is no retry counter: the subagent iterates until green. When it can't move forward (no new hypothesis, can't reproduce the failure) it runs `diagnosing-bugs`. If that stops too, it reports to the orchestrator what it tried, its ranked hypotheses and what it needs from the human, and Build becomes `needs-you`. The human decides with the orchestrator, which dispatches the task again. A high `maxTurns` is the safety net: reaching it counts as a stop. When a task stops inside a wave, its sibling tasks finish and integrate before the orchestrator stops.
+
+#### Closing the build
+
+1. **Full suite**, once, after every task is ticked. If it's red, the orchestrator dispatches a fix subagent: first a test that reproduces the failure (if none does yet), then the fix. Same stuck rule.
+2. **Review**, once per issue, over the whole diff of the branch (`main...HEAD`), in a fresh subagent that didn't write the code. Only the **Standards** axis of Matt Pocock's `code-review`[2]; the Spec axis is Verify's job:
+   - violations of `knowledge/standards/`, citing the rule;
+   - Fowler's baseline smells (the repo's standards win over them; tooling-enforced rules are skipped);
+   - simplification opportunities.
+3. **Apply.** Behavior-preserving changes (simplify, rename, remove duplication) are applied with the existing tests untouched and green, in `refactor:` commits. A change that needs a test to change isn't a refactor of this step: redesigns and behavior changes go to the inbox as `follow-up` or `weak-spot`.
+4. **Stop.** Status `ready`, name the next step, `/verify`, and end the turn. Build and verify never run in the same turn.
+
+#### The one-shot path
+
+With `verification-report.md`, Build first appends the report's findings to `todo.md` as `F1…Fn` lines and sets the status back to `building`. Each finding is a task, run **sequentially**, with no waves: a test that reproduces it, then the fix, then its commit, then its line is ticked. Then the full suite and a review of **only the fixes' diff**. The verification budget is spent, so it ends `ready` and names `/ship`. The path is done when every F-line is ticked: a later `/build` reports it and runs nothing.
+
+#### Status
+
+The status lives in the first line of `todo.md`, the only artifact Build changes. Build adds it on its first run.
+
+| Status | Next action for the human |
+| --- | --- |
+| `building` | Nothing: the orchestrator is working |
+| `needs-you` | Talk to the orchestrator about the stuck task or the merge conflict, and decide |
+| `ready` | Run `/verify` (or `/ship` after the one-shot path) |
+
+**Re-entry.** `/build` resumes from the first unticked task (or F-line) whose blockers are ticked. For a wave cut halfway, the orchestrator inspects each task's worktree: green commits with the job's tip merged are integrated and ticked; anything else is discarded and the task starts again from scratch.
+
+#### Not in scope (deliberately left out)
+A rolling frontier instead of waves, human checkpoints during Build other than `needs-you`, retry budgets, and a build report.
 
 ### 02 – Plan
 Decompose specs into small, verifiable tasks with acceptance criteria and dependency ordering[1]. It follows parallelism when is possible but not chasing it.
@@ -63,7 +145,7 @@ The plan takes the spec as correct and complete: it breaks the decisions into ta
 
 - **Input**: `.jobs/<n>-<slug>/spec.md` with status `ready`. Any other status: Plan refuses, reports it and writes nothing.
 - **Output**: `.jobs/<n>-<slug>/plan.md` (the guide) and `.jobs/<n>-<slug>/todo.md` (the checklist Build ticks).
-- Out of scope: branches and worktrees. Plan doesn't create them.
+- Out of scope: branches and worktrees. Plan doesn't create them; it works in the worktree Start created.
 
 #### The task
 
@@ -89,7 +171,7 @@ The spec is never reopened, never improved, never sent back. Every gap is resolv
 
 | Gap | What Plan does |
 | --- | --- |
-| A *how* (technical, structure, sequencing) | Decides it in **Plan decisions** (P1, P2…), with its trade-off. Marked **ADR candidate** when its value outlives the job |
+| A *how* (technical, structure, sequencing) | Decides it in **Plan decisions** (P1, P2…), with its trade-off. Marked **ADR candidate** when it passes the [ADR bar](#adrs) |
 | Can't be known without trying | A time-boxed **spike** as the first task, with a default if it doesn't conclude |
 | A *what* (product, behavior) | Picks the most conservative reading that satisfies the ACs, records it in **Assumptions** and adds a warning to the inbox |
 
@@ -112,7 +194,7 @@ Anything that contradicts or misaligns with the spec is never fixed here: it's a
    - No AC restated, no line numbers or function bodies.
    - Every assumption is linked to its inbox entry.
    - No "N/A" sections.
-5. **Approve.** The human reviews, especially Assumptions, Plan decisions and the inbox warnings, and approves explicitly in chat. Changes requested here are to the plan (order, split), never to the spec. Only then the status becomes `ready`.
+5. **Approve.** The human reviews, especially Assumptions, Plan decisions and the inbox warnings, and approves explicitly in chat. Changes requested here are to the plan (order, split), never to the spec. Only then the status becomes `ready`, and the approved ADR candidates are written as [ADRs](#adrs).
 6. **Stop.** Name the next step, `/build`, and end the turn. Plan and build never run in the same turn.
 
 #### Status
@@ -178,16 +260,18 @@ AC1→T2 · AC2→T3 · AC3→T4 · E1→T3 · E2→T4 · D1→T2 · D2→T4
 
 #### To-do
 
-`todo.md` is a separate file, a flat checklist with one line per task and nothing else (no times, no metadata)[1]:
+`todo.md` is a separate file, a flat checklist with one line per task and nothing else (no times, no metadata)[1]. The one exception is the status line Build adds on top when it starts:
 
 ```markdown
+Status: building
+
 - [x] T1 · Prefactor: extract `requireSession` from the login handler
 - [x] T2 · Login returns a session
 - [ ] T3 · Expired session → 401
 - [ ] T4 · Login rate limit
 ```
 
-Plan writes it with every box unticked. Build ticks a box when its task is done, and resumes from the first unticked task whose blockers are ticked. Once the plan is `ready`, `plan.md` is read-only: `todo.md` is the only thing that moves.
+Plan writes it with every box unticked and no status line. Build ticks a box when its task is done, and resumes from the first unticked task whose blockers are ticked. Once the plan is `ready`, `plan.md` is read-only: `todo.md` is the only thing that moves.
 
 #### Inbox
 
@@ -217,10 +301,10 @@ A structured spec is written before any code: what we build, how we decided to b
 
 #### Contract
 
-- **Input**: exactly one Feature issue `#N`. No epics, no loose ideas.
+- **Input**: a job created by [`/wandr:start`](#00--start): its `job.json` points to exactly one Feature issue `#N`. No epics, no loose ideas.
 - **Output**: `.jobs/<n>-<slug>/spec.md`, where `<n>` is the issue number and `<slug>` its title in kebab case.
-- `.jobs/<n>-<slug>/` is the job folder shared by every stage (`spec.md`, `plan.md`, `todo.md`, `inbox.md`, `verification-report.md`, …). `.jobs/` is in `.gitignore`: it never reaches GitHub.
-- Out of scope: branches and worktrees. Spec doesn't create them.
+- `.jobs/<n>-<slug>/` is the job folder shared by every stage (`job.json`, `spec.md`, `plan.md`, `todo.md`, `inbox.md`, `verification-report.md`, …). `.jobs` is ignored by git (see [Before adopting](#before-adopting-this-sdlc)): it never reaches GitHub.
+- Out of scope: branches and worktrees. Spec doesn't create them; it works in the worktree Start created.
 
 #### Two sources of truth
 
@@ -234,14 +318,14 @@ A structured spec is written before any code: what we build, how we decided to b
 
 #### Process
 
-1. **Explore.** A subagent reads the code, `docs/`, `knowledge/standards/`, `docs/decisions/` and earlier specs, so only *decisions* reach the human, never facts the repo already answers. Use the vocabulary of `docs/` and respect the ADRs in the area. The exploration leaves no evidence section in the spec.
+1. **Explore.** A subagent reads the code, `docs/`, `knowledge/standards/`, `docs/adr/` and earlier specs, so only *decisions* reach the human, never facts the repo already answers. Use the vocabulary of `docs/` and respect the ADRs in the area. The exploration leaves no evidence section in the spec.
 2. **Gate the issue.** Stop with a status, without writing the rest of the spec, when:
    - the issue has no checkable ACs or its intent is ambiguous → `insufficient-issue`, with one line on what's missing and no proposed fix;
-   - the issue bundles capabilities that are testable on their own, or exceeds half a day → `needs-split`, with the proposed split and a short to-do for the human (create the sub-issues, delete `.jobs/<n>-<slug>/`, run `/spec` on each sub-issue). The human does the split; spec never deletes anything.
+   - the issue bundles capabilities that are testable on their own, or exceeds half a day → `needs-split`, with the proposed split and a short to-do for the human (create the sub-issues, run `/wandr:discard` on this job, run `/wandr:start` on each sub-issue). The human does the split; spec never deletes anything.
 3. **Draft.** Fill the template. Choose reasonable defaults and record them in Assumptions instead of asking about each one. Mark inline `[NEEDS CLARIFICATION]`[3] only where scope, security, privacy or UX hinge on the answer.
 4. **Clarify.** Resolve the markers with the human in rounds, each question with a recommended answer. Log every answer in Clarifications (Q → A) and write it into the section it affects.
 5. **Self-check.** Before asking for approval: no AC restated from the issue, every AC and edge case mapped to a seam, no open markers, no "N/A" sections, the vocabulary of `docs/`.
-6. **Approve.** The human approves explicitly in chat ("aprobado"). Only then the status becomes `ready`.
+6. **Approve.** The human approves explicitly in chat ("aprobado"). Only then the status becomes `ready`, and the approved ADR candidates are written as [ADRs](#adrs).
 7. **Stop.** Name the next step, `/plan`, and end the turn. Spec and plan never run in the same turn.
 
 #### Status
@@ -268,7 +352,7 @@ The template lives in the skill folder (`template.md`) and is the same every tim
 | # | Section | Required | Content |
 | --- | --- | --- | --- |
 | 1 | Header | Yes | `Status: … · Issue: [moralesbang/wandr#N](…)` |
-| 2 | Decisions | Yes | D1, D2…: contracts, schema, error bodies, behavior. Each with its trade-off when there was one, and marked **ADR candidate** when its value outlives the job |
+| 2 | Decisions | Yes | D1, D2…: contracts, schema, error bodies, behavior. Each with its trade-off when there was one, and marked **ADR candidate** when it passes the [ADR bar](#adrs) |
 | 3 | Assumptions | Yes | The defaults the agent chose, for the human to correct |
 | 4 | Edge cases & failures | Yes | E1, E2…: invalid input, concurrency, permissions, empty states… Each one maps to a test |
 | 5 | Testing decisions | Yes | Each AC and edge case → the seam that proves it. Prefer existing seams and the highest one; the fewer seams, the better (ideally one)[2] |
@@ -292,11 +376,70 @@ The template lives in the skill folder (`template.md`) and is the same every tim
 #### Not in scope (deliberately left out)
 Separate success criteria (the issue's ACs are the oracle), EARS or Gherkin notation, Always/Ask/Never agent boundaries (they belong to Build or `CLAUDE.md`), an Alternatives section (the trade-off goes inside each decision), and a key-examples section (examples live in edge cases and tests).
 
+### 00 – Start
+Set up a job before any work on it. It is mechanical: it doesn't judge the issue, that's Spec's gate. It is the `wandr:start` skill of the local plugin, run as `/wandr:start <n>`.
+
+#### Contract
+
+- **Input**: an issue number `#N`. The issue must exist, be open and be a Feature. Anything else: Start refuses, reports it and creates nothing.
+- **Output**: the job folder `.jobs/<n>-<slug>/` with its `job.json`, a branch and its worktree.
+
+#### Process
+
+1. **Check** the issue: it exists, it's open, it's a Feature.
+2. **Create** `.jobs/<n>-<slug>/` in the main checkout.
+3. **Name** the branch with the `branch-name` skill.
+4. **Branch** from `main` and create the branch's worktree.
+5. **Link** `.jobs` inside the worktree as a symlink to the main checkout's `.jobs`, so there is one job folder, never a copy. Relative paths work the same from both places.
+6. **Write** `job.json`.
+7. **Stop.** Name the next step, `/spec`, and end the turn.
+
+#### `job.json`
+
+It answers *where* and *what*, never *in which state*: the status lives in each stage's artifact. A field is added only when a stage needs it.
+
+```json
+{ "issue": 12, "title": "…", "slug": "…", "branch": "…", "worktree": "…", "base": "main" }
+```
+
+## Support skills
+Small skills every stage calls, so the same thing is always done the same way. They are assumed to exist here and are defined on their own.
+
+| Skill | Does |
+| --- | --- |
+| `branch-name` | Names a branch from an issue, with a small model (Haiku). The caller decides what to do with the name |
+| `commit-name` | Writes the commit message, with a small model (Haiku). Every commit of every stage goes through it |
+| `pull-request` | Opens the pull request in the project's format, renumbering ADRs that clash with `main` |
+| `adr` | Writes an [ADR](#adrs) with the template and the bar |
+| `discard` | Removes a job: its folder, branch and worktree. Refuses while its inbox has `open` entries |
+
+### ADRs
+Architecture decision records follow Matt Pocock's format[2]. They live in `docs/adr/NNNN-slug.md`.
+
+- **The bar.** A decision is an ADR only when it is **hard to reverse**, **surprising without context** and **the result of a real trade-off**. If any of the three is missing, it isn't one: offer ADRs sparingly.
+- **The template.** A title and one to three sentences of context, decision and why: an ADR can be a single paragraph. **Considered Options** and **Consequences** are optional sections. There is no Status field: it goes stale.
+- **Superseding.** When a decision changes, a new ADR lists the old one under Considered Options, and the old one is deleted (git keeps it).
+- **When.** Spec and Plan mark decisions as **ADR candidate**. When the human approves the spec or the plan, the stage writes the approved candidates with the `adr` skill in the job's worktree and commits them with `commit-name`. Build doesn't write them.
+- **Numbers.** The number is assigned at commit time. If two jobs take the same number, the `pull-request` skill renumbers it when the branch is rebased onto `main`.
+- **Readers.** Every stage respects the ADRs in the area it touches. Code doesn't point to them: agents find them in `docs/adr/`.
+
+## Before adopting this SDLC
+Work to do before the first job runs through it, each one as its own issue, in this order:
+
+1. **Migrate the comments**, following Matt Pocock's approach: classify every comment as tautology, excuse, stale or decision record. Delete tautologies and stale ones; delete excuses and file an issue to fix each hack; move decision records into ADRs only when they pass the [ADR bar](#adrs), otherwise delete them. Add a lint rule that bans comments, with a ratchet, and a `/delete-comment` skill to repeat the process later. The `DEC-*` entries must still resolve while the comments are classified.
+2. **Archive** `docs/decisions/` into `docs/archive/decisions/`, without migrating it, and rewrite `knowledge/standards/comments.md`: comments are banned except tool directives and licenses.
+3. **Install** Matt Pocock's `tdd` (with `tests.md` and `mocking.md`) and `codebase-design` skills[2], as they are.
+4. **Create** the [support skills](#support-skills).
+5. **Enable** agent teams: `CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS=1` in `.claude/settings.json`. With it on, any subagent spawned with a `name` becomes a teammate, in every stage: the other stages spawn their subagents without one.
+6. **Ignore** `.jobs` in `.gitignore`, without a trailing `/`, so the symlink in each worktree is ignored too.
+
 ## Cross-stage notes
 Commitments the definition of the other stages must honor.
 
-- **`.jobs/` doesn't survive the job.** It isn't pushed, so the spec dies with the job. Every decision the spec or the plan marks **ADR candidate** must be promoted to `docs/decisions/` by a later stage (Review or Ship); Spec only marks them. Which stage owns the promotion is decided when those stages are defined.
-- **Every stage reads and writes the same job folder**, `.jobs/<n>-<slug>/`.
+- **`.jobs/` doesn't survive the job.** It isn't pushed, so the spec and the plan die with the job. What has to outlive it is an [ADR](#adrs), written and committed when the spec or the plan is approved.
+- **Every stage reads and writes the same job folder**, `.jobs/<n>-<slug>/`, through the `.jobs` symlink in the job's worktree. There is only one.
+- **Only Start creates branches and worktrees.** Build's task worktrees are the exception, and they live and die inside Build. They have no `.jobs` link: only Build's orchestrator writes the job folder.
+- **Every commit goes through `commit-name`.**
 - **Build only reads `plan.md`** and only ticks `todo.md`. What it finds out of scope, or that the plan didn't foresee, goes to the inbox ("noticed but not touching"[1]), never into the plan.
 - **Any stage may write to the inbox.** A job folder isn't deleted while its inbox has `open` entries.
 - **`Closes:` is intent.** Whether an AC is met is decided against the spec and the issue after Build, not by Plan or Build.
