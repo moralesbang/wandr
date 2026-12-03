@@ -26,7 +26,6 @@ A comment MUST take one of these forms, in the file type's comment syntax (`//`,
   | --- | --- |
   | `DEC-WEB-004` | A heading in [`docs/decisions/`](../../docs/decisions/README.md) |
   | `WEB-011`, `DL-002`, `API-011` | A rule heading in `knowledge/standards/` |
-  | `SPEC-auth-screens D5` | A decision heading in `spec/SPEC-auth-screens.md` |
   | `architecture §9`, `architecture §5.1` | A section of [`docs/05-architecture.md`](../../docs/05-architecture.md) |
   | `#33 AC4` | An acceptance criterion in that GitHub issue |
 
@@ -34,13 +33,13 @@ A comment MUST take one of these forms, in the file type's comment syntax (`//`,
 - **License**: a notice a third-party license requires to travel with the file.
 
 ```ts
-// Why: SPEC-accounts-sessions D4
+// Why: DEC-API-004
 export const signOut = async (token: string) => {
 ```
 
 ### CMT-003 — A reason gets one home
 
-Before writing a reference, look for the reason in `docs/05-architecture.md`, the spec and the standards, and point there. A reason none of them hold gets a new entry in `docs/decisions/` written in the same change, following its [README](../../docs/decisions/README.md).
+Before writing a reference, look for the reason in `docs/05-architecture.md` and the standards, and point there. A reason none of them hold gets a new entry in `docs/decisions/` written in the same change, following its [README](../../docs/decisions/README.md).
 
 ### CMT-004 — References and entries stay connected
 

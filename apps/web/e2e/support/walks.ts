@@ -1,0 +1,39 @@
+import { expect, type Page } from '@playwright/test'
+
+type NewWalk = { title?: string; date?: string }
+
+export async function createWalk(page: Page, walk: NewWalk = {}): Promise<string> {
+  const response = await page.request.post('/api/walks', {
+    data: { title: 'Morning at the park', date: '2026-11-21', ...walk },
+  })
+  expect(response.status()).toBe(201)
+  const created: { id: string } = await response.json()
+  return created.id
+}
+
+type FindContents = { note: string | null; photoId: string | null }
+type Position = { lat: number; lng: number }
+type AddedFind = FindContents & Position & { id: string }
+type AddedPoint = Position & { id: string }
+
+// Why: DEC-E2E-011
+export async function addToWalkResponse(
+  page: Page,
+  walkId: string,
+  added: { finds?: AddedFind[]; route?: AddedPoint[] },
+) {
+  await page.route(`**/api/walks/${walkId}`, async (route) => {
+    if (route.request().method() !== 'GET') return route.continue()
+    const response = await route.fetch()
+    const walk: object = await response.json()
+    return route.fulfill({ response, json: { ...walk, ...added } })
+  })
+}
+
+// Why: DEC-API-008
+export async function deleteWalkOnServer(page: Page, walkId: string) {
+  const response = await page.request.delete(`/api/walks/${walkId}`, {
+    headers: { Origin: new URL(page.url()).origin },
+  })
+  expect(response.status()).toBe(204)
+}

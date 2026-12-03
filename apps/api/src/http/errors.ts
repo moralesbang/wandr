@@ -16,7 +16,7 @@ export class InvalidFields extends HTTPException {
   }
 }
 
-// Why: SPEC-accounts-sessions D6
+// Why: DEC-API-018
 export class TooManyRequests extends HTTPException {
   constructor(readonly retryAfterSeconds: number) {
     super(429)

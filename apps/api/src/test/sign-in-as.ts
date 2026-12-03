@@ -3,7 +3,7 @@ import { users } from '../db/schema.ts'
 import { createSession } from '../auth/session.ts'
 import { SESSION_COOKIE } from '../auth/cookie.ts'
 
-// Why: SPEC-accounts-sessions D7
+// Why: DEC-API-019
 const NO_PASSWORD = 'unusable'
 
 export const signInAs = async (email = `user-${crypto.randomUUID()}@example.com`) => {

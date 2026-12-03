@@ -11,7 +11,7 @@ const Env = z.object({
   S3_SECRET_ACCESS_KEY: z.string().min(1),
   // Why: DEC-WEB-024
   WEB_DIST: z.string().min(1).optional(),
-  // Why: SPEC-auth-screens D10
+  // Why: DEC-E2E-010
   TLS_CERT_FILE: z.string().min(1).optional(),
   TLS_KEY_FILE: z.string().min(1).optional(),
 })

@@ -5,13 +5,13 @@ import { finds, linkFinds, links, routePoints, walks } from './schema.ts'
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
-// Why: SPEC-walks-api D3
+// Why: DEC-API-024
 const isUuid = (id: string) => UUID.test(id)
 
 const ownWalk = (userId: string, walkId: string) =>
   and(eq(walks.id, walkId), eq(walks.userId, userId))
 
-// Why: API-003, SPEC-walks-api D1
+// Why: API-003, DEC-API-022
 export const findWalk = async (userId: string, walkId: string): Promise<Walk | null> => {
   if (!isUuid(walkId)) return null
   const walk = await db.query.walks.findFirst({
@@ -38,7 +38,7 @@ export const findWalk = async (userId: string, walkId: string): Promise<Walk | n
   }
 }
 
-// Why: API-003, SPEC-walks-api D3
+// Why: API-003, DEC-API-024
 export const updateWalk = async (
   userId: string,
   walkId: string,
@@ -56,7 +56,7 @@ export const updateWalk = async (
   return findWalk(userId, walkId)
 }
 
-// Why: API-003, SPEC-walks-api D3, SPEC-walks-api D4
+// Why: API-003, DEC-API-024, DEC-API-025
 export const deleteWalk = async (userId: string, walkId: string) => {
   if (!isUuid(walkId)) return false
   const deleted = await db.delete(walks).where(ownWalk(userId, walkId)).returning({ id: walks.id })
@@ -84,7 +84,7 @@ type SummaryRow = {
   east: number | null
 }
 
-// Why: API-003, SPEC-walks-api D2
+// Why: API-003, DEC-API-023
 export const listWalks = async (userId: string): Promise<WalkSummary[]> => {
   const rows = (await db.execute(sql`
     select

@@ -10,7 +10,7 @@ export const Route = createFileRoute('/sign-in')({
     redirect: safeRedirect(search.redirect, location.origin),
   }),
   beforeLoad: async ({ context, search }) => {
-    // Why: SPEC-auth-screens D3
+    // Why: DEC-WEB-033
     const session = await context.queryClient
       .ensureQueryData(sessionQueries.current())
       .catch(() => null)

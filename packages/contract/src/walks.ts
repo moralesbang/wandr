@@ -1,14 +1,14 @@
 import { z } from 'zod'
 
-// Why: SPEC-walks-api D1
+// Why: DEC-API-020
 const Title = z
   .string()
   .trim()
   .min(1, 'Give your walk a name.')
   .max(120, 'Keep the name under 120 characters.')
 
-// Why: SPEC-walks-api D1, SPEC-walks-api D5
-const WalkDate = z.iso.date()
+// Why: DEC-API-021, DEC-WEB-045
+const WalkDate = z.iso.date('Pick the day of the walk.')
 
 export const NewWalk = z.object({ title: Title, date: WalkDate }).meta({ id: 'NewWalk' })
 export type NewWalk = z.infer<typeof NewWalk>

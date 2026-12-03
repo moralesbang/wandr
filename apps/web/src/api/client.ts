@@ -8,7 +8,7 @@ export const api = createClient<paths>({ baseUrl: '' })
 
 export class ApiError extends Error {
   readonly status: number
-  // Why: SPEC-auth-screens D2
+  // Why: DEC-WEB-032
   readonly body?: ErrorBody
 
   constructor(status: number, body?: ErrorBody) {

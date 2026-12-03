@@ -75,7 +75,7 @@
   --duration-map: 600ms;
 }
 
-/* Why: SPEC-auth-screens D7 */
+/* Why: DEC-WEB-042 */
 @media (prefers-color-scheme: dark) {
   :root {
     --background: #1d1b18;

@@ -1,4 +1,5 @@
-import { tools } from './editor-tools.constants'
-import type { Tool } from './gesture.types'
+import type { EscapePress } from './editor-tools.types'
 
-export const isTool = (value: string): value is Tool => tools.some(({ tool }) => tool === value)
+// Why: DEC-WEB-050
+export const returnsToView = ({ key, defaultPrevented, inFieldOrDialog }: EscapePress) =>
+  key === 'Escape' && !defaultPrevented && !inFieldOrDialog

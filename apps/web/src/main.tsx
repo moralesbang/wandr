@@ -4,6 +4,7 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { queryClient } from './api/query-client'
 import { QueryProvider } from './api/query-provider'
+import { onSessionExpired } from './api/sessions/session-expiry.effects'
 import { onSessionChangeElsewhere } from './api/sessions/session-channel.effects'
 import { ErrorScreen } from './features/app-shell/error-screen'
 import { LoadingMark } from './features/app-shell/loading-mark'
@@ -23,8 +24,11 @@ const router = createRouter({
   defaultPendingMs: 0,
 })
 
-// Why: SPEC-auth-screens D2
+// Why: DEC-WEB-031
 onSessionChangeElsewhere(() => router.invalidate())
+
+// Why: DEC-WEB-056
+onSessionExpired(() => router.invalidate())
 
 declare module '@tanstack/react-router' {
   interface Register {
