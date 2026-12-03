@@ -2,7 +2,8 @@ import { createRoute, OpenAPIHono, z } from '@hono/zod-openapi'
 import { NewWalk, Walk, WalkChanges, WalkSummary } from '@wandr/contract'
 import { requireSession, type SessionEnv } from '../auth/require-session.ts'
 import { createWalk, deleteWalk, findWalk, listWalks, updateWalk } from '../db/walks.ts'
-import { error, json, orNotFound } from './openapi-helpers.ts'
+import { orNotFound } from '../http/errors.ts'
+import { error, json } from '../http/responses.ts'
 
 const walkParams = { params: z.object({ walkId: z.string() }) }
 

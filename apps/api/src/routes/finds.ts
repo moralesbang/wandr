@@ -2,7 +2,8 @@ import { createRoute, OpenAPIHono, z } from '@hono/zod-openapi'
 import { FindChanges, NewFind, Walk } from '@wandr/contract'
 import { requireSession, type SessionEnv } from '../auth/require-session.ts'
 import { createFind, deleteFind, updateFind } from '../db/finds.ts'
-import { error, json, orNotFound } from './openapi-helpers.ts'
+import { orNotFound } from '../http/errors.ts'
+import { error, json } from '../http/responses.ts'
 
 const walkParams = { params: z.object({ walkId: z.string() }) }
 const findParams = { params: z.object({ walkId: z.string(), findId: z.string() }) }
