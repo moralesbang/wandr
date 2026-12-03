@@ -88,6 +88,11 @@ jobs:
     if: needs.changes.outputs.e2e == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
+    # One job per browser, so each installs only its own and they run side by side.
+    strategy:
+      fail-fast: false
+      matrix:
+        project: [chromium, webkit]
     steps:
       - uses: actions/checkout@v7
 
@@ -111,14 +116,14 @@ jobs:
 
       - run: bun run --cwd apps/api db:migrate:test
 
-      - run: cd apps/web && bunx playwright install --with-deps chromium webkit
+      - run: cd apps/web && bunx playwright install --with-deps ${{ matrix.project }}
 
-      - run: bunx turbo run e2e
+      - run: bunx turbo run e2e -- --project=${{ matrix.project }}
 
       - if: failure()
         uses: actions/upload-artifact@v7
         with:
-          name: playwright-report
+          name: playwright-report-${{ matrix.project }}
           path: apps/web/playwright-report
           retention-days: 7
 
