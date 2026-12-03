@@ -9,9 +9,7 @@ const Env = z.object({
   S3_BUCKET: z.string().min(1),
   S3_ACCESS_KEY_ID: z.string().min(1),
   S3_SECRET_ACCESS_KEY: z.string().min(1),
-  // Why: DEC-WEB-024
   WEB_DIST: z.string().min(1).optional(),
-  // Why: DEC-E2E-010
   TLS_CERT_FILE: z.string().min(1).optional(),
   TLS_KEY_FILE: z.string().min(1).optional(),
 })
@@ -19,7 +17,6 @@ const Env = z.object({
 const parsed = Env.safeParse(process.env)
 
 if (!parsed.success) {
-  // Why: API-014
   console.error(`Invalid environment:\n${z.prettifyError(parsed.error)}`)
   process.exit(1)
 }

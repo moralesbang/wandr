@@ -7,7 +7,6 @@ const DAY_MS = 24 * 60 * 60 * 1000
 export const SESSION_LIFETIME_MS = 30 * DAY_MS
 const EXTEND_BELOW_MS = 15 * DAY_MS
 
-// Why: DEC-API-015
 const ALPHABET = 'abcdefghijkmnpqrstuvwxyz23456789'
 const PART_LENGTH = 24
 const TOKEN = new RegExp(`^([${ALPHABET}]{${PART_LENGTH}})\\.([${ALPHABET}]{${PART_LENGTH}})$`)
@@ -17,7 +16,6 @@ const randomPart = () => {
   return Array.from(bytes, (byte) => ALPHABET[byte >> 3]).join('')
 }
 
-// Why: architecture §9, DEC-API-015
 const hashSecret = (secret: string) => new Bun.CryptoHasher('sha256').update(secret).digest('hex')
 
 const parseToken = (token: string) => {
@@ -25,13 +23,11 @@ const parseToken = (token: string) => {
   return match ? { id: match[1]!, secret: match[2]! } : null
 }
 
-// Why: DEC-API-015
 const secretMatches = (secret: string, secretHash: string) =>
   timingSafeEqual(Buffer.from(hashSecret(secret), 'hex'), Buffer.from(secretHash, 'hex'))
 
 export type ValidSession = {
   user: { id: string; email: string }
-  // Why: DEC-API-017
   extended: boolean
 }
 
@@ -82,7 +78,6 @@ export const validateSession = async (token: string): Promise<ValidSession | nul
   return { user: row.user, extended: true }
 }
 
-// Why: DEC-API-004
 export const deleteSession = async (token: string) => {
   const parsed = parseToken(token)
   if (!parsed) return

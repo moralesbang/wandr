@@ -1,4 +1,3 @@
-// Why: DEC-WEB-047
 export const detailFields = [
   {
     name: 'title',

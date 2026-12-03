@@ -2,7 +2,6 @@ import { execFileSync } from 'node:child_process'
 import { existsSync, mkdirSync } from 'node:fs'
 import { join } from 'node:path'
 
-// Why: DEC-E2E-010
 const folder = join(import.meta.dirname, '..', '..', '.certs')
 const cert = join(folder, 'localhost.pem')
 const key = join(folder, 'localhost-key.pem')

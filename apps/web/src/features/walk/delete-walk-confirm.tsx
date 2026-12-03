@@ -15,7 +15,6 @@ import { useFailedOffline } from '@/lib/hooks/use-failed-offline'
 import { OFFLINE_RETRY } from '@/lib/offline.constants'
 import type { DeleteWalkConfirmProps } from './delete-walk-confirm.types'
 
-// Why: DEC-WEB-054
 export const DeleteWalkConfirm = ({ walk }: DeleteWalkConfirmProps) => {
   const navigate = useNavigate()
   const { deleteWalk, isDeleting, error } = useDeleteWalk()

@@ -9,7 +9,6 @@ const NOT_FOUND_TEXT = 'The address may be mistyped, or the page may have moved.
 const ERROR_HEADING = "This page didn't load."
 const BACK_LINK = 'Back to the start'
 
-// Why: DEC-E2E-001
 const ERROR_SCREEN_TIMEOUT = 20_000
 
 const spikeControls = (page: Page) => page.getByRole('region', { name: 'Spike controls' })
@@ -69,7 +68,6 @@ async function scriptsOf(
   }
 }
 
-// Why: DEC-E2E-003
 const chunkCache = new Map<string, Promise<Set<string>>>()
 
 function routeEditorChunks(browser: Browser, baseURL: string): Promise<Set<string>> {
@@ -348,7 +346,6 @@ test.describe('a journal page that cannot load', () => {
     page,
   }) => {
     await signUp(page)
-    // Why: DEC-E2E-003
     await page.route('**/assets/_journal-*.js', async (route) => {
       const response = await route.fetch()
       const code = await response.text()

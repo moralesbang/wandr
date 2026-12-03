@@ -29,7 +29,6 @@ test('signing in offline says so in the form', async ({ page, context }) => {
 
 test("a page that can't load offline says so instead of waiting", async ({ page, context }) => {
   await signUp(page)
-  // Why: DEC-E2E-004
   await page.goto('/nowhere')
   await context.setOffline(true)
   await page.getByRole('link', { name: 'Back to the start' }).click()

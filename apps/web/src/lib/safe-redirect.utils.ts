@@ -9,7 +9,6 @@ export const safeRedirect = (value: unknown, origin: string): string | undefined
   }
   if (url.origin !== origin) return undefined
 
-  // Why: DEC-WEB-036
   if (url.pathname.startsWith('//')) return undefined
 
   let path: string
@@ -20,6 +19,5 @@ export const safeRedirect = (value: unknown, origin: string): string | undefined
   }
   if (path.startsWith('/sign-in') || path.startsWith('/sign-up')) return undefined
 
-  // Why: DEC-WEB-037
   return url.pathname.replaceAll('$', '%24') + url.search + url.hash
 }

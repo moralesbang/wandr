@@ -6,7 +6,6 @@ import { FindsList } from './finds-list'
 import { WalkDetails } from './walk-details'
 import { WalkMap } from './walk-map'
 
-// Why: DEC-WEB-048
 export const WalkScreen = () => {
   const { walkId } = useParams({ from: '/_journal/walks/$walkId' })
   const walk = useWalk(walkId)

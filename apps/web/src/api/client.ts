@@ -3,12 +3,10 @@ import { ErrorBody } from '@wandr/contract'
 import createClient from 'openapi-fetch'
 import type { paths } from './schema.gen'
 
-// Why: architecture §2
 export const api = createClient<paths>({ baseUrl: '' })
 
 export class ApiError extends Error {
   readonly status: number
-  // Why: DEC-WEB-032
   readonly body?: ErrorBody
 
   constructor(status: number, body?: ErrorBody) {
@@ -21,7 +19,6 @@ export class ApiError extends Error {
 
 type ApiResult<Data> = { data?: Data; error?: unknown; response: Response }
 
-// Why: DL-011
 export const unwrap = async <Data>(request: Promise<ApiResult<Data>>): Promise<Data> => {
   const { data, error, response } = await request
   if (response.status === 404) throw notFound()

@@ -3,7 +3,6 @@ import { useMap } from 'react-map-gl/maplibre'
 import type { LngLat, MarkerPress } from './map.types'
 import { isTap } from './tap.utils'
 
-// Why: DEC-WEB-005
 export const useMarkerPress = <T extends HTMLElement>(press: MarkerPress) => {
   const ref = useRef<T>(null)
   const latest = useRef(press)
@@ -71,7 +70,6 @@ export const useMarkerPress = <T extends HTMLElement>(press: MarkerPress) => {
       if (dragging && latest.current.edits) latest.current.onDragEnd?.(at)
     }
 
-    // Why: DEC-WEB-005
     const onClick = (event: MouseEvent) => {
       event.stopPropagation()
       if (event.detail === 0) latest.current.onTap()

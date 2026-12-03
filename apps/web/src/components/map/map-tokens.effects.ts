@@ -8,7 +8,6 @@ export const subscribeToColorScheme = (onChange: () => void) => {
   return () => query.removeEventListener('change', onChange)
 }
 
-// Why: DEC-WEB-008
 const readings = new Map<boolean, MapTokens>()
 
 export const readMapTokens = (): MapTokens => {

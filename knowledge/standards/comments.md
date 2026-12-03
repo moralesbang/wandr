@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Code carries the what; documents carry the why. A comment is a pointer from a line of code to the document that says why it is written that way, so every reason is written once, found in one place and reviewed with the decisions around it.
+Code carries the what; [ADRs](../../docs/adr/) carry the why, when the why is worth keeping. A comment drifts from the code it describes without anyone noticing, so the code holds none.
 
 ## Scope
 
@@ -12,39 +12,13 @@ Applies to every tracked file that can hold a comment: source, tests, styles, HT
 
 ## Rules
 
-### CMT-001 — Code says what it does
+### CMT-001 — Comments are banned, except tool directives and licenses
 
-What a line, block, function or test does MUST be readable from the code itself: names, types, extracted functions, constants and test titles. When code needs a sentence to be understood, rename or extract until it doesn't.
+A file MUST NOT hold a comment, except:
 
-### CMT-002 — A comment is a reference, a directive or a license
-
-A comment MUST take one of these forms, in the file type's comment syntax (`//`, `/* */`, `{/* */}`, `#`, `<!-- -->`):
-
-- **Reference**: `Why:` followed by one or more IDs, comma-separated, and nothing else.
-
-  | ID | Resolves to |
-  | --- | --- |
-  | `DEC-WEB-004` | A heading in [`docs/decisions/`](../../docs/decisions/README.md) |
-  | `WEB-011`, `DL-002`, `API-011` | A rule heading in `knowledge/standards/` |
-  | `architecture §9`, `architecture §5.1` | A section of [`docs/05-architecture.md`](../../docs/05-architecture.md) |
-  | `#33 AC4` | An acceptance criterion in that GitHub issue |
-
-- **Directive**: a line a tool reads, such as `oxlint-disable-next-line <rule>`, `@ts-expect-error`, `@vitest-environment node` or a shebang. A disabled rule's reason (WS-007) is a reference on the line above the directive.
+- **Directive**: a line a tool reads, such as `oxlint-disable-next-line <rule>`, `@ts-expect-error`, `@vitest-environment node`, `/// <reference …>` or a shebang.
 - **License**: a notice a third-party license requires to travel with the file.
 
-```ts
-// Why: DEC-API-004
-export const signOut = async (token: string) => {
-```
+What a line, block, function or test does is read from the code itself: names, types, extracted functions, constants and test titles. When code needs a sentence to be understood, rename or extract until it doesn't. A reason that passes the [ADR bar](../../docs/06-sdlc.md#adrs) is written as an ADR in `docs/adr/`; any other reason is left out.
 
-### CMT-003 — A reason gets one home
-
-Before writing a reference, look for the reason in `docs/05-architecture.md` and the standards, and point there. A reason none of them hold gets a new entry in `docs/decisions/` written in the same change, following its [README](../../docs/decisions/README.md).
-
-### CMT-004 — References and entries stay connected
-
-Every ID a reference names MUST resolve when the change is committed. A change that removes the last reference to a `DEC-` entry MUST remove the entry too, and a change that alters what an entry explains MUST update the entry.
-
-#### Rationale
-
-A comment that narrates code drifts from it silently, and one that holds its own reason scatters the project's decisions across files no one reviews together. Forms CMT-002 and CMT-004 are mechanical, so a script can check them; CMT-001 and CMT-003 are checked in review.
+Enforced by `wandr/no-comments` in JavaScript and TypeScript, with a baseline in `.oxlintrc.json` that only goes down. The `/delete-comment` skill clears what remains.

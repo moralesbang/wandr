@@ -7,10 +7,8 @@ export default defineRailway(() => {
   const photos = bucket('contained-chest-PiH6', { region: 'sjc' })
 
   const wandr = service('wandr', {
-    // Why: architecture §12
     source: github('moralesbang/wandr', { branch: 'main', checkSuites: true }),
     build: { buildEnvironment: 'V3', builder: 'DOCKERFILE', dockerfilePath: 'Dockerfile' },
-    // Why: architecture §12
     preDeploy: 'bun src/db/migrate.ts',
     healthcheck: '/api/health',
     healthcheckTimeout: 60,

@@ -14,27 +14,22 @@ import { routeTree } from './route-tree.gen'
 const router = createRouter({
   routeTree,
   context: { queryClient },
-  // Why: DEC-WEB-020
   defaultPreloadStaleTime: 0,
   scrollRestoration: true,
-  // Why: DEC-WEB-021
   defaultNotFoundComponent: NotFoundScreen,
   defaultErrorComponent: ErrorScreen,
   defaultPendingComponent: LoadingMark,
   defaultPendingMs: 0,
 })
 
-// Why: DEC-WEB-031
 onSessionChangeElsewhere(() => router.invalidate())
 
-// Why: DEC-WEB-056
 onSessionExpired(() => router.invalidate())
 
 declare module '@tanstack/react-router' {
   interface Register {
     router: typeof router
   }
-  // Why: WEB-012
   interface StaticDataRouteOption {
     title: string
   }

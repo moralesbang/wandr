@@ -1,7 +1,6 @@
 import type { MiddlewareHandler } from 'hono'
 import { redactPath } from './redact-path.ts'
 
-// Why: API-014, architecture §12
 export const requestLogger = (): MiddlewareHandler => async (c, next) => {
   const start = performance.now()
   await next()

@@ -18,7 +18,6 @@ export default defineConfig({
     alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },
   },
   server: {
-    // Why: DEC-WEB-024
     proxy: { '/api': 'http://localhost:3000' },
   },
   test: {

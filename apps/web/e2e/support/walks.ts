@@ -16,7 +16,6 @@ type Position = { lat: number; lng: number }
 type AddedFind = FindContents & Position & { id: string }
 type AddedPoint = Position & { id: string }
 
-// Why: DEC-E2E-011
 export async function addToWalkResponse(
   page: Page,
   walkId: string,
@@ -30,7 +29,6 @@ export async function addToWalkResponse(
   })
 }
 
-// Why: DEC-API-008
 export async function deleteWalkOnServer(page: Page, walkId: string) {
   const response = await page.request.delete(`/api/walks/${walkId}`, {
     headers: { Origin: new URL(page.url()).origin },

@@ -12,7 +12,6 @@ type Fixture = {
   body?: unknown
 }
 
-// Why: T-005, T-006, DEC-API-026
 const FIXTURES: Record<string, Fixture> = {
   'GET /api/auth/session': {},
   'GET /api/walks': {},
@@ -52,7 +51,6 @@ const send = (operation: string, params?: Record<string, string>, cookie?: strin
   return app.request(toUrl(path, params), {
     method,
     headers: {
-      // Why: DEC-API-008
       'Sec-Fetch-Site': 'same-origin',
       ...(body !== undefined && { 'Content-Type': 'application/json' }),
       ...(cookie && { Cookie: cookie }),

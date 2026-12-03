@@ -797,7 +797,6 @@ test.describe('Session: a session that expires mid-visit', () => {
   })
 })
 
-// Why: DEC-E2E-001
 const ERROR_SCREEN_TIMEOUT = 20_000
 
 const nameOfFocused = (page: Page) =>
@@ -933,14 +932,15 @@ const screensOf = async (page: Page, walkId: string) => {
         await deleteButton(page).click()
         const dialog = page.getByRole('alertdialog')
         await expect(dialog).toBeVisible()
-        // axe reads colors mid-fade otherwise
-        await dialog.evaluate((element) =>
-          Promise.all(
-            [element, ...document.querySelectorAll('[data-slot="alert-dialog-overlay"]')].flatMap(
-              (node) => node.getAnimations().map((animation) => animation.finished),
+        const waitForFadeInSoAxeReadsFinalColors = () =>
+          dialog.evaluate((element) =>
+            Promise.all(
+              [element, ...document.querySelectorAll('[data-slot="alert-dialog-overlay"]')].flatMap(
+                (node) => node.getAnimations().map((animation) => animation.finished),
+              ),
             ),
-          ),
-        )
+          )
+        await waitForFadeInSoAxeReadsFinalColors()
       },
     ],
     [

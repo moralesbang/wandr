@@ -3,7 +3,6 @@ import { defineConfig, devices } from '@playwright/test'
 const PORT = 3100
 const ORIGIN = `https://localhost:${PORT}`
 
-// Why: architecture §2, DEC-E2E-010
 export default defineConfig({
   testDir: './e2e',
   forbidOnly: !!process.env.CI,

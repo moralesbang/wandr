@@ -1,7 +1,6 @@
 import { NewWalk, type WalkChanges } from '@wandr/contract'
 import type { DetailField, DetailValues } from './walk-details.types'
 
-// Why: DEC-WEB-047
 export const changesOf = (
   values: DetailValues,
   saved: DetailValues,
@@ -15,7 +14,6 @@ export const changesOf = (
   return changes
 }
 
-// Why: DEC-WEB-047
 export const issueOf = (name: DetailField, value: string) => {
   const parsed = NewWalk.shape[name].safeParse(value)
   return parsed.success ? undefined : { message: parsed.error.issues[0]?.message }

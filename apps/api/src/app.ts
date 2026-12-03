@@ -16,7 +16,6 @@ app.use(requestLogger())
 app.use(cacheControl())
 app.use('/api/*', csrf())
 
-// Why: DEC-API-012
 app.openAPIRegistry.registerComponent('securitySchemes', 'session', {
   type: 'apiKey',
   in: 'cookie',
@@ -27,7 +26,6 @@ app.route('/', health)
 app.route('/', auth)
 app.route('/', walks)
 
-// Why: DEC-API-001
 app.all('/api/*', () => {
   throw new HTTPException(404)
 })

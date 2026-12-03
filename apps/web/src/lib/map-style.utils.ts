@@ -2,7 +2,6 @@ import type { ExpressionSpecification, StyleSpecification } from 'maplibre-gl'
 import { FONT, GLYPHS, MAJOR_ROADS, MINOR_ROADS, NAME, TILES } from './map-style.constants'
 import type { MapTokens } from './map-style.types'
 
-// Why: DEC-WEB-018
 export const roadWidth = (
   major: [number, number],
   minor: [number, number],

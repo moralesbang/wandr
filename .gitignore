@@ -8,3 +8,6 @@ dist/
 apps/web/test-results/
 apps/web/playwright-report/
 apps/web/.certs/
+.jobs
+.claude/worktrees/
+__pycache__/

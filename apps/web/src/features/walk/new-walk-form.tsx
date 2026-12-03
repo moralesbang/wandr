@@ -21,17 +21,14 @@ export const NewWalkForm = () => {
 
   const form = useForm({
     defaultValues: { title: '', date: today },
-    // Why: DEC-WEB-039
     validationLogic: revalidateLogic({ mode: 'submit', modeAfterSubmission: 'change' }),
     onSubmit: ({ value }) => {
-      // Why: DEC-WEB-040
       if (sending.current) return
       sending.current = true
       createWalk(value, {
         onSettled: () => {
           sending.current = false
         },
-        // Why: DEC-WEB-046
         onSuccess: (walk) =>
           navigate({
             to: '/walks/$walkId',
@@ -41,7 +38,6 @@ export const NewWalkForm = () => {
           }),
       })
     },
-    // Why: DEC-WEB-013
     canSubmitWhenInvalid: true,
     onSubmitInvalid: ({ value }) => {
       const first = newWalkFields.find(

@@ -281,7 +281,6 @@ describe('AC3: sign-in with a matching email and password starts a session; a wr
   })
 })
 
-// Why: DEC-API-008
 const signOut = (cookie?: string, secFetchSite = 'same-origin') =>
   app.request('/api/auth/sign-out', {
     method: 'POST',

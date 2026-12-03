@@ -14,7 +14,6 @@ const json = <T extends z.ZodType>(schema: T, description: string) => ({
   content: { 'application/json': { schema } },
 })
 
-// Why: DEC-API-024
 const walkParams = { params: z.object({ walkId: z.string() }) }
 
 const listWalksRoute = createRoute({
@@ -90,7 +89,6 @@ const deleteWalkRoute = createRoute({
 })
 
 const orNotFound = <T>(value: T | null) => {
-  // Why: API-004
   if (!value) throw new HTTPException(404)
   return value
 }

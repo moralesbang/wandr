@@ -28,7 +28,6 @@ export const users = pgTable(
 export const sessions = pgTable(
   'sessions',
   {
-    // Why: architecture §9
     id: text().primaryKey(),
     secretHash: text().notNull(),
     userId: uuid()
@@ -67,7 +66,6 @@ export const finds = pgTable(
     lat: doublePrecision().notNull(),
     lng: doublePrecision().notNull(),
     note: text(),
-    // Why: architecture §6
     photoId: uuid(),
     createdAt: createdAt(),
   },
@@ -80,7 +78,6 @@ export const finds = pgTable(
 export const routePoints = pgTable(
   'route_points',
   {
-    // Why: architecture §6
     id: uuid().primaryKey().defaultRandom(),
     walkId: uuid()
       .notNull()
@@ -92,7 +89,6 @@ export const routePoints = pgTable(
   (table) => [index('route_points_walk_id_seq_idx').on(table.walkId, table.seq)],
 )
 
-// Why: architecture §6
 export const links = pgTable('links', {
   id: uuid().primaryKey().defaultRandom(),
   walkId: uuid()
@@ -100,13 +96,11 @@ export const links = pgTable('links', {
     .unique()
     .references(() => walks.id, { onDelete: 'cascade' }),
   token: text().notNull().unique(),
-  // Why: architecture §5.3
   startPointId: uuid().references(() => routePoints.id, { onDelete: 'set null' }),
   endPointId: uuid().references(() => routePoints.id, { onDelete: 'set null' }),
   createdAt: createdAt(),
 })
 
-// Why: architecture §6
 export const linkFinds = pgTable(
   'link_finds',
   {

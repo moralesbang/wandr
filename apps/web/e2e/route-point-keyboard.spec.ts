@@ -31,7 +31,6 @@ async function drawSampleRoute(page: Page) {
   await expect(points(page)).toHaveCount(10)
 }
 
-// Why: DEC-E2E-005
 async function keepPageOnBackspace(page: Page) {
   await page.evaluate(() => {
     window.addEventListener('keydown', (event) => {
@@ -85,7 +84,6 @@ test.describe('deleting a route point with the keyboard', () => {
     expect(await centers(page)).toEqual(expected)
   })
 
-  // Why: DEC-E2E-006
   for (const tool of ['View', 'Add find'] as const) {
     for (const key of KEYS) {
       test(`AC4: ${key} on a focused point removes nothing in the ${tool} tool`, async ({
@@ -131,10 +129,8 @@ test.describe('deleting a route point with the keyboard', () => {
 
   test('AC6: the "Delete point" button is not shown after a key deletion', async ({ page }) => {
     await drawSampleRoute(page)
-    // Why: DEC-E2E-007
     await point(page, 5).click()
     await expect(deletePointButton(page)).toBeVisible()
-    // Why: DEC-E2E-002
     await focusPoint(page, 5)
 
     await page.keyboard.press('Delete')

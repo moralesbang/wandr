@@ -6,7 +6,6 @@ import { walkQueries } from './queries'
 export const useDeleteWalk = () => {
   const queryClient = useQueryClient()
   const { mutate, isPending, error } = useMutation({
-    // Why: DEC-WEB-053
     mutationFn: async (walkId: string) => {
       try {
         await unwrap(api.DELETE('/api/walks/{walkId}', { params: { path: { walkId } } }))
@@ -14,7 +13,6 @@ export const useDeleteWalk = () => {
         if (!isNotFound(failure)) throw failure
       }
     },
-    // Why: DEC-WEB-044, DEC-WEB-025
     onSuccess: (_data, walkId) => {
       queryClient.removeQueries({ queryKey: walkQueries.detail(walkId).queryKey })
       return queryClient.invalidateQueries({ queryKey: walkQueries.list().queryKey })

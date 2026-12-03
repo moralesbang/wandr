@@ -13,7 +13,6 @@ import { isDrag, layers, routeWithDrag } from './map-editor.utils'
 import { dragEdits, resolveGesture } from './resolve-gesture.utils'
 import { midpoints } from './route-edits.utils'
 
-// Why: WEB-009
 export const MapEditor = ({
   tool,
   route,
@@ -80,7 +79,6 @@ export const MapEditor = ({
     applyTap(resolve({ kind: 'map' }, 'tap'), { lng: event.lngLat.lng, lat: event.lngLat.lat })
   }
 
-  // Why: DEC-WEB-015
   const handles = midpoints(drag?.type === 'insert-point' ? route : shownRoute)
 
   return (

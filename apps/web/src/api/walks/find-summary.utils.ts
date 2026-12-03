@@ -13,7 +13,6 @@ export const findContentsOf = (note: string | null, photoId: string | null) => {
   return photoId === null ? 'Note' : 'Note and photo'
 }
 
-// Why: DL-008
 export const withFindSummaries = (walk: Walk) => ({
   ...walk,
   finds: walk.finds.map((find) => ({
