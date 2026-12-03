@@ -12,10 +12,13 @@ export const OpenFind = ({ walkId, find, onClose }: OpenFindProps) => {
   const section = useRef<HTMLElement>(null)
   const edit = useRef<HTMLButtonElement>(null)
   const edited = useRef(false)
-  const { updateFind, isUpdating, error } = useUpdateFind(walkId, find.id)
+  const { updateFind, isUpdating, error, resetUpdate } = useUpdateFind(walkId, find.id)
   useEffect(() => {
     section.current?.focus({ preventScroll: true })
   }, [])
+  useEffect(() => {
+    if (!editing) resetUpdate()
+  }, [editing, resetUpdate])
   useEffect(() => {
     if (editing) edited.current = true
     else if (edited.current) edit.current?.focus()

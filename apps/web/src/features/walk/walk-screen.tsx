@@ -1,5 +1,5 @@
 import { useParams } from '@tanstack/react-router'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useCreateFind } from '@/api/finds/use-create-find'
 import { useWalk } from '@/api/walks/use-walk'
 import { usePageTitle } from '@/lib/hooks/use-page-title'
@@ -20,8 +20,11 @@ export const WalkScreen = () => {
   const editor = useWalkEditor()
   const openFind = walk.finds.find(({ id }) => id === editor.openFindId)
   const [move, setMove] = useState<FindMove | null>(null)
-  const { createFind, isCreating, error: createError } = useCreateFind(walkId)
+  const { createFind, isCreating, error: createError, resetCreate } = useCreateFind(walkId)
   const { draft } = editor
+  useEffect(() => {
+    if (!draft) resetCreate()
+  }, [draft, resetCreate])
   return (
     <div className="grid min-h-0 flex-1 grid-rows-[auto_minmax(0,1fr)_auto] md:grid-cols-[minmax(0,1fr)_var(--spacing-panel)] md:grid-rows-[auto_minmax(0,1fr)]">
       <WalkDetails walk={walk} />

@@ -437,6 +437,30 @@ test.describe('the tools of the Walk screen', () => {
     await expect(page.getByRole('button', { name: 'New find' })).toHaveCount(0)
   })
 
+  test('F4: after a failed save and Cancel, the next draft opens without the alert', async ({
+    page,
+  }) => {
+    await signUp(page)
+    const walkId = await createWalk(page)
+    await page.route(`**/api/walks/${walkId}/finds`, (route) => {
+      if (route.request().method() === 'POST') return route.fulfill({ status: 500 })
+      return route.continue()
+    })
+    await page.goto(`/walks/${walkId}`)
+    await tool(page, 'Add find').click()
+    await expect(mapCanvas(page)).toBeVisible({ timeout: 20_000 })
+    await mapCanvas(page).click({ position: { x: 120, y: 160 } })
+    await page.getByLabel('Note').fill('Blue door')
+    await page.getByRole('button', { name: 'Save', exact: true }).click()
+    await expect(page.getByRole('alert')).toContainText("Couldn't save.")
+
+    await page.getByRole('button', { name: 'Cancel', exact: true }).click()
+    await mapCanvas(page).click({ position: { x: 160, y: 200 } })
+
+    await expect(page.getByRole('heading', { name: 'What did you find?' })).toBeVisible()
+    await expect(page.getByText("Couldn't save.")).toHaveCount(0)
+  })
+
   test('E3: a failed save keeps the draft and the note, and Try again saves', async ({ page }) => {
     await signUp(page)
     const walkId = await createWalk(page)
@@ -560,6 +584,27 @@ test.describe('D1/D4: editing an open find', () => {
     await expect(page.getByRole('heading', { name: 'What did you find?' })).toHaveCount(0)
     await expect(page.getByRole('heading', { name: 'Iron gate, rusted', level: 2 })).toBeVisible()
     await expect(page.getByRole('heading', { name: '2 finds' })).toBeVisible()
+  })
+})
+
+test.describe('F4: a failed edit does not leak into the next Edit', () => {
+  test('after a failed edit and Cancel, Edit opens without the alert', async ({ page }) => {
+    await seed(page)
+    await page.route('**/api/walks/*/finds/*', (route) => {
+      if (route.request().method() === 'PATCH') return route.fulfill({ status: 500 })
+      return route.continue()
+    })
+    await page.getByRole('list').getByRole('button', { name: 'Iron gate' }).click()
+    await page.getByRole('button', { name: 'Edit', exact: true }).click()
+    await page.getByLabel('Note').fill('Iron gate, rusted')
+    await page.getByRole('button', { name: 'Save', exact: true }).click()
+    await expect(page.getByRole('alert')).toContainText("Couldn't save.")
+
+    await page.getByRole('button', { name: 'Cancel', exact: true }).click()
+    await page.getByRole('button', { name: 'Edit', exact: true }).click()
+
+    await expect(page.getByRole('heading', { name: 'What did you find?' })).toBeVisible()
+    await expect(page.getByText("Couldn't save.")).toHaveCount(0)
   })
 })
 

@@ -9,7 +9,7 @@ const isMove = (changes: FindChanges) => changes.lat !== undefined && changes.ln
 export const useUpdateFind = (walkId: string, findId: string) => {
   const queryClient = useQueryClient()
   const detailKey = walkQueries.detail(walkId).queryKey
-  const { mutate, isPending, error } = useMutation({
+  const { mutate, isPending, error, reset } = useMutation({
     scope: walkMutationScope(walkId),
     mutationFn: (changes: FindChanges) =>
       unwrap(
@@ -40,5 +40,5 @@ export const useUpdateFind = (walkId: string, findId: string) => {
       return queryClient.invalidateQueries({ queryKey: walkQueries.list().queryKey })
     },
   })
-  return { updateFind: mutate, isUpdating: isPending, error }
+  return { updateFind: mutate, isUpdating: isPending, error, resetUpdate: reset }
 }

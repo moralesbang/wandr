@@ -6,7 +6,7 @@ import { cacheWalkWhileSignedIn, walkMutationScope } from '../walks/walk-cache.u
 
 export const useCreateFind = (walkId: string) => {
   const queryClient = useQueryClient()
-  const { mutate, isPending, error } = useMutation({
+  const { mutate, isPending, error, reset } = useMutation({
     scope: walkMutationScope(walkId),
     mutationFn: (find: NewFind) =>
       unwrap(api.POST('/api/walks/{walkId}/finds', { params: { path: { walkId } }, body: find })),
@@ -15,5 +15,5 @@ export const useCreateFind = (walkId: string) => {
       return queryClient.invalidateQueries({ queryKey: walkQueries.list().queryKey })
     },
   })
-  return { createFind: mutate, isCreating: isPending, error }
+  return { createFind: mutate, isCreating: isPending, error, resetCreate: reset }
 }
