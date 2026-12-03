@@ -422,12 +422,17 @@ test.describe('the tools of the Walk screen', () => {
     await tool(page, 'Add find').click()
     await expect(mapCanvas(page)).toBeVisible({ timeout: 20_000 })
     await mapCanvas(page).click({ position: { x: 120, y: 160 } })
+    await expect(page.getByLabel('Note')).toBeFocused()
     await page.getByLabel('Note').fill('  Blue door  ')
 
     await page.getByRole('button', { name: 'Save', exact: true }).click()
 
     await expect(page.getByRole('heading', { name: '1 find' })).toBeVisible()
-    await expect(page.getByText('Blue door')).toBeVisible()
+    await expect(page.getByRole('list').getByRole('button', { name: 'Blue door' })).toBeVisible()
+    await expect(
+      mapCanvas(page).locator('xpath=..').getByRole('button', { name: 'Blue door' }),
+    ).toBeVisible()
+    await expect(tool(page, 'Add find')).toBeChecked()
     await expect(page.getByRole('heading', { name: 'What did you find?' })).toHaveCount(0)
     await expect(page.getByRole('button', { name: 'New find' })).toHaveCount(0)
   })
