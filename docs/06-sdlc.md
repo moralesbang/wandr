@@ -211,7 +211,7 @@ The template lives in the skill folder (`template.md`) and is the same every tim
 | --- | --- | --- | --- |
 | 1 | Header | Yes | `Status: … · Issue: [moralesbang/wandr#N](…)` |
 | 2 | Decisions | Yes | D1, D2…: contracts, schema, error bodies, behavior. Each with its trade-off when there was one, and marked **ADR candidate** when it passes the [ADR bar](#adrs) |
-| 3 | Assumptions | Yes | The defaults the agent chose, for the human to correct |
+| 3 | Assumptions | No | The defaults the agent chose, for the human to correct |
 | 4 | Edge cases & failures | Yes | E1, E2…: invalid input, concurrency, permissions, empty states… Each one maps to a test |
 | 5 | Testing decisions | Yes | Each AC and edge case → the seam that proves it. Prefer existing seams and the highest one; the fewer seams, the better (ideally one)[2] |
 | 6 | Clarifications | When there were questions | Q → A |
