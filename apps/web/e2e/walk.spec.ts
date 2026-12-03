@@ -1329,8 +1329,7 @@ test('AC6: axe passes on New walk, Walk, the dialog and Not found, in light and 
 })
 
 const formHeading = (page: Page) => page.getByRole('heading', { name: 'What did you find?' })
-const row = (page: Page, name: string) =>
-  page.getByRole('list').getByRole('button', { name })
+const row = (page: Page, name: string) => page.getByRole('list').getByRole('button', { name })
 
 test.describe('AC6/D8/D9/E8/E10: Escape and tool changes leave layer by layer', () => {
   test('E8: Escape in the note removes the draft and keeps the tool, a second one returns to View', async ({
