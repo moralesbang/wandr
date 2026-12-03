@@ -7,6 +7,7 @@ export type WalkMapProps = {
   finds: readonly MapFind[]
   route: Walk['route']
   draft: LngLat | null
+  openFindId: string | null
   tool: Tool
   onToolChange: (tool: Tool) => void
   onEdit: (edit: EditorEdit) => void

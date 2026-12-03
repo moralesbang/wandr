@@ -5,6 +5,7 @@ import { usePageTitle } from '@/lib/hooks/use-page-title'
 import { DeleteWalkDialog } from './delete-walk-dialog'
 import { FindForm } from './find-form'
 import { FindsList } from './finds-list'
+import { OpenFind } from './open-find'
 import { useWalkEditor } from './use-walk-editor'
 import { WalkDetails } from './walk-details'
 import { WalkMap } from './walk-map'
@@ -14,6 +15,7 @@ export const WalkScreen = () => {
   const walk = useWalk(walkId)
   usePageTitle(walk.title)
   const editor = useWalkEditor()
+  const openFind = walk.finds.find(({ id }) => id === editor.openFindId)
   const { createFind, isCreating, error: createError } = useCreateFind(walkId)
   return (
     <div className="grid min-h-0 flex-1 grid-rows-[auto_minmax(0,1fr)_auto] md:grid-cols-[minmax(0,1fr)_var(--spacing-panel)] md:grid-rows-[auto_minmax(0,1fr)]">
@@ -31,7 +33,8 @@ export const WalkScreen = () => {
             onCancel={editor.onCancelDraft}
           />
         )}
-        <FindsList finds={walk.finds} />
+        {openFind && <OpenFind find={openFind} />}
+        <FindsList finds={walk.finds} openFindId={editor.openFindId} onOpen={editor.onOpenFind} />
         <DeleteWalkDialog walk={walk} />
       </div>
     </div>

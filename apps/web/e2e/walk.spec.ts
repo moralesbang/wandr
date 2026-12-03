@@ -2,7 +2,7 @@ import { AxeBuilder } from '@axe-core/playwright'
 import { expect, test, type Page, type Route } from '@playwright/test'
 import { signUp } from './support/accounts'
 import { navigateInApp } from './support/navigation'
-import { addToWalkResponse, createWalk, deleteWalkOnServer } from './support/walks'
+import { addToWalkResponse, createFind, createWalk, deleteWalkOnServer } from './support/walks'
 
 const notFoundHeading = (page: Page) =>
   page.getByRole('heading', { name: "This walk isn't here.", level: 1 })
@@ -339,14 +339,14 @@ test.describe('AC5: the Walk screen shows the walk beside its map', () => {
 
     await page.goto(`/walks/${walkId}`)
 
-    await expect(page.getByRole('button', { name: 'Iron gate' })).toHaveAttribute(
+    await expect(page.getByRole('button', { name: 'Iron gate', exact: true })).toHaveAttribute(
       'tabindex',
       '-1',
       {
         timeout: 20_000,
       },
     )
-    await expect(page.getByRole('button', { name: 'Canal bridge' })).toHaveAttribute(
+    await expect(page.getByRole('button', { name: 'Canal bridge', exact: true })).toHaveAttribute(
       'tabindex',
       '-1',
     )
@@ -459,6 +459,68 @@ test.describe('the tools of the Walk screen', () => {
 
     await expect(page.getByRole('heading', { name: '1 find' })).toBeVisible()
     await expect(page.getByRole('heading', { name: 'What did you find?' })).toHaveCount(0)
+  })
+})
+
+const seed = async (page: Page) => {
+  await signUp(page)
+  const walkId = await createWalk(page)
+  await page.goto(`/walks/${walkId}`)
+  await expect(mapCanvas(page)).toBeVisible({ timeout: 20_000 })
+  await createFind(page, walkId, { lat: 45, lng: -30, note: 'Iron gate\nwith a second line' })
+  await createFind(page, walkId, { lat: 40, lng: 40, note: 'Canal bridge' })
+  await page.reload()
+  await expect(page.getByRole('heading', { name: '2 finds' })).toBeVisible({ timeout: 20_000 })
+}
+const heading = (page: Page) => page.getByRole('heading', { name: 'Iron gate', level: 2 })
+
+test.describe('AC3: a find opens from its marker or its row', () => {
+  test('tapping a marker opens the find with its whole note', async ({ page }) => {
+    await seed(page)
+    await expect(heading(page)).toHaveCount(0)
+
+    await mapCanvas(page).locator('xpath=..').getByRole('button', { name: 'Iron gate' }).click()
+
+    await expect(heading(page)).toBeVisible()
+    await expect(page.getByText('with a second line')).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Iron gate' }).first()).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
+    await expect(page.getByRole('list').getByRole('button', { name: 'Iron gate' })).toHaveAttribute(
+      'aria-current',
+      'true',
+    )
+  })
+
+  test('a row opens its find with Enter and another row switches it', async ({ page }) => {
+    await seed(page)
+    const row = (name: string) => page.getByRole('list').getByRole('button', { name })
+
+    await row('Canal bridge').focus()
+    await page.keyboard.press('Enter')
+
+    await expect(page.getByRole('heading', { name: 'Canal bridge', level: 2 })).toBeVisible()
+    await expect(row('Canal bridge')).toHaveAttribute('aria-current', 'true')
+
+    await row('Iron gate').click()
+
+    await expect(heading(page)).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Canal bridge', level: 2 })).toHaveCount(0)
+    await expect(row('Canal bridge')).not.toHaveAttribute('aria-current', 'true')
+  })
+
+  test('opening a find closes a draft', async ({ page }) => {
+    await seed(page)
+    await tool(page, 'Add find').click()
+    await mapCanvas(page).click({ position: { x: 50, y: 60 } })
+    await expect(page.getByRole('heading', { name: 'What did you find?' })).toBeVisible()
+
+    await page.getByRole('list').getByRole('button', { name: 'Iron gate' }).click()
+
+    await expect(heading(page)).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'What did you find?' })).toHaveCount(0)
+    await expect(page.getByRole('button', { name: 'New find' })).toHaveCount(0)
   })
 })
 

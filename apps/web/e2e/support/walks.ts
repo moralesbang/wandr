@@ -35,3 +35,17 @@ export async function deleteWalkOnServer(page: Page, walkId: string) {
   })
   expect(response.status()).toBe(204)
 }
+
+export async function createFind(
+  page: Page,
+  walkId: string,
+  find: Position & { note: string },
+): Promise<string> {
+  const response = await page.request.post(`/api/walks/${walkId}/finds`, {
+    data: find,
+    headers: { Origin: new URL(page.url()).origin },
+  })
+  expect(response.status()).toBe(201)
+  const walk: { finds: { id: string; note: string | null }[] } = await response.json()
+  return walk.finds.find(({ note }) => note === find.note)!.id
+}
