@@ -2,8 +2,9 @@
 """Check a job's input to Ship, renumber clashing ADRs, record the pull request, check its body.
 
 Usage:
-  ship.py check <job-folder>          Is the work verified and ready to ship? Prints `pr: <n>` when job.json has one.
-  ship.py adrs                        Renumber the ADRs this branch adds whose number origin/main (fetched)
+  ship.py check <job-folder>          Is the work verified and ready to ship? Prints the job's `base`, and
+                                      `pr: <n>` when job.json has one.
+  ship.py adrs <job-folder>           Renumber the ADRs this branch adds whose number origin/<base> (fetched)
                                       already took. Stages the renames; commits nothing.
   ship.py record <job-folder> <pr>    Add `pr` to job.json.
   ship.py body <issue>                Read the pull request body from stdin and check its shape.
@@ -19,7 +20,6 @@ import subprocess
 import sys
 from pathlib import Path
 
-BASE = "origin/main"
 ADR_DIR = "docs/adr"
 ADR_NAME = re.compile(r"^(\d{4})-[a-z0-9-]+\.md$")
 STATUS = re.compile(r"^Status: ([a-z-]+)")
@@ -75,7 +75,7 @@ def check(folder):
             refuse(f"todo.md is '{status(todo_path)}', not ready; run /wandr:build")
     elif report != "passed":
         refuse(f"verification-report.md is '{report}', not passed or fixes-needed")
-    print(f"report: {report}")
+    print(f"report: {report}\nbase: {base_of(job)}")
     if job.get("pr"):
         print(f"pr: {job['pr']}")
     print("ok")
@@ -90,23 +90,31 @@ def numbered(names):
     return found
 
 
-def adrs():
+def base_of(job):
+    if not job.get("base"):
+        refuse("job.json has no base")
+    return job["base"]
+
+
+def adrs(folder):
+    base = base_of(load_job(folder)[1])
+    target = f"origin/{base}"
     os.chdir(git("rev-parse", "--show-toplevel").strip())
     if git("status", "--porcelain").strip():
         refuse("the worktree has uncommitted changes; finish the rebase and commit first")
-    if subprocess.run(["git", "rev-parse", "--verify", "--quiet", BASE], capture_output=True).returncode != 0:
-        refuse(f"{BASE} does not exist; run git fetch origin main")
-    on_main = numbered(git("ls-tree", "--name-only", f"{BASE}:{ADR_DIR}").split() if git("ls-tree", BASE, ADR_DIR).strip() else [])
-    main_names = {name for names in on_main.values() for name in names}
-    added = git("diff", "--name-only", "--diff-filter=A", f"{BASE}...HEAD", "--", ADR_DIR).split()
+    if subprocess.run(["git", "rev-parse", "--verify", "--quiet", target], capture_output=True).returncode != 0:
+        refuse(f"{target} does not exist; run git fetch origin {base}")
+    on_base = numbered(git("ls-tree", "--name-only", f"{target}:{ADR_DIR}").split() if git("ls-tree", target, ADR_DIR).strip() else [])
+    base_names = {name for names in on_base.values() for name in names}
+    added = git("diff", "--name-only", "--diff-filter=A", f"{target}...HEAD", "--", ADR_DIR).split()
     here = numbered(p.name for p in Path(ADR_DIR).glob("*.md")) if Path(ADR_DIR).exists() else {}
-    highest = max([*on_main, *here], default=0)
+    highest = max([*on_base, *here], default=0)
 
     renamed = []
     for path in sorted(added, key=lambda p: Path(p).name):
         name = Path(path).name
         match = ADR_NAME.match(name)
-        if not match or name in main_names or int(match.group(1)) not in on_main:
+        if not match or name in base_names or int(match.group(1)) not in on_base:
             continue
         highest += 1
         new = f"{highest:04d}{name[4:]}"
@@ -162,8 +170,8 @@ if __name__ == "__main__":
     args = sys.argv[1:]
     if len(args) == 2 and args[0] == "check":
         check(Path(args[1]))
-    elif args == ["adrs"]:
-        adrs()
+    elif len(args) == 2 and args[0] == "adrs":
+        adrs(Path(args[1]).resolve())
     elif len(args) == 3 and args[0] == "record" and args[2].isdigit():
         record(Path(args[1]), int(args[2]))
     elif len(args) == 2 and args[0] == "body" and args[1].isdigit():

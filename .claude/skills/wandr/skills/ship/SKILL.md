@@ -14,7 +14,7 @@ Run from the job's worktree. Commit only through `wandr:commit-name`, as it retu
    python3 .claude/skills/wandr/skills/ship/scripts/ship.py check <job-folder>
    ```
 
-   Done when both end on `ok`: you hold the job folder, the issue number, the branch from `job.json` and, when it printed one, the `pr`. On `refused:`, report the line and stop; nothing was written.
+   Done when both end on `ok`: you hold the job folder, the issue number, the branch from `job.json`, the `base` that `check` printed (written `<base>` below) and, when it printed one, the `pr`. On `refused:`, report the line and stop; nothing was written.
 
 2. **Route.** With a `pr`, read it with `gh pr view <pr> --json number,url,state,isDraft`. With none, look for one a cut turn left unrecorded: `gh pr list --head <branch> --state all --json number,url,state,isDraft`. When it finds one, record it (step 5) before going on. Then:
 
@@ -27,13 +27,13 @@ Run from the job's worktree. Commit only through `wandr:commit-name`, as it retu
 
    Done when the state sends you to a step.
 
-3. **Rebase.** Run `git fetch origin main`, then `git rebase origin/main` (never the local `main`, which may be stale). On a conflict, resolve it and run the tests of the files it touched: green, continue the rebase and append a `weak-spot` to the inbox naming the files; red, `git rebase --abort`, report `needs-you` with what clashed, and stop. Then:
+3. **Rebase.** Run `git fetch origin <base>`, then `git rebase origin/<base>` (never the local `<base>`, which may be stale). On a conflict, resolve it and run the tests of the files it touched: green, continue the rebase and append a `weak-spot` to the inbox naming the files; red, `git rebase --abort`, report `needs-you` with what clashed, and stop. Then:
 
    ```bash
-   python3 .claude/skills/wandr/skills/ship/scripts/ship.py adrs
+   python3 .claude/skills/wandr/skills/ship/scripts/ship.py adrs <job-folder>
    ```
 
-   It renames each ADR the branch adds whose number `origin/main` already took, and stages the renames and the references it fixed. With `clashes:` above 0, commit them through `wandr:commit-name` (issue, and why: the number clashed with `main`), as `docs(adr): …`. Done when the branch sits on `origin/main`, `adrs` ended on `ok` and its renames are committed.
+   It renames each ADR the branch adds whose number `origin/<base>` already took, and stages the renames and the references it fixed. With `clashes:` above 0, commit them through `wandr:commit-name` (issue, and why: the number clashed with `<base>`), as `docs(adr): …`. Done when the branch sits on `origin/<base>`, `adrs` ended on `ok` and its renames are committed.
 
 4. **Open.** Write the title and the body by `template.md` (in this skill's folder) and the `pr` skill's guidance for each section. Check them:
 
@@ -46,13 +46,13 @@ Run from the job's worktree. Commit only through `wandr:commit-name`, as it retu
    EOF
    ```
 
-   Fix every `fail:` and rerun. Then `git push -u --force-with-lease origin <branch>` (a cut turn may have pushed before the rebase; with no pull request, the history isn't shared yet) and `gh pr create --draft --base main --head <branch> --title <title> --body-file -` with the body on stdin. Done when both checks ended on `ok` and you hold the pull request's URL and number.
+   Fix every `fail:` and rerun. Then `git push -u --force-with-lease origin <branch>` (a cut turn may have pushed before the rebase; with no pull request, the history isn't shared yet) and `gh pr create --draft --base <base> --head <branch> --title <title> --body-file -` with the body on stdin. Done when both checks ended on `ok` and you hold the pull request's URL and number.
 
 5. **Record.** Run `python3 .claude/skills/wandr/skills/ship/scripts/ship.py record <job-folder> <pr>`. Done when it ends on `ok`.
 
 6. **Watch.** Read `mcp__ccd_pr__get_status`; when it doesn't report this pull request, bind it with `mcp__ccd_pr__bind_pr` (its URL). Then turn on Auto-fix with `mcp__ccd_pr__set_monitor` (`auto_fix: true`, the URL), which wakes this session on a red CI, a conflict or a review comment. Outside the desktop app, or when either call is refused, ask the human to type `/steward` in this session instead. Done when Auto-fix is on, or the human was asked for `/steward`.
 
-7. **Ready.** An ADR number can clash with `main` after the pull request opens, and git never flags it. So first run `git fetch origin main` and `python3 .claude/skills/wandr/skills/ship/scripts/ship.py adrs`; with `clashes:` above 0, commit the renames as in step 3 and `git push`. Then read the pull request with `mcp__ccd_pr__get_status` (outside the app: `gh pr checks <pr>` and `gh pr view <pr> --comments`, each read once). Never wait on CI with a loop, `gh pr checks --watch`, a wakeup or `/loop`.
+7. **Ready.** An ADR number can clash with `<base>` after the pull request opens, and git never flags it. So first run `git fetch origin <base>` and `python3 .claude/skills/wandr/skills/ship/scripts/ship.py adrs <job-folder>`; with `clashes:` above 0, commit the renames as in step 3 and `git push`. Then read the pull request with `mcp__ccd_pr__get_status` (outside the app: `gh pr checks <pr>` and `gh pr view <pr> --comments`, each read once). Never wait on CI with a loop, `gh pr checks --watch`, a wakeup or `/loop`.
 
    | The pull request | What you do |
    | --- | --- |
@@ -62,10 +62,10 @@ Run from the job's worktree. Commit only through `wandr:commit-name`, as it retu
 
    Done when the pull request is ready for review, or the human knows why it is still a draft.
 
-8. **Fix.** On every wake-up (a red CI, a conflict, review comments) and on every route here, dispatch one subagent per failure, or per batch of comments, **without a `name`** (a named subagent joins the agent team). Give it only the failure's log or the comments, and the diff `origin/main...HEAD`; it fixes with general knowledge (neither `tdd` nor `diagnosing-bugs` is required) and commits through `wandr:commit-name`. Then push:
+8. **Fix.** On every wake-up (a red CI, a conflict, review comments) and on every route here, dispatch one subagent per failure, or per batch of comments, **without a `name`** (a named subagent joins the agent team). Give it only the failure's log or the comments, and the diff `origin/<base>...HEAD`; it fixes with general knowledge (neither `tdd` nor `diagnosing-bugs` is required) and commits through `wandr:commit-name`. Then push:
 
    - fix commits: `git push`;
-   - a conflict with `main`: `git fetch origin main` and merge `origin/main` into the branch (a merge keeps git's default message), then `git push`; step 7 then renumbers any ADR the merge made clash. Never rebase once the pull request exists: its history is shared.
+   - a conflict with `<base>`: `git fetch origin <base>` and merge `origin/<base>` into the branch (a merge keeps git's default message), then `git push`; step 7 then renumbers any ADR the merge made clash. Never rebase once the pull request exists: its history is shared.
 
    Each review comment ends in exactly one outcome, replied in its thread with the shape in `template.md`:
 
