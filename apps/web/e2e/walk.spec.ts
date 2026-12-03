@@ -414,6 +414,52 @@ test.describe('the tools of the Walk screen', () => {
     }).toPass()
     await expect(page.getByLabel('Note')).toHaveValue('Blue door')
   })
+
+  test('AC1: saving a draft turns it into a find in the list', async ({ page }) => {
+    await signUp(page)
+    const walkId = await createWalk(page)
+    await page.goto(`/walks/${walkId}`)
+    await tool(page, 'Add find').click()
+    await expect(mapCanvas(page)).toBeVisible({ timeout: 20_000 })
+    await mapCanvas(page).click({ position: { x: 120, y: 160 } })
+    await page.getByLabel('Note').fill('  Blue door  ')
+
+    await page.getByRole('button', { name: 'Save', exact: true }).click()
+
+    await expect(page.getByRole('heading', { name: '1 find' })).toBeVisible()
+    await expect(page.getByText('Blue door')).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'What did you find?' })).toHaveCount(0)
+    await expect(page.getByRole('button', { name: 'New find' })).toHaveCount(0)
+  })
+
+  test('E3: a failed save keeps the draft and the note, and Try again saves', async ({ page }) => {
+    await signUp(page)
+    const walkId = await createWalk(page)
+    let failing = true
+    await page.route(`**/api/walks/${walkId}/finds`, (route) => {
+      if (route.request().method() === 'POST' && failing) return route.fulfill({ status: 500 })
+      return route.continue()
+    })
+    await page.goto(`/walks/${walkId}`)
+    await tool(page, 'Add find').click()
+    await expect(mapCanvas(page)).toBeVisible({ timeout: 20_000 })
+    await mapCanvas(page).click({ position: { x: 120, y: 160 } })
+    await page.getByLabel('Note').fill('Blue door')
+
+    await page.getByRole('button', { name: 'Save', exact: true }).click()
+
+    await expect(page.getByRole('alert')).toContainText(
+      "Couldn't save. Your changes are still here.",
+    )
+    await expect(page.getByLabel('Note')).toHaveValue('Blue door')
+    await expect(page.getByRole('button', { name: 'New find' })).toBeVisible()
+
+    failing = false
+    await page.getByRole('button', { name: 'Try again' }).click()
+
+    await expect(page.getByRole('heading', { name: '1 find' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'What did you find?' })).toHaveCount(0)
+  })
 })
 
 const titleField = (page: Page) => page.getByLabel('Title')

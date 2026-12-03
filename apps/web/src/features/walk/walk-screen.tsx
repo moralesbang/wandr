@@ -1,4 +1,5 @@
 import { useParams } from '@tanstack/react-router'
+import { useCreateFind } from '@/api/finds/use-create-find'
 import { useWalk } from '@/api/walks/use-walk'
 import { usePageTitle } from '@/lib/hooks/use-page-title'
 import { DeleteWalkDialog } from './delete-walk-dialog'
@@ -13,6 +14,7 @@ export const WalkScreen = () => {
   const walk = useWalk(walkId)
   usePageTitle(walk.title)
   const editor = useWalkEditor()
+  const { createFind, isCreating, error: createError } = useCreateFind(walkId)
   return (
     <div className="grid min-h-0 flex-1 grid-rows-[auto_minmax(0,1fr)_auto] md:grid-cols-[minmax(0,1fr)_var(--spacing-panel)] md:grid-rows-[auto_minmax(0,1fr)]">
       <WalkDetails walk={walk} />
@@ -20,9 +22,12 @@ export const WalkScreen = () => {
       <div className="flex max-h-[40dvh] flex-col gap-4 overflow-y-auto border-t px-4 py-3 md:col-start-2 md:row-start-2 md:max-h-none md:border-l">
         {editor.draft && (
           <FindForm
-            isSaving={false}
-            failed={false}
-            onSave={() => {}}
+            isSaving={isCreating}
+            failed={createError !== null}
+            onSave={(note) => {
+              const { lat, lng } = editor.draft!
+              createFind({ lat, lng, note }, { onSuccess: editor.onCancelDraft })
+            }}
             onCancel={editor.onCancelDraft}
           />
         )}
