@@ -598,12 +598,13 @@ Matt Pocock's `retro`[2], installed as is. Only the human invokes it, in Ship's 
 #### Teardown
 Closes a job. It is the `wandr:teardown` skill of the local plugin, run as `/wandr:teardown <n> --merged` or `--abandoned`.
 
-The work is deterministic: a Python script in the skill folder does the cleanup, and the skill runs it, reads its output and reports what was removed and what was left.
+The work is deterministic: a Python script in the skill folder does the cleanup, and the skill runs it, reads its output and reports what was removed and what was left. The script finds the main checkout itself, so it runs from there or from the job's worktree (Ship's session); the session ends its turn right after, since that folder is gone.
 
-- **Refuses** while the inbox has `open` entries: the human triages them first.
-- `--merged` checks with `gh` that the pull request is merged before deleting anything. It reminds the human to run `/retro` first.
-- `--abandoned` is for a job that dies without a pull request (e.g. a spec in `needs-split`). The flag is the human's explicit decision.
+- **Refuses** while the inbox has `open` entries (the human triages them first), while the worktree has uncommitted changes, or when `job.json` already has `closed`.
+- `--merged` checks with `gh` that the pull request is merged, is for the job's branch, and merged the local branch's tip, before deleting anything. It asks the human whether they ran `/retro`, and stops unless they did.
+- `--abandoned` is for a job that dies without a pull request (e.g. a spec in `needs-split`), or whose pull request was closed without merging. The flag is the human's explicit decision.
 - **Removes** the worktree, the local and remote branch (when they exist) and the job folder **except `job.json`**, to which it adds `closed` (the date) and `outcome` (`merged` or `abandoned`). `.jobs/` keeps a local record of past jobs.
+- **Re-entry.** `closed` is written last, and each check applies only while its object still exists, so a cut teardown is finished by running the same command again.
 
 ## Shared artifacts
 What more than one stage reads or writes.
