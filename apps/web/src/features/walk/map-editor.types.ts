@@ -10,6 +10,7 @@ export type MapEditorProps = {
   route: readonly RoutePoint[]
   finds: readonly MapFind[]
   selectedPointId?: string | null
+  draft?: LngLat | null
   openFindId?: string | null
   initialViewState: MapProps['initialViewState']
   onMoveEnd?: MapProps['onMoveEnd']

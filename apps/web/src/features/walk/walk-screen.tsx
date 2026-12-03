@@ -2,6 +2,7 @@ import { useParams } from '@tanstack/react-router'
 import { useWalk } from '@/api/walks/use-walk'
 import { usePageTitle } from '@/lib/hooks/use-page-title'
 import { DeleteWalkDialog } from './delete-walk-dialog'
+import { FindForm } from './find-form'
 import { FindsList } from './finds-list'
 import { useWalkEditor } from './use-walk-editor'
 import { WalkDetails } from './walk-details'
@@ -17,6 +18,14 @@ export const WalkScreen = () => {
       <WalkDetails walk={walk} />
       <WalkMap finds={walk.finds} route={walk.route} {...editor} />
       <div className="flex max-h-[40dvh] flex-col gap-4 overflow-y-auto border-t px-4 py-3 md:col-start-2 md:row-start-2 md:max-h-none md:border-l">
+        {editor.draft && (
+          <FindForm
+            isSaving={false}
+            failed={false}
+            onSave={() => {}}
+            onCancel={editor.onCancelDraft}
+          />
+        )}
         <FindsList finds={walk.finds} />
         <DeleteWalkDialog walk={walk} />
       </div>

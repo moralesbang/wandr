@@ -373,7 +373,7 @@ test.describe('the tools of the Walk screen', () => {
     await expect(tool(page, 'View')).toBeChecked()
   })
 
-  test('Add find places nothing when the map is tapped', async ({ page }) => {
+  test('Add find places a draft with its form, which Cancel removes', async ({ page }) => {
     await signUp(page)
     const walkId = await createWalk(page)
     await page.goto(`/walks/${walkId}`)
@@ -382,8 +382,37 @@ test.describe('the tools of the Walk screen', () => {
 
     await mapCanvas(page).click({ position: { x: 120, y: 160 } })
 
+    await expect(page.getByRole('button', { name: 'New find' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'What did you find?' })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Save', exact: true })).toBeDisabled()
+    await expect(page.getByText('Add a note or a photo.')).toBeVisible()
     await expect(page.getByRole('heading', { name: '0 finds' })).toBeVisible()
-    await expect(page.locator('.maplibregl-marker')).toHaveCount(0)
+
+    await page.getByRole('button', { name: 'Cancel' }).click()
+
+    await expect(page.getByRole('button', { name: 'New find' })).toHaveCount(0)
+    await expect(page.getByRole('heading', { name: 'What did you find?' })).toHaveCount(0)
+  })
+
+  test('a tap with a draft open moves the draft and keeps its note', async ({ page }) => {
+    await signUp(page)
+    const walkId = await createWalk(page)
+    await page.goto(`/walks/${walkId}`)
+    await tool(page, 'Add find').click()
+    await expect(mapCanvas(page)).toBeVisible({ timeout: 20_000 })
+    await mapCanvas(page).click({ position: { x: 120, y: 160 } })
+    await page.getByLabel('Note').fill('Blue door')
+    const marker = page.getByRole('button', { name: 'New find' })
+    const before = await marker.boundingBox()
+
+    await mapCanvas(page).click({ position: { x: 240, y: 50 } })
+
+    await expect(marker).toHaveCount(1)
+    await expect(async () => {
+      const after = await marker.boundingBox()
+      expect(after?.x).not.toBe(before?.x)
+    }).toPass()
+    await expect(page.getByLabel('Note')).toHaveValue('Blue door')
   })
 })
 
