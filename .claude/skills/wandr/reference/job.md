@@ -6,6 +6,8 @@ Shared reference for every `wandr` stage: where a job lives, how its files are s
 
 `.jobs/<n>-<slug>/` in the main checkout, where `<n>` is the issue number and `<slug>` is the part of the branch name after `<n>-`. The job's worktree, `.claude/worktrees/<n>-<slug>/`, reaches it through its `.jobs` symlink, so both paths name the same files. There is one job folder per issue, never a copy.
 
+From a job's worktree, `python3 .claude/skills/wandr/scripts/job.py` prints the folder of the job whose `branch` is the current branch.
+
 | File | Written by |
 | --- | --- |
 | `job.json` | Start; Ship adds `pr`, Teardown adds `closed` and `outcome` |

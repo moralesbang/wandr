@@ -19,7 +19,7 @@ Run every command from the main checkout. `$ARGUMENTS` is the issue number; with
    - `exists: <path>` → the job is already set up: report its `job.json` (branch and worktree) and the next step below, and stop.
    - ends on `ok` → go on. Done when the last line is `ok`.
 
-2. **Name** the branch with the `branch-name` skill, passing the issue number. Done when you hold one name of the form `<type>/<n>-<slug>`.
+2. **Name** the branch with the `wandr:branch-name` skill, passing the issue number. Done when you hold one name of the form `<type>/<n>-<slug>`.
 
 3. **Create.** Run:
 

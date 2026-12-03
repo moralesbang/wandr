@@ -183,9 +183,9 @@ A Python script in the skill folder does the work, so every job is set up the sa
    - the issue has no checkable ACs or its intent is ambiguous → `insufficient-issue`, with one line on what's missing and no proposed fix;
    - the issue bundles capabilities that are testable on their own → `needs-split`, with the proposed split and a short to-do for the human (create the sub-issues, run `/wandr:teardown <n> --abandoned` on this job, run `/wandr:start` on each sub-issue). The human does the split; spec never deletes anything.
 3. **Draft.** Fill the template. Choose reasonable defaults and record them in Assumptions instead of asking about each one. Mark inline `[NEEDS CLARIFICATION]`[3] only where scope, security, privacy or UX hinge on the answer.
-4. **Clarify.** Resolve the markers with the human in rounds, each question with a recommended answer. Log every answer in Clarifications (Q → A) and write it into the section it affects.
+4. **Clarify.** Resolve the markers with the human in rounds of up to four questions, each with a recommended answer. Log every answer in Clarifications (Q → A) and write it into the section it affects.
 5. **Self-check.** Before asking for approval: no AC restated from the issue, every AC and edge case mapped to a seam, no open markers, no "N/A" sections, the vocabulary of `docs/`.
-6. **Approve.** The human approves explicitly in chat ("aprobado"). Only then does the status become `ready`, and the approved ADR candidates are written as [ADRs](#adrs).
+6. **Approve.** The human approves explicitly in chat ("aprobado"). Only then does the status become `ready`, and the ADR candidates the human didn't exclude are written as [ADRs](#adrs).
 7. **Stop.** Name the next step, `/wandr:plan`, and end the turn.
 
 #### Status
@@ -203,7 +203,7 @@ The status answers one question at a glance, without asking Claude or rereading 
 
 Open questions always win: a spec with markers is `needs-answers`, never `needs-approval`.
 
-**Re-entry.** When `spec.md` already exists, `/wandr:spec` resumes from its status: `drafting` continues, `needs-answers` takes the answers, `needs-approval` applies the requested changes, and `insufficient-issue` runs the gate again against the current issue. `ready` and `needs-split` are reported and left as they are. If the human edited the spec by hand, the self-check runs again before asking for approval.
+**Re-entry.** When `spec.md` already exists, `/wandr:spec` resumes from its status: `drafting` continues, `needs-answers` takes the answers, `needs-approval` applies the requested changes, and `insufficient-issue` runs the gate again against the current issue. `ready` and `needs-split` are reported and left as they are. The self-check runs before every request for approval, so hand edits are checked too.
 
 #### Template
 
@@ -293,7 +293,7 @@ Anything that contradicts or misaligns with the spec is never fixed here: it's a
    - No AC restated, no line numbers or function bodies.
    - Every assumption is linked to its inbox entry.
    - No "N/A" sections.
-5. **Approve.** The human reviews, especially Assumptions, Plan decisions and the inbox entries, and approves explicitly in chat. Changes requested here are to the plan (order, split), never to the spec. Only then does the status become `ready`, and the approved ADR candidates are written as [ADRs](#adrs). When Plan wrote to the inbox, the approval request says so ("2 entries sent to the inbox").
+5. **Approve.** The human reviews, especially Assumptions, Plan decisions and the inbox entries, and approves explicitly in chat. Changes requested here are to the plan (order, split), never to the spec. Only then does the status become `ready`, and the ADR candidates the human didn't exclude are written as [ADRs](#adrs). When Plan wrote to the inbox, the approval request says so ("2 entries sent to the inbox").
 6. **Stop.** Name the next step, `/wandr:build`, and end the turn.
 
 #### Status
