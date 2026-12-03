@@ -55,6 +55,8 @@ def check(message):
     for line in rest:
         if not FOOTER.match(line) and len(line) > LIMIT:
             fails.append(f"a body line is {len(line)} characters, over {LIMIT}: {line}")
+        if line.lower().startswith("co-authored-by:"):
+            fails.append(f"'{line}': commits carry no attribution trailers")
         if line.startswith("Refs:") and not re.match(r"^Refs: #\d+$", line):
             fails.append(f"'{line}' is not 'Refs: #<issue>'")
 
