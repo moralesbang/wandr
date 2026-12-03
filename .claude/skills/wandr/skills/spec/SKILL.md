@@ -26,7 +26,7 @@ Run from the job's worktree.
    | `needs-approval` | 8 when the human's message approves; otherwise apply the requested changes, then 7 |
    | `ready`, `needs-split` | report the status and its next action, and stop |
 
-3. **Explore.** Set the status line to `drafting`, creating `spec.md` with only that line if it doesn't exist (a resumed draft keeps what it has). Read the issue with `gh issue view <n> --json title,body,state,labels,comments`. Then dispatch an `Explore` subagent with the issue and this brief: read the code the issue touches, `docs/`, `knowledge/standards/` and `docs/adr/`, and return
+3. **Explore.** Set the status line to `drafting`, creating `spec.md` with only that line if it doesn't exist (a resumed draft keeps what it has). Read the issue with `gh issue view <n> --json title,body,state,labels,comments`. Then dispatch an `Explore` subagent with `model: sonnet`, the issue and this brief: read the code the issue touches, `docs/`, `knowledge/standards/` and `docs/adr/`, and return
 
    - **Current state** of the area: modules, contracts and behavior as they are;
    - **Vocabulary**: the terms `docs/` uses for these concepts;

@@ -1,14 +1,12 @@
 ---
 name: commit-name
-description: Writes a commit message in Conventional Commits 1.0.0. Use for every non-merge commit, in every stage.
+description: Writes and makes a commit in Conventional Commits 1.0.0. Use for every non-merge commit, in every stage.
 argument-hint: "worktree=<path> [issue=<n>] [task=<id>] [why=\"<one line>\"]"
-model: haiku
-context: fork
 ---
 
 The caller passes:
 
-- `worktree`: the absolute path of the worktree whose staged changes to name. This skill runs forked in the session's folder, which is not the caller's when the caller is a task agent.
+- `worktree`: the absolute path of the worktree whose staged changes to name and commit. Every git command runs there, with `git -C <worktree>`.
 
 And may pass:
 
@@ -30,4 +28,4 @@ And may pass:
 
    Fix every `fail:` and rerun. Done when it ends on `ok`.
 
-4. **Return** only the message; the caller commits it as is, with no trailers. Done when your reply is the message and nothing else.
+4. **Commit** the checked message as is, with no trailers: `git -C <worktree> commit -F -` with the message in a heredoc. Done when `git -C <worktree> log -1` shows it.

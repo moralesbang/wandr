@@ -178,7 +178,7 @@ A Python script in the skill folder does the work, so every job is set up the sa
 
 #### Process
 
-1. **Explore.** A subagent reads the code, `docs/`, `knowledge/standards/` and `docs/adr/`, so only *decisions* reach the human, never facts the repo already answers. Use the vocabulary of `docs/` and respect the ADRs in the area. The exploration leaves no evidence section in the spec.
+1. **Explore.** A Sonnet subagent reads the code, `docs/`, `knowledge/standards/` and `docs/adr/`, so only *decisions* reach the human, never facts the repo already answers. Use the vocabulary of `docs/` and respect the ADRs in the area. The exploration leaves no evidence section in the spec.
 2. **Gate the issue.** Stop with a status, without writing the rest of the spec, when:
    - the issue has no checkable ACs or its intent is ambiguous → `insufficient-issue`, with one line on what's missing and no proposed fix;
    - the issue bundles capabilities that are testable on their own → `needs-split`, with the proposed split and a short to-do for the human (create the sub-issues, run `/wandr:teardown <n> --abandoned` on this job, run `/wandr:start` on each sub-issue). The human does the split; spec never deletes anything.
@@ -278,7 +278,7 @@ Anything that contradicts or misaligns with the spec is never fixed here: it's a
 
 #### Process
 
-1. **Explore.** A subagent explores only what the plan needs: the touch points, the existing seams, and **prefactor opportunities**: behavior-preserving refactors that make the change easy before making the easy change[2]. E.g. extract a function the feature will reuse, or introduce the seam the spec's test needs.
+1. **Explore.** A Sonnet subagent explores only what the plan needs: the touch points, the existing seams, and **prefactor opportunities**: behavior-preserving refactors that make the change easy before making the easy change[2]. E.g. extract a function the feature will reuse, or introduce the seam the spec's test needs.
 2. **Draft.** Fill the template and write `todo.md`. Order the tasks by:
    1. Prefactors and spikes first.
    2. Dependencies satisfied.
@@ -387,7 +387,7 @@ Implement the plan, test first. The plan breaks the job into tasks, so this stag
 
 The `/wandr:build` session is the **orchestrator**: it never writes code. It dispatches **one fresh subagent per task**, giving it only that task's section of `plan.md` and the spec, and it ticks `todo.md` when the task lands green. The human talks only to the orchestrator.
 
-Every task, finding and suite fix runs as the plugin's **`wandr:task` agent**. Its body carries the task loop, which a teammate receives as part of its system prompt; the brief, from the skill's `template.md`, carries only the task. A subagent starts in the orchestrator's directory whatever the worktree, so the brief names the task's worktree by its absolute path, and every edit and command happens there. A script in the skill folder routes the build, picks each wave, ticks `todo.md` and creates the task worktrees.
+Every task, finding and suite fix runs as the plugin's **`wandr:task` agent**, on Sonnet like every subagent Build dispatches (the review included). Its body carries the task loop, which a teammate receives as part of its system prompt; the brief, from the skill's `template.md`, carries only the task. A subagent starts in the orchestrator's directory whatever the worktree, so the brief names the task's worktree by its absolute path, and every edit and command happens there. A script in the skill folder routes the build, picks each wave, ticks `todo.md` and creates the task worktrees.
 
 **Only the orchestrator writes the job folder** (`todo.md`, `inbox.md`). Task worktrees have no `.jobs` link: a subagent puts its inbox entries in its report, and the orchestrator appends them.
 
@@ -571,7 +571,7 @@ It takes ideas from Claude Code's native `/ship` (watch the pull request, never 
 
 #### Fixes
 
-Each red CI, conflict or batch of review comments goes to a **subagent**, spawned without a name so it doesn't join the agent team, with only the failure or the comments and the diff. These are usually small, so it fixes them with Claude Code's general knowledge: neither `tdd` nor `diagnosing-bugs` is required. Every commit goes through `commit-name` and is pushed as is. Once the pull request exists, its history is shared: a conflict with the base is resolved by merging it from `origin` into the branch, never by rebasing. If the subagent can't solve it, Ship stops with `needs-you` and says what it tried.
+Each red CI, conflict or batch of review comments goes to a Sonnet **subagent**, spawned without a name so it doesn't join the agent team, with only the failure or the comments and the diff. These are usually small, so it fixes them with Claude Code's general knowledge: neither `tdd` nor `diagnosing-bugs` is required. Every commit goes through `commit-name` and is pushed as is. Once the pull request exists, its history is shared: a conflict with the base is resolved by merging it from `origin` into the branch, never by rebasing. If the subagent can't solve it, Ship stops with `needs-you` and says what it tried.
 
 **Review comments.** Each comment ends in exactly one outcome, replied in its thread: fixed in a commit, answered, or answered as a follow-up. A comment that would open scope or reopen the spec is answered as a follow-up and written to the inbox, never implemented. What the human chooses to take on later is an issue they file, not work for Ship.
 
@@ -672,7 +672,7 @@ Small skills every stage calls, so the same thing is always done the same way. T
 | Skill | Does |
 | --- | --- |
 | `branch-name` | Names a branch `<type>/<n>-<slug>` from an issue, with a small model (Haiku), using `commit-name`'s types. The caller decides what to do with the name |
-| `commit-name` | Writes the commit message in [Conventional Commits 1.0.0](https://www.conventionalcommits.org/en/v1.0.0/), with a small model (Haiku). It runs forked, so the caller passes `issue`, `task` and `why`. Every commit but merges goes through it |
+| `commit-name` | Writes and makes the commit, in [Conventional Commits 1.0.0](https://www.conventionalcommits.org/en/v1.0.0/). It runs inline in the caller's context, which already holds the change: a fork pays a fresh context for one line. The caller passes `worktree`, `issue`, `task` and `why`. Every commit but merges goes through it |
 | `adr` | Writes an [ADR](#adrs) with the template and the bar |
 
 Git and pull requests have no support skill: the agent handles them with its general knowledge.

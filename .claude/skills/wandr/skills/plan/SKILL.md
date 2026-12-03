@@ -18,7 +18,7 @@ Run from the job's worktree.
    | `needs-approval` | 7 when the human's message approves; otherwise apply the requested changes to the plan (order, splits, never the spec), then 5 |
    | `ready` | report the status and `/wandr:build`, and stop |
 
-3. **Explore.** Set the status line to `drafting`, creating `plan.md` with only that line if it doesn't exist. Dispatch an `Explore` subagent with `spec.md` and this brief: return
+3. **Explore.** Set the status line to `drafting`, creating `plan.md` with only that line if it doesn't exist. Dispatch an `Explore` subagent with `model: sonnet`, `spec.md` and this brief: return
 
    - **Touch points**: the modules and files each decision lands in;
    - **Seams**: the existing test seams the spec's Testing decisions name, and where they live;
