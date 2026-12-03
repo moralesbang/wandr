@@ -1,5 +1,5 @@
 import { AxeBuilder } from '@axe-core/playwright'
-import { expect, test, type Page, type Route } from '@playwright/test'
+import { expect, test, type Locator, type Page, type Route } from '@playwright/test'
 import { signUp } from './support/accounts'
 import { navigateInApp } from './support/navigation'
 import { addToWalkResponse, createFind, createWalk, deleteWalkOnServer } from './support/walks'
@@ -628,6 +628,82 @@ const patches = (page: Page, walkId: string) => {
   })
   return sent
 }
+
+const markerOf = (page: Page, name: string) =>
+  mapCanvas(page).locator('xpath=..').getByRole('button', { name, exact: true })
+
+const dragRight = async (page: Page, marker: Locator) => {
+  const box = (await marker.boundingBox())!
+  const x = box.x + box.width / 2
+  const y = box.y + box.height / 2
+  await page.mouse.move(x, y)
+  await page.mouse.down()
+  for (let i = 1; i <= 8; i++) await page.mouse.move(x + i * 10, y + i * 6)
+  await page.mouse.up()
+  return box
+}
+
+const ironGateOnServer = async (page: Page) => {
+  const walkId = page.url().split('/').pop()!
+  const response = await page.request.get(`/api/walks/${walkId}`)
+  const walk: { finds: { note: string | null; lat: number; lng: number }[] } = await response.json()
+  return walk.finds.find(({ note }) => note?.startsWith('Iron gate'))!
+}
+
+test.describe('AC4/D7/E4/E9: moving a find by dragging it', () => {
+  test('E9: in View a drag on a find pans the map and the find stays where it was', async ({
+    page,
+  }) => {
+    await seed(page)
+    const sent: string[] = []
+    page.on('request', (request) => {
+      if (request.method() === 'PATCH') sent.push(request.url())
+    })
+    const before = await ironGateOnServer(page)
+
+    await dragRight(page, markerOf(page, 'Iron gate'))
+    await page.waitForTimeout(500)
+
+    expect(sent).toHaveLength(0)
+    expect(await ironGateOnServer(page)).toEqual(before)
+  })
+
+  test('AC4/D7: in Add find a drag moves the find and saves its position', async ({ page }) => {
+    await seed(page)
+    const before = await ironGateOnServer(page)
+    await tool(page, 'Add find').click()
+    const marker = markerOf(page, 'Iron gate')
+
+    const box = await dragRight(page, marker)
+
+    await expect.poll(async () => (await marker.boundingBox())!.x - box.x).toBeGreaterThan(40)
+    await expect.poll(async () => (await ironGateOnServer(page)).lng).toBeGreaterThan(before.lng)
+    await expect(page.getByText("Couldn't save.")).toHaveCount(0)
+  })
+
+  test('E4: a failed move puts the find back, and Try again moves it', async ({ page }) => {
+    await seed(page)
+    let failing = true
+    await page.route('**/api/walks/*/finds/*', (route) => {
+      if (route.request().method() !== 'PATCH' || !failing) return route.continue()
+      return route.fulfill({ status: 500 })
+    })
+    await tool(page, 'Add find').click()
+    const marker = markerOf(page, 'Iron gate')
+
+    const box = await dragRight(page, marker)
+
+    const alert = page.getByRole('alert').filter({ hasText: "Couldn't save." })
+    await expect(alert).toBeVisible()
+    await expect.poll(async () => Math.abs((await marker.boundingBox())!.x - box.x)).toBeLessThan(2)
+
+    failing = false
+    await alert.getByRole('button', { name: 'Try again' }).click()
+
+    await expect(alert).toHaveCount(0)
+    await expect.poll(async () => (await marker.boundingBox())!.x - box.x).toBeGreaterThan(40)
+  })
+})
 
 test.describe('AC2: the title and the date are edited in place', () => {
   test('a title saved with Enter and a date saved on blur survive a reload', async ({ page }) => {
