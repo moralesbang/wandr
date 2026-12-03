@@ -4,10 +4,11 @@ import { Button } from '@/components/ui/button'
 import { DeleteFindDialog } from './delete-find-dialog'
 import { FindForm } from './find-form'
 import type { OpenFindProps } from './open-find.types'
+import { useOpener } from './use-opener'
 
 export const OpenFind = ({ walkId, find, onClose }: OpenFindProps) => {
   const [editing, setEditing] = useState(false)
-  const [opener] = useState(() => document.activeElement)
+  const focusOpener = useOpener()
   const section = useRef<HTMLElement>(null)
   const edit = useRef<HTMLButtonElement>(null)
   const edited = useRef(false)
@@ -40,7 +41,7 @@ export const OpenFind = ({ walkId, find, onClose }: OpenFindProps) => {
         if (event.key !== 'Escape' || !event.currentTarget.contains(event.target as Node)) return
         event.preventDefault()
         onClose()
-        if (opener instanceof HTMLElement && opener.isConnected) opener.focus()
+        focusOpener()
       }}
     >
       <h2 id="open-find-title" className="type-title">

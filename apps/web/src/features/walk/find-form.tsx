@@ -1,6 +1,6 @@
 import { useForm } from '@tanstack/react-form'
 import { NewFind } from '@wandr/contract'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef } from 'react'
 import { Button } from '@/components/ui/button'
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field'
 import { Spinner } from '@/components/ui/spinner'
@@ -8,6 +8,7 @@ import { Textarea } from '@/components/ui/textarea'
 import { findFormTitle, noteHint } from './find-form.constants'
 import type { FindFormProps } from './find-form.types'
 import { SaveFailedAlert } from './save-failed-alert'
+import { useOpener } from './use-opener'
 
 export const FindForm = ({
   initialNote = '',
@@ -16,7 +17,7 @@ export const FindForm = ({
   onSave,
   onCancel,
 }: FindFormProps) => {
-  const [opener] = useState(() => document.activeElement)
+  const focusOpener = useOpener()
   const noteInput = useRef<HTMLTextAreaElement>(null)
   const alert = useRef<HTMLDivElement>(null)
   const sending = useRef(false)
@@ -50,7 +51,7 @@ export const FindForm = ({
         if (event.key !== 'Escape') return
         event.preventDefault()
         onCancel()
-        if (opener instanceof HTMLElement && opener.isConnected) opener.focus()
+        focusOpener()
       }}
       onSubmit={(event) => {
         event.preventDefault()
