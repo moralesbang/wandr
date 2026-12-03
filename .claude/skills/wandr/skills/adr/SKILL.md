@@ -27,4 +27,4 @@ An ADR is the part of a decision that outlives the job. Run from the worktree th
 
    Fix every `fail:` and rerun. Done when it ends on `ok`.
 
-6. **Commit** with `wandr:commit-name`, as `docs(adr): …`; a renumbering commit takes the same type and scope. Done when the ADR is committed.
+6. **Commit** with `wandr:commit-name` (passing your worktree's path), as `docs(adr): …`; a renumbering commit takes the same type and scope. Done when the ADR is committed.

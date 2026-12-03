@@ -7,9 +7,9 @@ Usage:
   build.py next <job-folder>                 The next wave of tasks (plan path) or the next finding (one-shot).
   build.py tick <job-folder> <id>            Tick the line of a task or finding.
   build.py status <job-folder> <status>      Set todo.md's status line: building, needs-you or ready.
-  build.py worktree add <job-folder> <id>    Create a task's branch and worktree from the tip of the job's branch.
+  build.py worktree add <job-folder> <id>    Create a task's branch and worktree from the tip of the job's branch, and install its dependencies.
   build.py worktree list <job-folder>        List the task worktrees left, with their commits and whether they hold the tip.
-  build.py worktree remove <job-folder> <id> Remove a task's worktree and branch.
+  build.py worktree remove <job-folder> <id> Remove a task's worktree, its branch and its test database.
   build.py base <job-folder>                 The commit the review diffs against.
 
 Prints the details, then `ok` as the last line, on success. `route` and `begin` print `done: <next command>`
@@ -216,10 +216,18 @@ def worktree(action, folder, lid=None):
         if path.exists():
             refuse(f"{path} already exists; inspect it or remove it first")
         git("worktree", "add", "-b", branch, str(path), base)
+        installed = subprocess.run(("bun", "install", "--frozen-lockfile"), cwd=path, capture_output=True, text=True)
+        if installed.returncode != 0:
+            refuse(f"bun install failed in {path}:\n{installed.stderr.strip()}")
         print(f"worktree: {path}\nbranch: {branch}\nok")
     elif action == "remove":
         if path.exists():
             git("worktree", "remove", "--force", str(path))
+        database = re.sub(r"[^a-z0-9_]", "_", f"wandr_test_{path.name}".lower())[:63]
+        subprocess.run(
+            ("docker", "compose", "exec", "-T", "postgres", "dropdb", "-U", "wandr", "--if-exists", database),
+            cwd=path.parent.parent.parent, capture_output=True,
+        )
         if git("branch", "--list", branch):
             git("branch", "-D", branch)
         print(f"removed: {lid}\nok")

@@ -10,6 +10,10 @@
     "codegen": {
       "cache": true
     },
+    "@wandr/web#codegen": {
+      "dependsOn": ["@wandr/api#codegen"],
+      "cache": true
+    },
     "typecheck": {},
     "test": {
       "env": ["DATABASE_URL", "S3_*"]
