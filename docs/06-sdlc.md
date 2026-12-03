@@ -673,7 +673,7 @@ Work to do before the first job runs through it, each one as its own issue, in t
 
 1. **Migrate the comments**, following Matt Pocock's approach: classify every comment as tautology, excuse, stale or decision record. Delete tautologies and stale ones; delete excuses and file an issue to fix each hack; move decision records into ADRs only when they pass the [ADR bar](#adrs), otherwise delete them. Add a lint rule that bans comments, with a ratchet, and a `/delete-comment` skill to repeat the process later. The `DEC-*` entries must still resolve while the comments are classified.
 2. **Archive** `docs/decisions/` into `docs/archive/decisions/`, without migrating it, and rewrite `knowledge/standards/comments.md`: comments are banned except tool directives and licenses.
-3. **Install** Matt Pocock's `tdd` (with `tests.md` and `mocking.md`), `codebase-design`, `code-review`, `pr` and `retro` skills[2], as they are.
+3. **Install** Matt Pocock's `tdd` (with `tests.md` and `mocking.md`), `code-review`, `pr` and `retro` skills[2], as they are.
 4. **Create** the [support skills](#support-skills).
 5. **Enable** agent teams: `CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS=1` in `.claude/settings.json`. With it on, any subagent spawned with a `name` becomes a teammate, in every stage: the other stages spawn their subagents without one.
 6. **Ignore** `.jobs` in `.gitignore`, without a trailing `/`, so the symlink in each worktree is ignored too.
