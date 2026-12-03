@@ -7,9 +7,13 @@ import { toolOf } from './tools.utils'
 
 export const useWalkEditor = () => {
   const asked = useLocation({ select: (location) => toolOf(location.state) })
-  const [tool, onToolChange] = useState<Tool>(asked ?? 'view')
+  const [tool, setTool] = useState<Tool>(asked ?? 'view')
   const [draft, setDraft] = useState<LngLat | null>(null)
   const [openFindId, setOpenFindId] = useState<string | null>(null)
+  const onToolChange = (next: Tool) => {
+    if (next !== tool) setDraft(null)
+    setTool(next)
+  }
   const onOpenFind = (findId: string) => {
     setDraft(null)
     setOpenFindId(findId)
@@ -22,5 +26,6 @@ export const useWalkEditor = () => {
     if (edit.type === 'open-find') onOpenFind(edit.findId)
   }
   const onCancelDraft = () => setDraft(null)
-  return { tool, onToolChange, onEdit, draft, onCancelDraft, openFindId, onOpenFind }
+  const onCloseFind = () => setOpenFindId(null)
+  return { tool, onToolChange, onEdit, draft, onCancelDraft, openFindId, onOpenFind, onCloseFind }
 }

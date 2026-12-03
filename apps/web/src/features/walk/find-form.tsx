@@ -1,6 +1,6 @@
 import { useForm } from '@tanstack/react-form'
 import { NewFind } from '@wandr/contract'
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field'
 import { Spinner } from '@/components/ui/spinner'
@@ -16,6 +16,7 @@ export const FindForm = ({
   onSave,
   onCancel,
 }: FindFormProps) => {
+  const [opener] = useState(() => document.activeElement)
   const noteInput = useRef<HTMLTextAreaElement>(null)
   const alert = useRef<HTMLDivElement>(null)
   const sending = useRef(false)
@@ -45,6 +46,12 @@ export const FindForm = ({
     <form
       noValidate
       aria-labelledby="find-form-title"
+      onKeyDown={(event) => {
+        if (event.key !== 'Escape') return
+        event.preventDefault()
+        onCancel()
+        if (opener instanceof HTMLElement && opener.isConnected) opener.focus()
+      }}
       onSubmit={(event) => {
         event.preventDefault()
         void form.handleSubmit()

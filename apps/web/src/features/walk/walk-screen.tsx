@@ -47,7 +47,14 @@ export const WalkScreen = () => {
             onCancel={editor.onCancelDraft}
           />
         )}
-        {openFind && <OpenFind key={openFind.id} walkId={walkId} find={openFind} />}
+        {openFind && (
+          <OpenFind
+            key={openFind.id}
+            walkId={walkId}
+            find={openFind}
+            onClose={editor.onCloseFind}
+          />
+        )}
         <FindsList finds={walk.finds} openFindId={editor.openFindId} onOpen={editor.onOpenFind} />
         <DeleteWalkDialog walk={walk} />
       </div>

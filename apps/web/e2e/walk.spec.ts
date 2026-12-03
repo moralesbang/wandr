@@ -630,7 +630,7 @@ const patches = (page: Page, walkId: string) => {
 }
 
 const markerOf = (page: Page, name: string) =>
-  mapCanvas(page).locator('xpath=..').getByRole('button', { name, exact: true })
+  mapCanvas(page).locator('xpath=..').getByRole('button', { name })
 
 const dragRight = async (page: Page, marker: Locator) => {
   const box = (await marker.boundingBox())!
@@ -1273,4 +1273,98 @@ test('AC6: axe passes on New walk, Walk, the dialog and Not found, in light and 
       expect(violations, `${name} in ${colorScheme}`).toEqual([])
     }
   }
+})
+
+const formHeading = (page: Page) => page.getByRole('heading', { name: 'What did you find?' })
+const row = (page: Page, name: string) =>
+  page.getByRole('list').getByRole('button', { name })
+
+test.describe('AC6/D8/D9/E8/E10: Escape and tool changes leave layer by layer', () => {
+  test('E8: Escape in the note removes the draft and keeps the tool, a second one returns to View', async ({
+    page,
+  }) => {
+    await seed(page)
+    await tool(page, 'Add find').click()
+    await mapCanvas(page).click({ position: { x: 50, y: 60 } })
+    await page.getByLabel('Note').fill('Blue door')
+
+    await page.getByLabel('Note').press('Escape')
+
+    await expect(formHeading(page)).toHaveCount(0)
+    await expect(page.getByRole('button', { name: 'New find' })).toHaveCount(0)
+    await expect(tool(page, 'Add find')).toBeChecked()
+
+    await page.keyboard.press('Escape')
+    await expect(tool(page, 'View')).toBeChecked()
+  })
+
+  test('D9: Escape closes an open find and returns focus to its row, a second one returns to View', async ({
+    page,
+  }) => {
+    await seed(page)
+    await tool(page, 'Add find').click()
+    await row(page, 'Iron gate').focus()
+    await page.keyboard.press('Enter')
+    await expect(heading(page)).toBeVisible()
+
+    await page.keyboard.press('Escape')
+
+    await expect(heading(page)).toHaveCount(0)
+    await expect(row(page, 'Iron gate')).toBeFocused()
+    await expect(tool(page, 'Add find')).toBeChecked()
+
+    await page.keyboard.press('Escape')
+    await expect(tool(page, 'View')).toBeChecked()
+  })
+
+  test('D9: Escape in the edit form goes back to the find, then closes it', async ({ page }) => {
+    await seed(page)
+    await tool(page, 'Add find').click()
+    await row(page, 'Iron gate').click()
+    await page.getByRole('button', { name: 'Edit', exact: true }).click()
+    await page.getByLabel('Note').fill('Changed')
+
+    await page.getByLabel('Note').press('Escape')
+
+    await expect(formHeading(page)).toHaveCount(0)
+    await expect(heading(page)).toBeVisible()
+    await expect(page.getByText('with a second line')).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Edit', exact: true })).toBeFocused()
+    await expect(tool(page, 'Add find')).toBeChecked()
+
+    await page.keyboard.press('Escape')
+    await expect(heading(page)).toHaveCount(0)
+    await expect(tool(page, 'Add find')).toBeChecked()
+  })
+
+  test('E10: switching tool or opening a find discards a draft with a note and sends nothing', async ({
+    page,
+  }) => {
+    await seed(page)
+    const posts: string[] = []
+    page.on('request', (request) => {
+      if (request.method() === 'POST' && request.url().includes('/finds')) {
+        posts.push(request.url())
+      }
+    })
+    await tool(page, 'Add find').click()
+    await mapCanvas(page).click({ position: { x: 50, y: 60 } })
+    await page.getByLabel('Note').fill('Blue door')
+
+    await tool(page, 'View').click()
+
+    await expect(formHeading(page)).toHaveCount(0)
+    await expect(page.getByRole('button', { name: 'New find' })).toHaveCount(0)
+
+    await tool(page, 'Add find').click()
+    await mapCanvas(page).click({ position: { x: 50, y: 60 } })
+    await page.getByLabel('Note').fill('Red door')
+    await row(page, 'Canal bridge').click()
+
+    await expect(formHeading(page)).toHaveCount(0)
+    await expect(page.getByRole('button', { name: 'New find' })).toHaveCount(0)
+    await expect(page.getByRole('heading', { name: 'Canal bridge', level: 2 })).toBeVisible()
+    await expect(page.getByRole('heading', { name: '2 finds' })).toBeVisible()
+    expect(posts).toHaveLength(0)
+  })
 })
