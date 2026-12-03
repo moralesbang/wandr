@@ -6,7 +6,7 @@ disable-model-invocation: true
 
 Ship delivers the work Verify judged as a draft pull request, takes it through CI to *ready for review*, and handles the human's technical review comments. It never merges: the merge is always the human's, so never call `mcp__ccd_pr__set_auto_merge` or `gh pr merge`. Ship writes no artifact; the pull request is its record. Its review is the human's: Build already reviewed the code and Verify judged it. The job's layout, the stage conventions and the inbox format are in `.claude/skills/wandr/reference/job.md`.
 
-Run from the job's worktree. Commit only through `wandr:commit-name`, as it returns the message: no `Co-Authored-By` or other trailer. Nothing Ship writes to GitHub (title, body, replies) carries an attribution line.
+Run from the job's worktree. Commit only through `wandr:commit-name`, passing the job's worktree path, as it returns the message: no `Co-Authored-By` or other trailer. Nothing Ship writes to GitHub (title, body, replies) carries an attribution line.
 
 1. **Locate.** Run `python3 .claude/skills/wandr/scripts/job.py`, then:
 
@@ -62,7 +62,7 @@ Run from the job's worktree. Commit only through `wandr:commit-name`, as it retu
 
    Done when the pull request is ready for review, or the human knows why it is still a draft.
 
-8. **Fix.** On every wake-up (a red CI, a conflict, review comments) and on every route here, dispatch one subagent per failure, or per batch of comments, **without a `name`** (a named subagent joins the agent team). Give it only the failure's log or the comments, and the diff `origin/<base>...HEAD`; it fixes with general knowledge (neither `tdd` nor `diagnosing-bugs` is required) and commits through `wandr:commit-name`. Then push:
+8. **Fix.** On every wake-up (a red CI, a conflict, review comments) and on every route here, dispatch one subagent per failure, or per batch of comments, **without a `name`** (a named subagent joins the agent team). Give it only the failure's log or the comments, and the diff `origin/<base>...HEAD`; it fixes with general knowledge (neither `tdd` nor `diagnosing-bugs` is required) and commits through `wandr:commit-name`, passing the job's worktree path. Then push:
 
    - fix commits: `git push`;
    - a conflict with `<base>`: `git fetch origin <base>` and merge `origin/<base>` into the branch (a merge keeps git's default message), then `git push`; step 7 then renumbers any ADR the merge made clash. Never rebase once the pull request exists: its history is shared.

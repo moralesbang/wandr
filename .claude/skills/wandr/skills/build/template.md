@@ -44,7 +44,7 @@ You review and simplify the work of issue #<n>, in `<abs path of the job's workt
 
 Review only the **Standards** axis of `.claude/skills/pocock-review/SKILL.md`, yourself: its step 3 (standards sources and the smell baseline) and its Standards sub-agent brief. The Spec axis belongs to Verify.
 
-Apply each behavior-preserving change (simplify, rename, remove duplication) with the existing tests untouched, the root `typecheck`, `lint` and `test` scripts of `package.json` green after each one, and one `refactor:` commit each through the `wandr:commit-name` skill. A change that needs a test to change is a redesign or a behavior change: report it as an inbox entry (`follow-up` or `weak-spot`, format in `.claude/skills/wandr/reference/job.md`, `From: #<n> / build review`).
+Apply each behavior-preserving change (simplify, rename, remove duplication) with the existing tests untouched, the root `typecheck`, `lint` and `test` scripts of `package.json` green after each one, and one `refactor:` commit each through the `wandr:commit-name` skill, passing the job's worktree path. A change that needs a test to change is a redesign or a behavior change: report it as an inbox entry (`follow-up` or `weak-spot`, format in `.claude/skills/wandr/reference/job.md`, `From: #<n> / build review`).
 
 Report as your final message:
 
