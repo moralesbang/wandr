@@ -403,7 +403,7 @@ The `/wandr:build` session is the **orchestrator**: it never writes code. It dis
 - **Direct questions** to the owner of a file, instead of editing it.
 - **Never**: editing another task's files, or changing a shared contract by agreement between teammates. That goes to the orchestrator, which sends it to the inbox.
 
-Teammates copy the lead on every message. Teammates don't load a subagent definition's skills, so each task's prompt tells the teammate to run `tdd` itself. If agent teams aren't enabled, the wave runs without communication and Build says so; it never fails because of it.
+Teammates copy the lead on every message. Teammates don't load a subagent definition's skills, so each task's prompt tells the teammate to run `tdd` itself. Agent teams are enabled in `.claude/settings.json`; with them on, any subagent spawned with a `name` becomes a teammate, so the other stages spawn their subagents without one. If agent teams aren't enabled, the wave runs without communication and Build says so; it never fails because of it.
 
 #### The task loop
 
@@ -609,7 +609,7 @@ What more than one stage reads or writes.
 ### Job folder
 `.jobs/<n>-<slug>/`, where `<n>` is the issue number and `<slug>` its title in kebab case. Start creates it in the main checkout; each worktree reaches it through the `.jobs` symlink. It holds `job.json`, `spec.md`, `plan.md`, `todo.md`, `inbox.md` and `verification-report.md`.
 
-`.jobs` is ignored by git (see [Before adopting](#before-adopting-this-sdlc)): it never reaches GitHub.
+`.jobs` is ignored by git, without a trailing `/` so each worktree's symlink is ignored too: it never reaches GitHub.
 
 ### `job.json`
 It answers *where*, *what* and *whether the job is over*, never *in which state* a stage is: that status lives in each stage's artifact. Start writes it. A field is added only when a stage needs it: Ship adds `pr`, and [teardown](#teardown) adds `closed` and `outcome`, so the job passes into the past.
@@ -667,16 +667,6 @@ Small skills every stage calls, so the same thing is always done the same way. T
 | `adr` | Writes an [ADR](#adrs) with the template and the bar |
 
 Git and pull requests have no support skill: the agent handles them with its general knowledge.
-
-## Before adopting this SDLC
-Work to do before the first job runs through it, each one as its own issue, in this order:
-
-1. **Migrate the comments**, following Matt Pocock's approach: classify every comment as tautology, excuse, stale or decision record. Delete tautologies and stale ones; delete excuses and file an issue to fix each hack; move decision records into ADRs only when they pass the [ADR bar](#adrs), otherwise delete them. Add a lint rule that bans comments, with a ratchet, and a `/delete-comment` skill to repeat the process later. The `DEC-*` entries must still resolve while the comments are classified.
-2. **Archive** `docs/decisions/` into `docs/archive/decisions/`, without migrating it, and rewrite `knowledge/standards/comments.md`: comments are banned except tool directives and licenses.
-3. **Install** Matt Pocock's `tdd` (with `tests.md` and `mocking.md`), `code-review`, `pr` and `retro` skills[2], as they are.
-4. **Create** the [support skills](#support-skills).
-5. **Enable** agent teams: `CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS=1` in `.claude/settings.json`. With it on, any subagent spawned with a `name` becomes a teammate, in every stage: the other stages spawn their subagents without one.
-6. **Ignore** `.jobs` in `.gitignore`, without a trailing `/`, so the symlink in each worktree is ignored too.
 
 ## References
 - [1] Addy Osmani, [agent-skills](https://github.com/addyosmani/agent-skills)
