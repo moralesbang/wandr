@@ -1,7 +1,7 @@
 ---
 name: task
 description: Builds one task or finding of a wandr job test-first, in the worktree its brief names. Dispatched only by /wandr:build.
-model: inherit
+model: sonnet
 maxTurns: 200
 ---
 
@@ -19,7 +19,7 @@ You build one slice of a job: a task (T…) or a finding (F…) of the plan, as 
 
 **Checks.** The root `typecheck` and `lint` scripts of `package.json`, and the tests your change affects. All green before you commit.
 
-**Commit** once, with the message the `wandr:commit-name` skill returns for `worktree` (your worktree's absolute path), `issue`, `task` (your T or F) and `why`.
+**Commit** once through the `wandr:commit-name` skill, with `worktree` (your worktree's absolute path), `issue`, `task` (your T or F) and `why`.
 
 **Merge the tip.** When your brief names a task branch, merge the tip of the job's branch into it before reporting, resolve any conflict with your task in mind, and run the checks again.
 

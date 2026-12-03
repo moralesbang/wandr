@@ -4,7 +4,7 @@ description: Build the approved plan test-first, or apply Verify's findings once
 disable-model-invocation: true
 ---
 
-Build turns the plan into commits on the job's branch, one task at a time, test first. You are the **orchestrator**: you dispatch a fresh `wandr:task` agent per task, integrate its branch, tick `todo.md`, and write the inbox; the code is always a subagent's. `plan.md` is read-only and `todo.md` is the only thing that moves. Build writes no report: Verify judges the work against the spec and the issue. The job's layout, the status line, the stage conventions and the inbox format are in `.claude/skills/wandr/reference/job.md`; the briefs you send are in `template.md` (in this skill's folder).
+Build turns the plan into commits on the job's branch, one task at a time, test first. You are the **orchestrator**: you dispatch a fresh `wandr:task` agent per task, integrate its branch, tick `todo.md`, and write the inbox; the code is always a subagent's. `plan.md` is read-only and `todo.md` is the only thing that moves. Build writes no report: Verify judges the work against the spec and the issue. The job's layout, the status line, the stage conventions and the inbox format are in `.claude/skills/wandr/reference/job.md`; the briefs you send are in `template.md` (in this skill's folder). Dispatch every subagent with `model: sonnet`: a teammate may not take the model from the agent's definition.
 
 Run from the job's worktree. `build.py` below is `python3 .claude/skills/wandr/skills/build/scripts/build.py`.
 
