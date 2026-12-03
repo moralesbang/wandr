@@ -665,8 +665,11 @@ test.describe('AC4/D7/E4/E9: moving a find by dragging it', () => {
       if (request.method() === 'PATCH') sent.push(request.url())
     })
     const before = await ironGateOnServer(page)
+    const marker = markerOf(page, 'Iron gate')
 
-    await dragRight(page, markerOf(page, 'Iron gate'))
+    const box = await dragRight(page, marker)
+
+    await expect.poll(async () => (await marker.boundingBox())!.x - box.x).toBeGreaterThan(40)
     await page.waitForTimeout(500)
 
     expect(sent).toHaveLength(0)
