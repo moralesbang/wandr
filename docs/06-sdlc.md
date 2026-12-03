@@ -460,13 +460,15 @@ If the work needs adjustments, Verify sends a verification report back to Build,
 
 #### Contract
 
-- **Input**: the job's `job.json`, run from the job's worktree, with `todo.md` in `ready` after the plan path and no `verification-report.md` yet. Anything else: Verify refuses, reports it and writes nothing (an existing report is handled by re-entry, below).
+- **Input**: the job's `job.json`, run from the job's worktree, with `plan.md` in `ready`, `todo.md` in `ready` with every task ticked and no F-lines (the plan path), and no `verification-report.md` yet. Anything else: Verify refuses, reports it and writes nothing (an existing report is handled by re-entry, below).
 - **Output**: `verification-report.md` and inbox entries.
 - **The oracle** is the issue (ACs, out of scope) and the spec (Decisions, Edge cases, Testing decisions, Added ACs, Out of scope). `plan.md` and `todo.md` are intent, never evidence. The inbox is read only so nothing is reported twice.
 
 #### The verifier
 
-The `/wandr:verify` session is the **orchestrator**. It dispatches **one fresh subagent** with model **Opus** and effort **medium**, one that never saw the build, and gives it only the issue, the spec and the diff `main...HEAD`. The subagent returns its verdicts. The orchestrator writes the report and the inbox.
+The `/wandr:verify` session is the **orchestrator**. It dispatches **one fresh subagent**, the plugin's **`wandr:verifier` agent** (model **Opus**, effort **medium**), one that never saw the build, and gives it only the issue, the spec, the inbox (to avoid repeats) and the diff from the merge base with `origin/<base>` to `HEAD` (local `main` may be stale). The agent has no `Edit` or `Write` (its tools are `Read`, `Grep`, `Glob` and `Bash`), and its body limits `Bash` to git reads and search: a plugin agent can't set `permissionMode`, so that limit is an instruction, not a guarantee. It never reads `plan.md` or `todo.md`. It is dispatched without a `name`, so it is never a teammate.
+
+The verifier returns the report's verdicts and findings, and its inbox entries. The orchestrator writes them, unchanged: a script in the skill folder checks the report against the spec (one verdict per AC, edge case and decision, every finding linked to its items) and the orchestrator sends any failure back to the verifier, never changing a verdict itself. Issue ACs the spec never cited are the verifier's to list; no script can see them.
 
 #### Evidence
 
@@ -516,14 +518,16 @@ Status: fixes-needed · Issue: moralesbang/wandr#42 · Spec: spec.md
 - What: concurrent logins seem handled, but no test at the `auth` unit seam asserts it.
 ```
 
-Build's one-shot path turns the Findings into the F-lines of `todo.md`.
+Build's one-shot path turns the Findings into the F-lines of `todo.md`, reading each heading, so it is always `### F<k> · <not met | unproven> · <item>`. One finding may name several items when one fix closes them all.
 
 #### Process
 
 1. **Check** the input.
-2. **Verify.** Dispatch the verifier.
-3. **Write** the report and the inbox entries.
-4. **Stop.** Name the next step, `/wandr:build` (`fixes-needed`) or `/wandr:ship` (`passed`), and end the turn.
+2. **Begin.** Write the report's status line, `verifying`, before the work.
+3. **Verify.** Dispatch the verifier.
+4. **Write** the report and check it; then the inbox entries.
+5. **Close.** Last, the script sets the status the findings decide: `fixes-needed` when there is any, `passed` otherwise. The agent never picks it.
+6. **Stop.** Name the next step, `/wandr:build` (`fixes-needed`) or `/wandr:ship` (`passed`), and end the turn.
 
 #### Status
 
