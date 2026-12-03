@@ -122,7 +122,8 @@ def validate(issue, outcome):
         if data["headRefName"] != branch:
             stop("refused", f"PR #{pr} is for {data['headRefName']}, not the job's branch {branch}")
         if tip and tip != data["headRefOid"]:
-            stop("refused", f"{branch} is at {tip[:7]} but PR #{pr} merged {data['headRefOid'][:7]}; commits would be lost")
+            stop("refused", f"{branch} is at {tip[:7]} but PR #{pr} merged {data['headRefOid'][:7]}; "
+                            "the local branch is behind or has commits the PR didn't merge")
     elif pr:
         data = read_pr(pr)
         if data["state"] != "CLOSED":
