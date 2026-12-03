@@ -524,6 +524,40 @@ test.describe('AC3: a find opens from its marker or its row', () => {
   })
 })
 
+test.describe('D1/D4: editing an open find', () => {
+  test('Edit saves a new note, Cancel keeps the old one, a failure keeps the draft', async ({
+    page,
+  }) => {
+    await seed(page)
+    let failing = true
+    await page.route('**/api/walks/*/finds/*', (route) => {
+      if (route.request().method() === 'PATCH' && failing) return route.fulfill({ status: 500 })
+      return route.continue()
+    })
+    await page.getByRole('list').getByRole('button', { name: 'Iron gate' }).click()
+
+    await page.getByRole('button', { name: 'Edit', exact: true }).click()
+    await expect(page.getByRole('heading', { name: 'What did you find?' })).toBeVisible()
+    await expect(page.getByLabel('Note')).toHaveValue('Iron gate\nwith a second line')
+    await page.getByRole('button', { name: 'Cancel', exact: true }).click()
+    await expect(page.getByText('with a second line')).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'What did you find?' })).toHaveCount(0)
+
+    await page.getByRole('button', { name: 'Edit', exact: true }).click()
+    await page.getByLabel('Note').fill('Iron gate, rusted')
+    await page.getByRole('button', { name: 'Save', exact: true }).click()
+    await expect(page.getByRole('alert')).toContainText("Couldn't save.")
+    await expect(page.getByLabel('Note')).toHaveValue('Iron gate, rusted')
+
+    failing = false
+    await page.getByRole('button', { name: 'Try again' }).click()
+
+    await expect(page.getByRole('heading', { name: 'What did you find?' })).toHaveCount(0)
+    await expect(page.getByRole('heading', { name: 'Iron gate, rusted', level: 2 })).toBeVisible()
+    await expect(page.getByRole('heading', { name: '2 finds' })).toBeVisible()
+  })
+})
+
 const titleField = (page: Page) => page.getByLabel('Title')
 const dateField = (page: Page) => page.getByLabel('Date')
 

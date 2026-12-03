@@ -1,1 +1,4 @@
-export type OpenFindProps = { find: { title: string; note: string | null } }
+export type OpenFindProps = {
+  walkId: string
+  find: { id: string; title: string; note: string | null }
+}
