@@ -1,7 +1,7 @@
 import { createRoute, OpenAPIHono, z } from '@hono/zod-openapi'
-import { NewFind, Walk } from '@wandr/contract'
+import { FindChanges, NewFind, Walk } from '@wandr/contract'
 import { requireSession, type SessionEnv } from '../auth/require-session.ts'
-import { createFind } from '../db/finds.ts'
+import { createFind, updateFind } from '../db/finds.ts'
 import { error, json, orNotFound } from './openapi-helpers.ts'
 
 const walkParams = { params: z.object({ walkId: z.string() }) }
@@ -24,7 +24,31 @@ const createFindRoute = createRoute({
   },
 })
 
-export const findsRoutes = new OpenAPIHono<SessionEnv>().openapi(createFindRoute, async (c) => {
-  const { walkId } = c.req.valid('param')
-  return c.json(orNotFound(await createFind(c.var.userId, walkId, c.req.valid('json'))), 201)
+const updateFindRoute = createRoute({
+  method: 'patch',
+  path: '/api/walks/{walkId}/finds/{findId}',
+  summary: "Edit a find's position or note",
+  security: [{ session: [] }],
+  middleware: [requireSession] as const,
+  request: {
+    params: z.object({ walkId: z.string(), findId: z.string() }),
+    body: { content: { 'application/json': { schema: FindChanges } }, required: true },
+  },
+  responses: {
+    200: json(Walk, 'The walk with the find as it now is'),
+    400: error('Invalid fields'),
+    401: error('No valid session'),
+    404: error('No such find on a walk of yours'),
+  },
 })
+
+export const findsRoutes = new OpenAPIHono<SessionEnv>()
+  .openapi(createFindRoute, async (c) => {
+    const { walkId } = c.req.valid('param')
+    return c.json(orNotFound(await createFind(c.var.userId, walkId, c.req.valid('json'))), 201)
+  })
+  .openapi(updateFindRoute, async (c) => {
+    const { walkId, findId } = c.req.valid('param')
+    const changes = c.req.valid('json')
+    return c.json(orNotFound(await updateFind(c.var.userId, walkId, findId, changes)), 200)
+  })

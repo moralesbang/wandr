@@ -116,3 +116,162 @@ describe('AC4: GET /api/walks/:walkId returns the finds in the order they were c
     expect(listed.map(({ note }) => note)).toEqual(['First', 'Second'])
   })
 })
+
+const updateFind = (cookie: string, walkId: string, findId: string, body: unknown) =>
+  app.request(`/api/walks/${walkId}/finds/${findId}`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', Cookie: cookie },
+    body: JSON.stringify(body),
+  })
+
+const rowOf = async (findId: string) => {
+  const [row] = await db.select().from(finds).where(eq(finds.id, findId))
+  return row
+}
+
+describe('AC2: PATCH /api/walks/:walkId/finds/:findId edits a find', () => {
+  test('a new note gives 200 with the whole walk, the note trimmed and stored', async () => {
+    const { userId, cookie } = await signInAs()
+    const walk = await insertWalk(userId, { title: 'Canal loop', walkedOn: '2026-11-21' })
+    const find = await insertFind(walk.id, { lat: 51.5, lng: -0.12, note: 'A red door' })
+
+    const response = await updateFind(cookie, walk.id, find.id, { note: '  A blue door  ' })
+
+    expect(response.status).toBe(200)
+    expect(await response.json()).toEqual({
+      id: walk.id,
+      title: 'Canal loop',
+      date: '2026-11-21',
+      finds: [{ id: find.id, lat: 51.5, lng: -0.12, note: 'A blue door', photoId: null }],
+      route: [],
+      link: null,
+    })
+    expect(await rowOf(find.id)).toMatchObject({ lat: 51.5, lng: -0.12, note: 'A blue door' })
+  })
+
+  test('a new position alone gives 200 and keeps the note', async () => {
+    const { userId, cookie } = await signInAs()
+    const walk = await insertWalk(userId)
+    const find = await insertFind(walk.id, { lat: 51.5, lng: -0.12, note: 'A red door' })
+
+    const response = await updateFind(cookie, walk.id, find.id, { lat: -33.9, lng: 151.2 })
+
+    expect(response.status).toBe(200)
+    const { finds: listed } = (await response.json()) as Walk
+    expect(listed).toEqual([
+      { id: find.id, lat: -33.9, lng: 151.2, note: 'A red door', photoId: null },
+    ])
+    expect(await rowOf(find.id)).toMatchObject({ lat: -33.9, lng: 151.2, note: 'A red door' })
+  })
+
+  test('a new position with a new note gives 200 and stores both', async () => {
+    const { userId, cookie } = await signInAs()
+    const walk = await insertWalk(userId)
+    const find = await insertFind(walk.id, { lat: 51.5, lng: -0.12, note: 'A red door' })
+
+    const response = await updateFind(cookie, walk.id, find.id, {
+      lat: -33.9,
+      lng: 151.2,
+      note: 'Moved',
+    })
+
+    expect(response.status).toBe(200)
+    const { finds: listed } = (await response.json()) as Walk
+    expect(listed).toEqual([{ id: find.id, lat: -33.9, lng: 151.2, note: 'Moved', photoId: null }])
+    expect(await rowOf(find.id)).toMatchObject({ lat: -33.9, lng: 151.2, note: 'Moved' })
+  })
+
+  test('E6: an empty body gives 200 with the walk unchanged', async () => {
+    const { userId, cookie } = await signInAs()
+    const walk = await insertWalk(userId)
+    const find = await insertFind(walk.id)
+    const before = await (
+      await app.request(`/api/walks/${walk.id}`, { headers: { Cookie: cookie } })
+    ).json()
+
+    const response = await updateFind(cookie, walk.id, find.id, {})
+
+    expect(response.status).toBe(200)
+    expect(await response.json()).toEqual(before)
+  })
+
+  test.each([
+    ['a null note', { note: null }],
+    ['an empty note', { note: '' }],
+    ['a whitespace-only note', { note: '   ' }],
+  ])('D3: %s on a find with no photo gets 400 at note and changes nothing', async (_case, body) => {
+    const { userId, cookie } = await signInAs()
+    const walk = await insertWalk(userId)
+    const find = await insertFind(walk.id, { note: 'A red door', photoId: null })
+
+    const response = await updateFind(cookie, walk.id, find.id, { lat: 1, lng: 2, ...body })
+
+    expect(response.status).toBe(400)
+    const { error } = (await response.json()) as ErrorBody
+    expect(error.code).toBe('bad_request')
+    expect(error.issues).toEqual([{ path: ['note'], message: NOTE_OR_PHOTO }])
+    expect(await rowOf(find.id)).toEqual(find)
+  })
+
+  test('E5: clearing the note of a find with a photo gives 200, the photo kept', async () => {
+    const { userId, cookie } = await signInAs()
+    const walk = await insertWalk(userId)
+    const photoId = crypto.randomUUID()
+    const find = await insertFind(walk.id, { note: 'A red door', photoId })
+
+    const response = await updateFind(cookie, walk.id, find.id, { note: null })
+
+    expect(response.status).toBe(200)
+    const { finds: listed } = (await response.json()) as Walk
+    expect(listed).toEqual([{ id: find.id, lat: find.lat, lng: find.lng, note: null, photoId }])
+    expect(await rowOf(find.id)).toMatchObject({ note: null, photoId })
+  })
+
+  test.each([
+    ['only a latitude', { lat: 10 }, ['lng']],
+    ['only a longitude', { lng: 10 }, ['lat']],
+  ])('E2: %s gets 400 at the missing field and changes nothing', async (_case, body, path) => {
+    const { userId, cookie } = await signInAs()
+    const walk = await insertWalk(userId)
+    const find = await insertFind(walk.id)
+
+    const response = await updateFind(cookie, walk.id, find.id, body)
+
+    expect(response.status).toBe(400)
+    const { error } = (await response.json()) as ErrorBody
+    expect(error.issues).toEqual([{ path, message: SPOT }])
+    expect(await rowOf(find.id)).toEqual(find)
+  })
+})
+
+describe('D5: PATCH of a find that is not yours gets the same 404 as an unknown one', () => {
+  type Target = { walkId: string; findId: string }
+  test.each<[string, (own: Target) => Promise<Target>]>([
+    ['a malformed walkId', async (own) => ({ ...own, walkId: 'not-a-uuid' })],
+    ['a malformed findId', async (own) => ({ ...own, findId: 'not-a-uuid' })],
+    [
+      'E8: an unknown findId under your walk',
+      async (own) => ({ ...own, findId: crypto.randomUUID() }),
+    ],
+    [
+      "AC5: another walk's find under your walk",
+      async (own) => {
+        const { userId } = await signInAs()
+        const other = await insertFind((await insertWalk(userId)).id)
+        return { ...own, findId: other.id }
+      },
+    ],
+  ])('%s gets 404 and changes nothing', async (_case, targetOf) => {
+    const { userId, cookie } = await signInAs()
+    const walk = await insertWalk(userId)
+    const find = await insertFind(walk.id)
+    const target = await targetOf({ walkId: walk.id, findId: find.id })
+    const before = await db.select().from(finds)
+
+    const response = await updateFind(cookie, target.walkId, target.findId, { note: 'Taken' })
+
+    expect(response.status).toBe(404)
+    expect(await response.json()).toEqual(NOT_FOUND)
+    expect(await db.select().from(finds)).toEqual(before)
+  })
+})

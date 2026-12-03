@@ -26,6 +26,10 @@ const FIXTURES: Record<string, Fixture> = {
     params: ({ walkId }) => ({ walkId }),
     body: { lat: 51.5, lng: -0.1, note: 'Slipped in' },
   },
+  'PATCH /api/walks/{walkId}/finds/{findId}': {
+    params: ({ walkId, findId }) => ({ walkId, findId }),
+    body: { lat: 10, lng: 10, note: 'Taken over' },
+  },
 }
 
 type Operation = { security?: Record<string, unknown>[] }
