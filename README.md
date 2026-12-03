@@ -11,7 +11,7 @@ A portfolio project, built to practice senior software engineering with AI-assis
 - [Design brief](docs/03-design-brief.md): how Wandr feels, speaks and looks, and the UX problems its design must solve.
 - [Flows](docs/04-flows.md): the MVP's screens, how people move through them, and what each shows in every state.
 - [Architecture](docs/05-architecture.md): how Wandr is built, its data and API, and why each piece was chosen.
-- [Decisions](docs/decisions/README.md): the local reasons behind its code, which its `Why:` comments point to.
+- [ADRs](docs/adr/): the decisions that are hard to reverse, surprising without context and the result of a real trade-off.
 - [Knowledge](knowledge/README.md): the standards its code is written to.
 
 ## Run it locally
