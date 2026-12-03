@@ -66,6 +66,16 @@ def reachable(graph, start):
     return seen
 
 
+def graph_of(found):
+    return {tid: blockers(task) & found.keys() for tid, task in found.items()}
+
+
+def parallel(found, graph, a, b):
+    """Two tasks can run together when neither reaches the other and they share no files."""
+    independent = a not in reachable(graph, b) and b not in reachable(graph, a)
+    return independent and not files(found[a]) & files(found[b])
+
+
 def check(folder):
     spec, plan = read(folder, "spec.md"), read(folder, "plan.md")
     inbox = (folder / "inbox.md").read_text() if (folder / "inbox.md").exists() else ""
@@ -93,7 +103,7 @@ def check(folder):
     for uncovered in sorted(spec_ids - closed):
         fails.append(f"{uncovered} is in no task's Closes")
 
-    graph = {tid: blockers(task) & found.keys() for tid, task in found.items()}
+    graph = graph_of(found)
     for tid in graph:
         if tid in reachable(graph, tid):
             fails.append(f"Blocked by has a cycle through {tid}")
@@ -118,8 +128,7 @@ def check(folder):
         sys.exit(1)
 
     for a, b in combinations(found, 2):
-        independent = a not in reachable(graph, b) and b not in reachable(graph, a)
-        if independent and not files(found[a]) & files(found[b]):
+        if parallel(found, graph, a, b):
             print(f"parallel: {a} {b}")
     print("ok")
 

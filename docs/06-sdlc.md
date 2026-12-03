@@ -387,11 +387,13 @@ Implement the plan, test first. The plan breaks the job into tasks, so this stag
 
 The `/wandr:build` session is the **orchestrator**: it never writes code. It dispatches **one fresh subagent per task**, giving it only that task's section of `plan.md` and the spec, and it ticks `todo.md` when the task lands green. The human talks only to the orchestrator.
 
+Every task, finding and suite fix runs as the plugin's **`wandr:task` agent**. Its body carries the task loop, which a teammate receives as part of its system prompt; the brief, from the skill's `template.md`, carries only the task. A subagent starts in the orchestrator's directory whatever the worktree, so the brief names the task's worktree by its absolute path, and every edit and command happens there. A script in the skill folder routes the build, picks each wave, ticks `todo.md` and creates the task worktrees.
+
 **Only the orchestrator writes the job folder** (`todo.md`, `inbox.md`). Task worktrees have no `.jobs` link: a subagent puts its inbox entries in its report, and the orchestrator appends them.
 
 **Waves.** The orchestrator takes the *ready* tasks (every `Blocked by` ticked) that the plan allows to run together, and launches them as a **wave** of up to **3** subagents:
 
-1. Each subagent works in its own worktree, branched from the tip of the job's branch. Build creates and merges these worktrees itself with git; it doesn't rely on automatic worktree isolation.
+1. Each subagent works in its own worktree, `.claude/worktrees/<n>-<slug>--<task>` on the branch `<job-branch>--<task>`, branched from the tip of the job's branch. Build creates and merges these worktrees itself with git; it doesn't rely on automatic worktree isolation.
 2. A task with no partner in its wave runs alone, the same way.
 3. Before reporting done, each subagent merges the tip of the job's branch into its own branch and runs its tests again, so it resolves conflicts with the task's context at hand[2].
 4. The orchestrator integrates the task branches into the job's branch **one at a time**, running the tests after each merge, so a broken merge points to one task.
@@ -405,7 +407,7 @@ The `/wandr:build` session is the **orchestrator**: it never writes code. It dis
 - **Direct questions** to the owner of a file, instead of editing it.
 - **Never**: editing another task's files, or changing a shared contract by agreement between teammates. That goes to the orchestrator, which sends it to the inbox.
 
-Teammates copy the lead on every message. Teammates don't load a subagent definition's skills, so each task's prompt tells the teammate to run `tdd` itself. Agent teams are enabled in `.claude/settings.json`; with them on, any subagent spawned with a `name` becomes a teammate, so the other stages spawn their subagents without one. If agent teams aren't enabled, the wave runs without communication and Build says so; it never fails because of it.
+Teammates copy the lead on every message. Teammates don't load a subagent definition's skills, so the `wandr:task` agent's body tells it to run `tdd` itself. Agent teams are enabled in `.claude/settings.json`; with them on, any subagent spawned with a `name` becomes a teammate, so the other stages spawn their subagents without one. If agent teams aren't enabled, the wave runs without communication and Build says so; it never fails because of it.
 
 #### The task loop
 
@@ -420,21 +422,21 @@ Every subagent follows Matt Pocock's `tdd` skill as is[2]:
 
 **Per task**: typecheck, the affected tests and lint. Then one commit with the `commit-name` skill, given the issue, the task's ID and why (e.g. `feat(auth): login returns a session (T2)`, with `Refs: #42`).
 
-**Stuck.** There is no retry counter: the subagent iterates until green. When it can't move forward (no new hypothesis, can't reproduce the failure) it runs `diagnosing-bugs`. If that stops too, it reports to the orchestrator what it tried, its ranked hypotheses and what it needs from the human, and Build becomes `needs-you`. The human decides with the orchestrator, which dispatches the task again. A high `maxTurns` is the safety net: reaching it counts as a stop. When a task stops inside a wave, its sibling tasks finish and integrate before the orchestrator stops.
+**Stuck.** There is no retry counter: the subagent iterates until green. When it can't move forward (no new hypothesis, can't reproduce the failure) it runs `diagnosing-bugs`. If that stops too, it reports to the orchestrator what it tried, its ranked hypotheses and what it needs from the human, and Build becomes `needs-you`. The human decides with the orchestrator, which dispatches the task again with the decision in its brief. The `maxTurns` of `wandr:task` is the safety net, and reaching it counts as a stop. The docs guarantee it only for a subagent; for a teammate it is not documented. When a task stops inside a wave, its sibling tasks finish and integrate before the orchestrator stops.
 
 #### Closing the build
 
-1. **Full suite**, once, after every task is ticked. If it's red, the orchestrator dispatches a fix subagent: first a test that reproduces the failure (if none does yet), then the fix. Same stuck rule.
+1. **Full suite**, once, after every task is ticked: the root `typecheck`, `lint`, `test` and `e2e` scripts of `package.json`, with the services up for `e2e`. If it's red, the orchestrator dispatches a fix subagent: first a test that reproduces the failure (if none does yet), then the fix. Same stuck rule.
 2. **Review**, once per issue, over the whole diff of the branch (`main...HEAD`), in a fresh subagent that didn't write the code. Only the **Standards** axis of Matt Pocock's `pocock-review`[2]; the Spec axis is Verify's job:
    - violations of `knowledge/standards/`, citing the rule;
    - Fowler's baseline smells (the repo's standards win over them; tooling-enforced rules are skipped);
    - simplification opportunities.
-3. **Apply.** Behavior-preserving changes (simplify, rename, remove duplication) are applied with the existing tests untouched and green, in `refactor:` commits. A change that needs a test to change isn't a refactor of this step: redesigns and behavior changes go to the inbox as `follow-up` or `weak-spot`.
+3. **Apply.** The same subagent applies what it found. Behavior-preserving changes (simplify, rename, remove duplication) are applied with the existing tests untouched and green, in `refactor:` commits. A change that needs a test to change isn't a refactor of this step: redesigns and behavior changes go to the inbox as `follow-up` or `weak-spot`.
 4. **Stop.** Status `ready`, name the next step, `/wandr:verify`, and end the turn.
 
 #### The one-shot path
 
-With `verification-report.md` in `fixes-needed`, Build first appends the report's findings to `todo.md` as `F1…Fn` lines and sets the status back to `building`. Each finding is a task, run **sequentially**, with no waves: a test that reproduces it, then the fix, then its commit, then its line is ticked. Then the full suite and a review of **only the fixes' diff**. The verification budget is spent, so it ends `ready` and names `/wandr:ship`. The path is done when every F-line is ticked: a later `/wandr:build` reports it and runs nothing.
+With `verification-report.md` in `fixes-needed`, Build first appends the report's findings to `todo.md` as `F1…Fn` lines and sets the status back to `building`. Each finding is a task, run **sequentially** in the job's worktree, with no waves: a test that reproduces it, then the fix, then its commit (citing the finding, e.g. `(F1)`), then its line is ticked. Then the full suite and a review of **only the fixes' diff**, from the commit before the first one that cites a finding. The verification budget is spent, so it ends `ready` and names `/wandr:ship`. The path is done when every F-line is ticked and the status is `ready`: a later `/wandr:build` reports it and runs nothing.
 
 #### Status
 
