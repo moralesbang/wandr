@@ -22,7 +22,7 @@ Run from the job's worktree. Commit only through `wandr:commit-name`, as it retu
    | --- | --- |
    | none | 3 |
    | open (draft or ready for review) | 6 |
-   | merged | report it and the next step: `/retro`, triage the inbox, then `/wandr:teardown <n> --merged`; stop |
+   | merged | report it and the next step: `/retro`, then `/wandr:teardown <n> --merged`; stop |
    | closed, not merged | report it and stop: reopening it, or closing the job with `/wandr:teardown <n> --abandoned`, is the human's call |
 
    Done when the state sends you to a step.

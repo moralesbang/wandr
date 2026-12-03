@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Close a wandr job: remove its worktree, branches and job files, keeping job.json as a record.
+"""Close a wandr job: remove its worktree and branches, leaving the job folder whole as its record.
 
 Usage:
   teardown.py check <issue> --merged|--abandoned   Say what would be removed, or why the job can't be closed. Changes nothing.
@@ -7,13 +7,13 @@ Usage:
 
 Runs from anywhere in the repository: it resolves the main checkout itself.
 
-Refuses while inbox.md has `open` entries, while the worktree has uncommitted changes, when the job is already
-closed, and:
+Refuses while the worktree has uncommitted changes, when the job is already closed, and:
   --merged     unless job.json has a `pr` that gh reports MERGED, whose head is the job's branch and whose head
                commit is the local branch's tip.
   --abandoned  when job.json has a `pr` that is not CLOSED.
 
-`run` removes, in order: the worktree, the local branch, the remote branch, the job folder's files except job.json.
+`run` removes, in order: the worktree, the local branch, the remote branch. It writes nothing in the job folder
+but `closed` and `outcome` in job.json; inbox.md stays for the human to triage whenever they choose.
 Each check applies only while its object exists, so a cut run can be run again to finish.
 
 Prints the details, then `ok` as the last line, on success. Prints `refused: <reason>` or `failed: <reason>` and
@@ -21,15 +21,12 @@ exits 1 otherwise.
 """
 
 import json
-import re
-import shutil
 import subprocess
 import sys
 from datetime import date
 from pathlib import Path
 
 REMOTE = "origin"
-OPEN_ENTRY = re.compile(r"^### (\d+) · \S+ · open\s*$", re.M)
 
 
 def run(*args, cwd=None):
@@ -95,12 +92,6 @@ def validate(issue, outcome):
     if "closed" in job:
         stop("refused", f"#{issue} was already closed on {job['closed']} ({job.get('outcome')})")
 
-    inbox = job_dir / "inbox.md"
-    if inbox.exists():
-        open_entries = OPEN_ENTRY.findall(inbox.read_text())
-        if open_entries:
-            stop("refused", f"{inbox} has open entries ({', '.join(open_entries)}); triage them first")
-
     branch = job["branch"]
     worktree = Path(job["worktree"])
     registered = worktree.resolve() in registered_worktrees(root)
@@ -133,10 +124,9 @@ def validate(issue, outcome):
         remote = remote_exists(root, branch)
     except RuntimeError as error:
         stop("refused", str(error))
-    files = sorted(p for p in job_dir.iterdir() if p.name != "job.json")
     return {
         "root": root, "job_dir": job_dir, "job": job, "branch": branch, "worktree": worktree,
-        "registered": registered, "tip": tip, "remote": remote, "files": files,
+        "registered": registered, "tip": tip, "remote": remote,
     }
 
 
@@ -148,9 +138,7 @@ def check(issue, outcome):
         print(f"will remove: branch {plan['branch']} ({plan['tip'][:7]})")
     if plan["remote"]:
         print(f"will remove: remote branch {REMOTE}/{plan['branch']}")
-    for path in plan["files"]:
-        print(f"will remove: {path}")
-    print(f"keep: {plan['job_dir'] / 'job.json'}\nok")
+    print(f"keep: {plan['job_dir']}\nok")
 
 
 def teardown(issue, outcome):
@@ -172,19 +160,12 @@ def teardown(issue, outcome):
         if plan["remote"]:
             run("git", "push", REMOTE, "--delete", branch, cwd=root)
             print(f"removed: remote branch {REMOTE}/{branch}")
-        step = "job files"
-        for path in plan["files"]:
-            if path.is_dir() and not path.is_symlink():
-                shutil.rmtree(path)
-            else:
-                path.unlink()
-            print(f"removed: {path}")
         step = "job.json"
         job = dict(plan["job"], closed=date.today().isoformat(), outcome=outcome)
         (job_dir / "job.json").write_text(json.dumps(job, indent=2, ensure_ascii=False) + "\n")
     except Exception as error:
         stop("failed", f"{step}: {error}; run it again to finish")
-    print(f"kept: {job_dir / 'job.json'} (closed {job['closed']}, {outcome})\nok")
+    print(f"kept: {job_dir} (closed {job['closed']}, {outcome})\nok")
 
 
 def usage():
