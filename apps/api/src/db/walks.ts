@@ -5,9 +5,9 @@ import { finds, linkFinds, links, routePoints, walks } from './schema.ts'
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
-const isUuid = (id: string) => UUID.test(id)
+export const isUuid = (id: string) => UUID.test(id)
 
-const ownWalk = (userId: string, walkId: string) =>
+export const ownWalk = (userId: string, walkId: string) =>
   and(eq(walks.id, walkId), eq(walks.userId, userId))
 
 export const findWalk = async (userId: string, walkId: string): Promise<Walk | null> => {

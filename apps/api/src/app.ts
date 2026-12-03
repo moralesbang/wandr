@@ -7,6 +7,7 @@ import { notFound, onError, validationHook } from './http/errors.ts'
 import { requestLogger } from './http/request-logger.ts'
 import { mountSpa } from './http/spa.ts'
 import { auth } from './routes/auth.ts'
+import { finds } from './routes/finds.ts'
 import { health } from './routes/health.ts'
 import { walks } from './routes/walks.ts'
 
@@ -25,6 +26,7 @@ app.openAPIRegistry.registerComponent('securitySchemes', 'session', {
 app.route('/', health)
 app.route('/', auth)
 app.route('/', walks)
+app.route('/', finds)
 
 app.all('/api/*', () => {
   throw new HTTPException(404)

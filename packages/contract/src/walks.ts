@@ -16,6 +16,43 @@ export const WalkChanges = z
   .meta({ id: 'WalkChanges' })
 export type WalkChanges = z.infer<typeof WalkChanges>
 
+const SpotMessage = 'Pick a spot on the map.'
+
+const Lat = z.number(SpotMessage).min(-90, SpotMessage).max(90, SpotMessage)
+const Lng = z.number(SpotMessage).min(-180, SpotMessage).max(180, SpotMessage)
+export const NoteOrPhotoMessage = 'A find needs a note or a photo.'
+const NoteMax = [2000, 'Keep the note under 2000 characters.'] as const
+const Note = z
+  .string()
+  .trim()
+  .max(...NoteMax)
+
+export const NewFind = z
+  .object({
+    lat: Lat,
+    lng: Lng,
+    note: z
+      .string(NoteOrPhotoMessage)
+      .trim()
+      .max(...NoteMax),
+  })
+  .refine((find) => find.note !== '', { path: ['note'], message: NoteOrPhotoMessage })
+  .meta({ id: 'NewFind' })
+export type NewFind = z.infer<typeof NewFind>
+
+export const FindChanges = z
+  .object({ lat: Lat.optional(), lng: Lng.optional(), note: Note.nullable().optional() })
+  .superRefine((changes, ctx) => {
+    if (changes.lat !== undefined && changes.lng === undefined) {
+      ctx.addIssue({ code: 'custom', path: ['lng'], message: SpotMessage })
+    }
+    if (changes.lng !== undefined && changes.lat === undefined) {
+      ctx.addIssue({ code: 'custom', path: ['lat'], message: SpotMessage })
+    }
+  })
+  .meta({ id: 'FindChanges' })
+export type FindChanges = z.infer<typeof FindChanges>
+
 export const Find = z
   .object({
     id: z.uuid(),

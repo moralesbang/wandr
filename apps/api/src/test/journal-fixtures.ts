@@ -14,7 +14,13 @@ export const insertWalk = async (
 
 export const insertFind = async (
   walkId: string,
-  values: { lat?: number; lng?: number; note?: string | null; createdAt?: Date } = {},
+  values: {
+    lat?: number
+    lng?: number
+    note?: string | null
+    photoId?: string | null
+    createdAt?: Date
+  } = {},
 ) => {
   const [find] = await db
     .insert(finds)

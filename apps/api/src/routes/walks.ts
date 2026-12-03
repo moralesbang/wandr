@@ -1,18 +1,9 @@
 import { createRoute, OpenAPIHono, z } from '@hono/zod-openapi'
-import { ErrorBody, NewWalk, Walk, WalkChanges, WalkSummary } from '@wandr/contract'
-import { HTTPException } from 'hono/http-exception'
+import { NewWalk, Walk, WalkChanges, WalkSummary } from '@wandr/contract'
 import { requireSession, type SessionEnv } from '../auth/require-session.ts'
 import { createWalk, deleteWalk, findWalk, listWalks, updateWalk } from '../db/walks.ts'
-
-const error = (description: string) => ({
-  description,
-  content: { 'application/json': { schema: ErrorBody } },
-})
-
-const json = <T extends z.ZodType>(schema: T, description: string) => ({
-  description,
-  content: { 'application/json': { schema } },
-})
+import { orNotFound } from '../http/errors.ts'
+import { error, json } from '../http/responses.ts'
 
 const walkParams = { params: z.object({ walkId: z.string() }) }
 
@@ -87,11 +78,6 @@ const deleteWalkRoute = createRoute({
     404: error('No such walk among yours'),
   },
 })
-
-const orNotFound = <T>(value: T | null) => {
-  if (!value) throw new HTTPException(404)
-  return value
-}
 
 export const walks = new OpenAPIHono<SessionEnv>()
   .openapi(listWalksRoute, async (c) => c.json(await listWalks(c.var.userId), 200))

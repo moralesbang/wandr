@@ -63,3 +63,8 @@ export const onError: ErrorHandler = (err, c) => {
   console.error(`${err.name}\n${frames}`)
   return c.json(errorBody('internal', MESSAGES.internal), 500)
 }
+
+export const orNotFound = <T>(value: T | null) => {
+  if (!value) throw new HTTPException(404)
+  return value
+}
