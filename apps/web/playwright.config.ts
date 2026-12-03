@@ -5,6 +5,9 @@ const ORIGIN = `https://localhost:${PORT}`
 
 export default defineConfig({
   testDir: './e2e',
+  // Each test signs up its own walker, so tests share no data.
+  fullyParallel: true,
+  workers: process.env.CI ? 4 : undefined,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,
   reporter: process.env.CI ? [['github'], ['html', { open: 'never' }]] : 'list',
