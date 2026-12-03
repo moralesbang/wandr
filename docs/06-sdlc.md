@@ -143,18 +143,20 @@ Set up a job before any work on it. It is mechanical: it doesn't judge the issue
 
 #### Contract
 
-- **Input**: an issue number `#N`. The issue must exist, be open and be a Feature. Anything else: Start refuses, reports it and creates nothing.
-- **Output**: the [job folder](#job-folder) with its [`job.json`](#jobjson), a branch and its worktree.
+- **Input**: an issue number `#N`. The issue must exist, be open and be a Feature: it has the `enhancement` label or a `[API|Web|UX|Test|Release]` title prefix, and no `epic` label. Anything else: Start refuses, reports it and creates nothing. When the job already exists, Start reports it and changes nothing.
+- **Output**: the [job folder](#job-folder) with its [`job.json`](#jobjson), a branch and its worktree in `.claude/worktrees/<n>-<slug>/`.
 
 #### Process
 
-1. **Check** the issue: it exists, it's open, it's a Feature.
-2. **Create** `.jobs/<n>-<slug>/` in the main checkout.
-3. **Name** the branch with the `branch-name` skill.
-4. **Branch** from `main` and create the branch's worktree.
+A Python script in the skill folder does the work, so every job is set up the same way. If it fails halfway, it removes what it created.
+
+1. **Check** the issue: it exists, it's open, it's a Feature, and it has no job yet.
+2. **Name** the branch with the `branch-name` skill. The job's `<slug>` is the part of the branch name after `<n>-`.
+3. **Create** `.jobs/<n>-<slug>/` in the main checkout.
+4. **Branch** from `origin/main` and create the branch's worktree.
 5. **Link** `.jobs` inside the worktree as a symlink to the main checkout's `.jobs`, so there is one job folder, never a copy. Relative paths work the same from both places.
 6. **Write** `job.json`.
-7. **Stop.** Name the next step, `/wandr:spec`, and end the turn.
+7. **Stop.** Name the next step, `/wandr:spec` in a new session opened in the worktree, and end the turn.
 
 ### 01 – Spec
 *Measure twice, cut once.* The issue states the intent and the acceptance criteria. Spec measures twice: it explores the repo to understand the current state of the codebase[2], then writes a structured spec before any code: what we build, how we decided to build it, and how we know it's done[1]. It is the `wandr:spec` skill of the local plugin.
@@ -607,7 +609,7 @@ The work is deterministic: a Python script in the skill folder does the cleanup,
 What more than one stage reads or writes.
 
 ### Job folder
-`.jobs/<n>-<slug>/`, where `<n>` is the issue number and `<slug>` its title in kebab case. Start creates it in the main checkout; each worktree reaches it through the `.jobs` symlink. It holds `job.json`, `spec.md`, `plan.md`, `todo.md`, `inbox.md` and `verification-report.md`.
+`.jobs/<n>-<slug>/`, where `<n>` is the issue number and `<slug>` the part of the branch name after `<n>-`. Start creates it in the main checkout; each worktree reaches it through the `.jobs` symlink. It holds `job.json`, `spec.md`, `plan.md`, `todo.md`, `inbox.md` and `verification-report.md`.
 
 `.jobs` is ignored by git, without a trailing `/` so each worktree's symlink is ignored too: it never reaches GitHub.
 
