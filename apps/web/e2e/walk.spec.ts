@@ -558,6 +558,61 @@ test.describe('D1/D4: editing an open find', () => {
   })
 })
 
+test.describe('D6/E5: deleting an open find', () => {
+  test('a failure keeps the dialog open, a 404 counts as deleted, Cancel keeps the find', async ({
+    page,
+  }) => {
+    await seed(page)
+    let mode: 'fail' | 'gone' = 'fail'
+    await page.route('**/api/walks/*/finds/*', (route) => {
+      if (route.request().method() !== 'DELETE') return route.continue()
+      return route.fulfill({ status: mode === 'fail' ? 500 : 404 })
+    })
+    const row = page.getByRole('list').getByRole('button', { name: 'Iron gate' })
+    await row.click()
+
+    await page.getByRole('button', { name: 'Delete', exact: true }).click()
+    await expect(page.getByRole('alertdialog')).toContainText('Delete this find?')
+    await expect(page.getByRole('alertdialog')).toContainText("This can't be undone.")
+    await page.getByRole('button', { name: 'Cancel', exact: true }).click()
+    await expect(heading(page)).toBeVisible()
+    await expect(page.getByRole('heading', { name: '2 finds' })).toBeVisible()
+
+    await page.getByRole('button', { name: 'Delete', exact: true }).click()
+    await page.getByRole('button', { name: 'Delete find', exact: true }).click()
+    await expect(page.getByRole('alertdialog')).toContainText(
+      "Couldn't delete the find. Try again.",
+    )
+    await expect(
+      page.getByRole('heading', { name: 'Iron gate', level: 2, includeHidden: true }),
+    ).toBeAttached()
+
+    mode = 'gone'
+    await page.getByRole('button', { name: 'Delete find', exact: true }).click()
+
+    await expect(page.getByRole('alertdialog')).toHaveCount(0)
+    await expect(heading(page)).toHaveCount(0)
+    await expect(row).toHaveCount(0)
+    await expect(page.getByRole('heading', { name: '1 find' })).toBeVisible()
+  })
+
+  test('a confirmed delete removes the find for good', async ({ page }) => {
+    await seed(page)
+    await page.getByRole('list').getByRole('button', { name: 'Iron gate' }).click()
+
+    await page.getByRole('button', { name: 'Delete', exact: true }).click()
+    await page.getByRole('button', { name: 'Delete find', exact: true }).click()
+
+    await expect(heading(page)).toHaveCount(0)
+    await expect(page.getByRole('heading', { name: '1 find' })).toBeVisible()
+    await page.reload()
+    await expect(page.getByRole('heading', { name: '1 find' })).toBeVisible({
+      timeout: 20_000,
+    })
+    await expect(page.getByRole('list').getByRole('button', { name: 'Iron gate' })).toHaveCount(0)
+  })
+})
+
 const titleField = (page: Page) => page.getByLabel('Title')
 const dateField = (page: Page) => page.getByLabel('Date')
 

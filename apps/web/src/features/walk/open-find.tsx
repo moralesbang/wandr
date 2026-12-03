@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useUpdateFind } from '@/api/finds/use-update-find'
 import { Button } from '@/components/ui/button'
+import { DeleteFindDialog } from './delete-find-dialog'
 import { FindForm } from './find-form'
 import type { OpenFindProps } from './open-find.types'
 
@@ -24,9 +25,12 @@ export const OpenFind = ({ walkId, find }: OpenFindProps) => {
         {find.title}
       </h2>
       {find.note && <p className="whitespace-pre-wrap">{find.note}</p>}
-      <Button type="button" variant="outline" className="self-start" onClick={() => setEditing(true)}>
-        Edit
-      </Button>
+      <div className="flex gap-2">
+        <Button type="button" variant="outline" onClick={() => setEditing(true)}>
+          Edit
+        </Button>
+        <DeleteFindDialog walkId={walkId} findId={find.id} />
+      </div>
     </section>
   )
 }
