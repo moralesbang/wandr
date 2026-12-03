@@ -557,17 +557,17 @@ It takes ideas from Claude Code's native `/ship` (watch the pull request, never 
 #### Process
 
 1. **Check** the input.
-2. **Rebase** onto `main`. ADRs whose number clashes with `main` are renumbered and committed with `commit-name` (see [ADRs](#adrs)). On a conflict, Ship resolves it and runs the affected tests: green, it goes on and writes a `weak-spot` to the inbox; red, it stops with `needs-you`.
-3. **Open** the pull request as a **draft**. The body is written with Matt Pocock's `pr` skill[2] (Summary, Evidence, Merge Danger), plus `Closes #N`. The verification report doesn't go into it.
+2. **Rebase** onto `origin/main`, freshly fetched (the local `main` may be stale). ADRs the branch adds whose number `main` already took are renumbered by the skill's script, which also fixes references to the old file name, and committed with `commit-name` (see [ADRs](#adrs)): git sees no conflict there, since the slugs differ. On a conflict, Ship resolves it and runs the affected tests: green, it goes on and writes a `weak-spot` to the inbox; red, it aborts the rebase and stops with `needs-you`.
+3. **Open** the pull request as a **draft**, after pushing the branch (with `--force-with-lease`: a cut turn may have pushed it before the rebase, and with no pull request its history isn't shared yet). The title is a Conventional Commits header with `commit-name`'s types (e.g. `feat(auth): lock the account after failed sign-ins`). The body is written with Matt Pocock's `pr` skill[2] (Summary, Evidence, Merge Danger), plus `Closes #N`. The verification report doesn't go into it, and neither the title nor the body carries an attribution line.
 4. **Record** the pull request's number as `pr` in `job.json`.
-5. **Watch.** Ship binds the pull request to its session and turns on the desktop app's **Auto-fix**, which wakes the session on a red CI, a conflict or a review comment. Outside the desktop app, Ship asks the human to type `/steward` instead.
-6. **Ready.** When CI is green, Ship marks the pull request *ready for review* and tells the human.
+5. **Watch.** Ship binds the pull request to its session and turns on the desktop app's **Auto-fix**, which wakes the session on a red CI, a conflict or a review comment. Outside the desktop app, or when Auto-fix can't be turned on, Ship asks the human to type `/steward` instead. Ship never turns on auto-merge.
+6. **Ready.** Auto-fix wakes the session on failures, never on a green CI, and Ship never polls CI. So Ship reads the pull request's checks once, when it opens it, on every wake-up and on every re-entry, after renumbering any ADR that a later merge into `main` made clash: all green, it marks the pull request *ready for review* and tells the human; still running, it tells the human the pull request stays a draft and to run `/wandr:ship` again once CI is green.
 
 #### Fixes
 
-Each red CI, conflict or batch of review comments goes to a **subagent** with only the failure or the comments and the diff. These are usually small, so it fixes them with Claude Code's general knowledge: neither `tdd` nor `diagnosing-bugs` is required. Every commit goes through `commit-name`. If the subagent can't solve it, Ship stops with `needs-you` and says what it tried.
+Each red CI, conflict or batch of review comments goes to a **subagent**, spawned without a name so it doesn't join the agent team, with only the failure or the comments and the diff. These are usually small, so it fixes them with Claude Code's general knowledge: neither `tdd` nor `diagnosing-bugs` is required. Every commit goes through `commit-name` and is pushed as is. Once the pull request exists, its history is shared: a conflict with `main` is resolved by merging `origin/main` into the branch, never by rebasing. If the subagent can't solve it, Ship stops with `needs-you` and says what it tried.
 
-**Review comments.** Each comment ends either fixed in code or answered in the pull request. A comment that would open scope or reopen the spec is answered as a follow-up and written to the inbox, never implemented. What the human chooses to take on later is an issue they file, not work for Ship.
+**Review comments.** Each comment ends in exactly one outcome, replied in its thread: fixed in a commit, answered, or answered as a follow-up. A comment that would open scope or reopen the spec is answered as a follow-up and written to the inbox, never implemented. What the human chooses to take on later is an issue they file, not work for Ship.
 
 #### Status
 
@@ -575,12 +575,12 @@ The status is the pull request's state on GitHub, plus `needs-you`, which Ship r
 
 | Status | Next action for the human |
 | --- | --- |
-| `draft` | Nothing: Ship is working on CI |
+| `draft` | Nothing while Ship fixes CI; once CI is green, run `/wandr:ship` again if Ship said the pull request stays a draft |
 | `needs-you` | Talk to Ship about the fix or the conflict it couldn't solve, and decide |
 | `ready-for-review` | Review the pull request (see [Where you step in](#how-to-use)) |
 | `merged` | Run `/retro`, triage the inbox, then `/wandr:teardown <n> --merged` |
 
-**Re-entry.** When `job.json` already has a `pr`, `/wandr:ship` opens no new pull request: it binds the existing one again and continues from its state.
+**Re-entry.** When `job.json` already has a `pr`, or `gh` finds a pull request for the job's branch that a cut turn left unrecorded (Ship records it then), `/wandr:ship` opens no new pull request: it binds the existing one again and continues from its state. A draft with CI green is marked ready; a merged one names the post-ship steps; a closed one is the human's call.
 
 #### Not in scope (deliberately left out)
 Merging, a review of its own, release, deploy and staged rollouts (Addy Osmani's `shipping-and-launch`[1]: feature flags, canaries, rollback plans), and the job's cleanup (that's [teardown](#teardown)).
