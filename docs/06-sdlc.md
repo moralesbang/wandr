@@ -423,7 +423,7 @@ Every subagent follows Matt Pocock's `tdd` skill as is[2]:
 #### Closing the build
 
 1. **Full suite**, once, after every task is ticked. If it's red, the orchestrator dispatches a fix subagent: first a test that reproduces the failure (if none does yet), then the fix. Same stuck rule.
-2. **Review**, once per issue, over the whole diff of the branch (`main...HEAD`), in a fresh subagent that didn't write the code. Only the **Standards** axis of Matt Pocock's `code-review`[2]; the Spec axis is Verify's job:
+2. **Review**, once per issue, over the whole diff of the branch (`main...HEAD`), in a fresh subagent that didn't write the code. Only the **Standards** axis of Matt Pocock's `pocock-review`[2]; the Spec axis is Verify's job:
    - violations of `knowledge/standards/`, citing the rule;
    - Fowler's baseline smells (the repo's standards win over them; tooling-enforced rules are skipped);
    - simplification opportunities.
