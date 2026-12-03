@@ -3,9 +3,75 @@
 ## How to use
 One job is one Feature issue. Each stage runs in a **new session**: the artifacts in the job folder are the handoff, and no stage needs another stage's conversation. Ship's session is the exception that stays alive: it watches the pull request, and the retro runs there.
 
-```text
-/wandr:start <n> → /spec → /plan → /build → /verify → (/build) → /ship
-  → your review → merge → /retro → /wandr:teardown <n> --merged
+```mermaid
+flowchart TB
+    subgraph Pipeline["🧩 wandr plugin · a new session per stage"]
+        direction LR
+        Start["/wandr:start #lt;n#gt;"]
+        Spec["/wandr:spec"]
+        Plan["/wandr:plan"]
+        Build["/wandr:build"]
+        Verify["/wandr:verify"]
+        Ship["/wandr:ship"]
+
+        Start --> Spec
+        Spec -->|"✅ you approve"| Plan
+        Plan -->|"✅ you approve"| Build
+        Build -->|"ready"| Verify
+        Verify -->|"fixes-needed"| Build
+        Build -->|"fixes applied"| Ship
+        Verify -->|"passed"| Ship
+    end
+
+    subgraph Human["👤 You"]
+        direction LR
+        Review(["Review the PR"])
+        Merge(["Merge"])
+        Review --> Merge
+    end
+
+    subgraph PostShip["🧹 Post-ship · in Ship's session"]
+        direction LR
+        Retro["/retro (external skill)"]
+        Teardown["/wandr:teardown #lt;n#gt; --merged"]
+        Retro --> Teardown
+    end
+
+    Pipeline -->|"PR ready for review"| Human
+    Human -->|"merged"| PostShip
+
+    classDef start fill:#f1f5f9,stroke:#475569,stroke-width:2px,color:#0f172a
+    classDef spec fill:#ede9fe,stroke:#7c3aed,stroke-width:2px,color:#4c1d95
+    classDef plan fill:#cffafe,stroke:#0891b2,stroke-width:2px,color:#164e63
+    classDef build fill:#dbeafe,stroke:#2563eb,stroke-width:2px,color:#1e3a8a
+    classDef verify fill:#fef3c7,stroke:#d97706,stroke-width:2px,color:#78350f
+    classDef ship fill:#dcfce7,stroke:#16a34a,stroke-width:2px,color:#14532d
+    classDef human fill:#fce7f3,stroke:#db2777,stroke-width:2px,color:#831843
+    classDef post fill:#f1f5f9,stroke:#64748b,stroke-width:2px,stroke-dasharray:5 5,color:#334155
+    class Start start
+    class Spec spec
+    class Plan plan
+    class Build build
+    class Verify verify
+    class Ship ship
+    class Review,Merge human
+    class Retro,Teardown post
+
+    style Pipeline fill:#f8fafc,stroke:#94a3b8,stroke-width:1px,color:#0f172a
+    style Human fill:#fdf2f8,stroke:#f9a8d4,stroke-width:1px,color:#831843
+    style PostShip fill:#f8fafc,stroke:#cbd5e1,stroke-width:1px,stroke-dasharray:4 4,color:#334155
+
+    linkStyle 0 stroke:#475569,stroke-width:2px
+    linkStyle 1 stroke:#7c3aed,stroke-width:2px
+    linkStyle 2 stroke:#0891b2,stroke-width:2px
+    linkStyle 3 stroke:#2563eb,stroke-width:2px
+    linkStyle 4 stroke:#dc2626,stroke-width:2px
+    linkStyle 5 stroke:#d97706,stroke-width:2px,stroke-dasharray:5 5
+    linkStyle 6 stroke:#16a34a,stroke-width:2px
+    linkStyle 7 stroke:#db2777,stroke-width:2px
+    linkStyle 8 stroke:#64748b,stroke-width:2px
+    linkStyle 9 stroke:#16a34a,stroke-width:2px
+    linkStyle 10 stroke:#db2777,stroke-width:2px
 ```
 
 **Where to look.** The first line of each artifact says what you need to do next:
