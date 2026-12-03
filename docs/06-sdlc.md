@@ -656,7 +656,7 @@ Architecture decision records follow Matt Pocock's format[2]. They live in `docs
 - **The template.** A title and one to three sentences of context, decision and why: an ADR can be a single paragraph. **Considered Options** and **Consequences** are optional sections. There is no Status field: it goes stale.
 - **Superseding.** When a decision changes, a new ADR lists the old one under Considered Options, and the old one is deleted (git keeps it).
 - **When.** Spec and Plan mark decisions as **ADR candidate**. When the human approves the spec or the plan, the stage writes the approved candidates with the `adr` skill in the job's worktree, which commits each one with `commit-name`. Build doesn't write them.
-- **Numbers.** The number is the next free one in the worktree when the ADR is written. If two jobs take the same number, Ship renumbers it when it rebases the branch onto `main`.
+- **Numbers.** The number is the next free one in the worktree when the ADR is written. If two jobs take the same number, Ship renumbers the branch's ADR: when it rebases the branch onto `main`, and again whenever it wakes while the pull request is open, since another job may merge the same number in the meantime.
 - **Readers.** Every stage respects the ADRs in the area it touches. Code doesn't point to them: agents find them in `docs/adr/`.
 
 ## Support skills
