@@ -20,14 +20,23 @@ const SpotMessage = 'Pick a spot on the map.'
 
 const Lat = z.number(SpotMessage).min(-90, SpotMessage).max(90, SpotMessage)
 const Lng = z.number(SpotMessage).min(-180, SpotMessage).max(180, SpotMessage)
-const Note = z.string().trim().max(2000, 'Keep the note under 2000 characters.')
+const NoteOrPhotoMessage = 'A find needs a note or a photo.'
+const NoteMax = [2000, 'Keep the note under 2000 characters.'] as const
+const Note = z
+  .string()
+  .trim()
+  .max(...NoteMax)
 
 export const NewFind = z
-  .object({ lat: Lat, lng: Lng, note: Note })
-  .refine((find) => find.note !== '', {
-    path: ['note'],
-    message: 'A find needs a note or a photo.',
+  .object({
+    lat: Lat,
+    lng: Lng,
+    note: z
+      .string(NoteOrPhotoMessage)
+      .trim()
+      .max(...NoteMax),
   })
+  .refine((find) => find.note !== '', { path: ['note'], message: NoteOrPhotoMessage })
   .meta({ id: 'NewFind' })
 export type NewFind = z.infer<typeof NewFind>
 
