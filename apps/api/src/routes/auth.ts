@@ -93,7 +93,6 @@ export const auth = new OpenAPIHono<SessionEnv>()
     const user = await verifyAccount(email, password)
     if (!user) {
       signInThrottle.recordFailure(email)
-      // Why: DEC-API-013
       throw new InvalidFields([{ path: [], message: "That email and password don't match." }])
     }
     signInThrottle.clear(email)

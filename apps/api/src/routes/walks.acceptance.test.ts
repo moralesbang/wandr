@@ -238,7 +238,6 @@ const patchWalk = (cookie: string, walkId: string, body: unknown) =>
 const deleteWalk = (cookie: string, walkId: string) =>
   app.request(`/api/walks/${walkId}`, {
     method: 'DELETE',
-    // Why: DEC-API-008
     headers: { Cookie: cookie, 'Sec-Fetch-Site': 'same-origin' },
   })
 

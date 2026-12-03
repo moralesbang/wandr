@@ -6,6 +6,7 @@ import { oneKindPerFile } from './rules/one-kind-per-file.ts'
 import { ownedFilesPrivate } from './rules/owned-files-private.ts'
 import { propsInTypesFile } from './rules/props-in-types-file.ts'
 import { pureUtils } from './rules/pure-utils.ts'
+import { noComments } from './rules/no-comments.ts'
 
 export default definePlugin({
   meta: { name: 'wandr' },
@@ -17,5 +18,6 @@ export default definePlugin({
     'props-in-types-file': propsInTypesFile,
     'pure-utils': pureUtils,
     'owned-files-private': ownedFilesPrivate,
+    'no-comments': noComments,
   },
 })

@@ -3,7 +3,6 @@ import { useMapTokens } from './use-map-tokens'
 import type { RouteLineProps } from './route-line.types'
 import { line } from './route-line.utils'
 
-// Why: WEB-008
 export const RouteLine = ({ points, stretch = [] }: RouteLineProps) => {
   const tokens = useMapTokens()
   return (

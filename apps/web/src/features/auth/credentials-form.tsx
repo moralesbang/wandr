@@ -29,13 +29,10 @@ export const CredentialsForm = ({
 
   const form = useForm({
     defaultValues: { email: '', password: '' },
-    // Why: DEC-WEB-039
     validationLogic: revalidateLogic({ mode: 'submit', modeAfterSubmission: 'change' }),
-    // Why: DEC-WEB-040
     onSubmit: ({ value }) => {
       if (!isSending) onSubmit(value)
     },
-    // Why: DEC-WEB-013
     canSubmitWhenInvalid: true,
     onSubmitInvalid: ({ value }) => {
       const first = fieldNames.find(

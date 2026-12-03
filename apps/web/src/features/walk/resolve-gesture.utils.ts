@@ -6,7 +6,6 @@ export const dragEdits = (tool: Tool, target: GestureTarget): boolean => {
   return action !== 'pan' && action !== 'none'
 }
 
-// Why: WEB-009
 export const resolveGesture = (
   tool: Tool,
   target: GestureTarget,

@@ -28,7 +28,6 @@ describe('safeRedirect', () => {
     expect(safeRedirect(value, location.origin)).toBeUndefined()
   })
 
-  // Why: DEC-WEB-037
   test.each([
     ['/walks/$abc', '/walks/%24abc'],
     ['/walks/$abc?q=$x#$y', '/walks/%24abc?q=$x#$y'],

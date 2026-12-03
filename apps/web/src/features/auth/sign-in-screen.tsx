@@ -5,7 +5,6 @@ import { AuthPanel } from './auth-panel'
 import { CredentialsForm } from './credentials-form'
 
 export const SignInScreen = () => {
-  // Why: DEC-WEB-036
   const { redirect } = useSearch({ from: '/sign-in' })
   const navigate = useNavigate()
   const { signIn, isSigningIn, error } = useSignIn()

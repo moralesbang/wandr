@@ -27,7 +27,6 @@ test("a session check that fails shows that the page didn't load, not Sign in", 
   await page.route('**/api/auth/session', (route) => route.fulfill({ status: 500 }))
   await page.goto('/')
 
-  // Why: DEC-E2E-001
   await expect(page.getByRole('heading', { name: "This page didn't load." })).toBeVisible({
     timeout: 20_000,
   })
@@ -37,7 +36,6 @@ test("a session check that fails shows that the page didn't load, not Sign in", 
 test('a session check that fails still shows the Sign in and Sign up forms', async ({ page }) => {
   await page.route('**/api/auth/session', (route) => route.fulfill({ status: 500 }))
 
-  // Why: DEC-E2E-001
   await page.goto('/sign-in')
   await expect(signInHeading(page)).toBeVisible({ timeout: 20_000 })
   await expect(page.getByLabel('Email')).toBeVisible()
@@ -324,7 +322,6 @@ test('AC6: both screens work by keyboard, fit 360 px with 44 px targets, and pas
     await expect(page.getByLabel('Password')).toBeFocused()
     await page.keyboard.press('Tab')
     await expect(page.getByRole('button', { name: title })).toBeFocused()
-    // Why: DEC-E2E-002
     await page.keyboard.press(browserName === 'webkit' ? 'Alt+Tab' : 'Tab')
     await expect(page.getByRole('link', { name: link })).toBeFocused()
 

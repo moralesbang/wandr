@@ -4,11 +4,8 @@ import { db } from '../db/client.ts'
 import { sessions, users } from '../db/schema.ts'
 import { createSession, validateSession } from './session.ts'
 
-// Why: T-009, T-010
-
 const BASE32_24 = /^[abcdefghijkmnpqrstuvwxyz23456789]{24}$/
 
-// Why: DEC-API-003
 const insertUser = async () => {
   const [user] = await db
     .insert(users)

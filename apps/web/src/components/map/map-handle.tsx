@@ -3,7 +3,6 @@ import { cn } from '@/lib/utils'
 import { useMarkerPress } from './use-marker-press'
 import type { MapHandleProps } from './map-handle.types'
 
-// Why: WEB-008, DEC-WEB-005
 export const MapHandle = ({
   at,
   label,

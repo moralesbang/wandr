@@ -1,5 +1,4 @@
 #!/bin/sh
-# Why: DEC-WEB-001
 set -e
 cd "$(dirname "$0")/../public"
 mkdir -p icons

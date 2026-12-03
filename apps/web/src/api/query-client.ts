@@ -4,7 +4,6 @@ import { ApiError } from './client'
 import { sessionQueries } from './sessions/queries'
 import { expireSession } from './sessions/session-expiry.effects'
 
-// Why: DEC-WEB-056
 const endsSession = (error: unknown) =>
   error instanceof ApiError &&
   error.status === 401 &&
@@ -19,18 +18,15 @@ export const queryClient: QueryClient = new QueryClient({
   }),
   defaultOptions: {
     queries: {
-      // Why: DEC-WEB-030, DEC-WEB-002
       retry: (failureCount, error) =>
         navigator.onLine &&
         failureCount < 2 &&
         !isNotFound(error) &&
         !(error instanceof ApiError && error.status < 500),
-      // Why: DEC-WEB-030
       networkMode: 'always',
     },
     mutations: { networkMode: 'always' },
   },
 })
 
-// Why: DL-002
 export type DataContext = { queryClient: QueryClient }

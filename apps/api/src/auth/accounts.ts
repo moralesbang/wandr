@@ -7,9 +7,7 @@ const isEmailTaken = (error: unknown) => {
   return cause?.errno === '23505' && cause.constraint === 'users_email_unique'
 }
 
-// Why: DEC-API-014
 export const createAccount = async (email: string, password: string) => {
-  // Why: architecture §9
   const passwordHash = await Bun.password.hash(password)
   try {
     const [user] = await db
@@ -23,11 +21,9 @@ export const createAccount = async (email: string, password: string) => {
   }
 }
 
-// Why: DEC-API-013
 const DUMMY_HASH =
   '$argon2id$v=19$m=65536,t=2,p=1$7BEolcElNE/92GKMzC6c5QC83QRlpVOuc0siDsRdsw0$/wf/sJ3lF4Fi06BjjyWEHHgkvkXvaTUrxuDfmyJGKn4'
 
-// Why: DEC-API-013
 export const verifyAccount = async (email: string, password: string) => {
   const [user] = await db
     .select({ id: users.id, email: users.email, passwordHash: users.passwordHash })

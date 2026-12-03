@@ -9,7 +9,6 @@ const handle: GestureTarget = { kind: 'handle', afterPointId: 'p1' }
 
 type Cell = { cell: string; target: GestureTarget; gesture: Gesture; action: EditorAction }
 
-// Why: T-003
 const rows: { tool: Tool; cells: Cell[] }[] = [
   {
     tool: 'view',

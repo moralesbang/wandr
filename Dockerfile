@@ -8,7 +8,6 @@ COPY packages/sharing/package.json packages/sharing/
 COPY packages/tsconfig/package.json packages/tsconfig/
 COPY packages/oxlint-plugin-wandr/package.json packages/oxlint-plugin-wandr/
 
-# Why: DEC-WS-001
 FROM base AS web
 RUN bun install --frozen-lockfile --filter @wandr/web
 COPY packages packages

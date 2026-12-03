@@ -9,14 +9,12 @@ const errorBody = (code: ErrorCode, message: string, issues?: ErrorBody['error']
 
 type Issues = NonNullable<ErrorBody['error']['issues']>
 
-// Why: API-011
 export class InvalidFields extends HTTPException {
   constructor(readonly issues: Issues) {
     super(400)
   }
 }
 
-// Why: DEC-API-018
 export class TooManyRequests extends HTTPException {
   constructor(readonly retryAfterSeconds: number) {
     super(429)
@@ -38,7 +36,6 @@ const MESSAGES: Record<ErrorCode, string> = {
   internal: 'Something went wrong.',
 }
 
-// Why: API-011
 export const validationHook: Hook<unknown, Env, string, unknown> = (result, c) => {
   if (result.success) return
   const issues = result.error.issues.map((issue) => ({
@@ -48,7 +45,6 @@ export const validationHook: Hook<unknown, Env, string, unknown> = (result, c) =
   return c.json(errorBody('bad_request', MESSAGES.bad_request, issues), 400)
 }
 
-// Why: API-004
 export const notFound: NotFoundHandler = (c) =>
   c.json(errorBody('not_found', MESSAGES.not_found), 404)
 
@@ -63,7 +59,6 @@ export const onError: ErrorHandler = (err, c) => {
     const code = CODES[err.status]
     return code ? c.json(errorBody(code, MESSAGES[code]), err.status) : err.getResponse()
   }
-  // Why: DEC-API-006
   const frames = err.stack?.split('\n').slice(1).join('\n') ?? ''
   console.error(`${err.name}\n${frames}`)
   return c.json(errorBody('internal', MESSAGES.internal), 500)

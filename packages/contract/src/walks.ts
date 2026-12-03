@@ -1,13 +1,11 @@
 import { z } from 'zod'
 
-// Why: DEC-API-020
 const Title = z
   .string()
   .trim()
   .min(1, 'Give your walk a name.')
   .max(120, 'Keep the name under 120 characters.')
 
-// Why: DEC-API-021, DEC-WEB-045
 const WalkDate = z.iso.date('Pick the day of the walk.')
 
 export const NewWalk = z.object({ title: Title, date: WalkDate }).meta({ id: 'NewWalk' })

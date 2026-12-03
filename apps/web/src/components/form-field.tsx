@@ -30,7 +30,6 @@ export const FormField = ({
         aria-describedby={invalid ? errorId : undefined}
         {...input}
       />
-      {/* Why: DEC-WEB-012 */}
       <div className={compact ? undefined : '-mt-1 min-h-5'}>
         <FieldError id={errorId} errors={errors} />
       </div>

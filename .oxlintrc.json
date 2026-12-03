@@ -16,6 +16,7 @@
       }
     ],
     "react/react-in-jsx-scope": "off",
+    "wandr/no-comments": ["error", { "baseline": {} }],
     "import/no-unassigned-import": [
       "error",
       {

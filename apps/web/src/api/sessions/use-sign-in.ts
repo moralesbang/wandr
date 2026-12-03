@@ -9,7 +9,6 @@ export const useSignIn = () => {
   const { mutate, isPending, error } = useMutation({
     mutationFn: (credentials: Credentials) =>
       unwrap(api.POST('/api/auth/sign-in', { body: credentials })),
-    // Why: DEC-WEB-029
     onSuccess: (session) => {
       queryClient.setQueryData(sessionQueries.current().queryKey, session)
       announceSessionChange()

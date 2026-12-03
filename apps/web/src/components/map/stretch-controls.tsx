@@ -3,7 +3,6 @@ import type { StretchControlsProps } from './stretch-controls.types'
 import { place } from './stretch-controls.utils'
 import type { StretchEnd } from './stretch.types'
 
-// Why: DEC-WEB-006
 export const StretchControls = ({ total, start, end, onMove }: StretchControlsProps) => {
   const ends: { end: StretchEnd; name: string; index: number | null }[] = [
     { end: 'start', name: 'Start', index: start },

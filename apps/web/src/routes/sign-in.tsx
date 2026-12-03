@@ -5,12 +5,10 @@ import { safeRedirect } from '@/lib/safe-redirect.utils'
 
 export const Route = createFileRoute('/sign-in')({
   staticData: { title: 'Sign in' },
-  // Why: DEC-WEB-022
   validateSearch: (search: Record<string, unknown>): { redirect?: string } => ({
     redirect: safeRedirect(search.redirect, location.origin),
   }),
   beforeLoad: async ({ context, search }) => {
-    // Why: DEC-WEB-033
     const session = await context.queryClient
       .ensureQueryData(sessionQueries.current())
       .catch(() => null)

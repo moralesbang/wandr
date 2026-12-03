@@ -3,7 +3,6 @@
 @import '@fontsource-variable/fraunces/opsz.css';
 @import '@fontsource-variable/figtree';
 
-/* Why: architecture §2 */
 @font-face {
   font-family: 'Obel Mono';
   src: url('./assets/fonts/ObelMono-VF.woff2') format('woff2-variations');
@@ -20,7 +19,6 @@
   font-display: swap;
 }
 
-/* Why: WEB-005 */
 :root {
   --background: #f4eee2;
   --foreground: #2a2622;
@@ -75,7 +73,6 @@
   --duration-map: 600ms;
 }
 
-/* Why: DEC-WEB-042 */
 @media (prefers-color-scheme: dark) {
   :root {
     --background: #1d1b18;
@@ -118,7 +115,6 @@
   }
 }
 
-/* Why: WEB-011 */
 @media (prefers-reduced-motion: reduce) {
   :root {
     --duration-fast: 0ms;
@@ -263,7 +259,6 @@
   letter-spacing: 0.02em;
 }
 
-/* Why: DEC-WEB-023 */
 @utility focus-ring {
   outline: 2px solid transparent;
   box-shadow: var(--focus-ring);

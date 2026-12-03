@@ -1,6 +1,5 @@
 import { Skeleton } from '@/components/ui/skeleton'
 
-// Why: DEC-WEB-055
 export const WalkPending = () => (
   <div
     aria-busy="true"

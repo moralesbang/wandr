@@ -9,7 +9,6 @@ export type StretchEnds = {
   endId: string
 }
 
-// Why: architecture §5.3
 export const pointsInStretch = (route: readonly RoutePoint[], ends: StretchEnds): RoutePoint[] => {
   const start = route.findIndex((point) => point.id === ends.startId)
   const end = route.findIndex((point) => point.id === ends.endId)

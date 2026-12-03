@@ -1,6 +1,5 @@
 import type { ExpressionSpecification } from 'maplibre-gl'
 
-// Why: architecture §10
 export const mapTokenNames = [
   'map-land',
   'map-water',

@@ -1,6 +1,5 @@
 import { z } from 'zod'
 
-// Why: DEC-API-010
 export const Credentials = z
   .object({
     email: z.string().trim().toLowerCase().pipe(z.email('Enter a valid email.').max(254)),
@@ -9,7 +8,6 @@ export const Credentials = z
   .meta({ id: 'Credentials' })
 export type Credentials = z.infer<typeof Credentials>
 
-// Why: DEC-API-011
 export const Session = z
   .object({
     user: z.object({ email: z.string() }),
