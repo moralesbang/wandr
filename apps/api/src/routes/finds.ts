@@ -5,6 +5,7 @@ import { createFind, deleteFind, updateFind } from '../db/finds.ts'
 import { error, json, orNotFound } from './openapi-helpers.ts'
 
 const walkParams = { params: z.object({ walkId: z.string() }) }
+const findParams = { params: z.object({ walkId: z.string(), findId: z.string() }) }
 
 const createFindRoute = createRoute({
   method: 'post',
@@ -31,7 +32,7 @@ const updateFindRoute = createRoute({
   security: [{ session: [] }],
   middleware: [requireSession] as const,
   request: {
-    params: z.object({ walkId: z.string(), findId: z.string() }),
+    ...findParams,
     body: { content: { 'application/json': { schema: FindChanges } }, required: true },
   },
   responses: {
@@ -48,7 +49,7 @@ const deleteFindRoute = createRoute({
   summary: 'Delete a find; a link that selected it stays',
   security: [{ session: [] }],
   middleware: [requireSession] as const,
-  request: { params: z.object({ walkId: z.string(), findId: z.string() }) },
+  request: findParams,
   responses: {
     204: { description: 'The find is gone, and from any link that selected it' },
     401: error('No valid session'),
