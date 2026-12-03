@@ -21,6 +21,7 @@ export const WalkScreen = () => {
   const openFind = walk.finds.find(({ id }) => id === editor.openFindId)
   const [move, setMove] = useState<FindMove | null>(null)
   const { createFind, isCreating, error: createError } = useCreateFind(walkId)
+  const { draft } = editor
   return (
     <div className="grid min-h-0 flex-1 grid-rows-[auto_minmax(0,1fr)_auto] md:grid-cols-[minmax(0,1fr)_var(--spacing-panel)] md:grid-rows-[auto_minmax(0,1fr)]">
       <WalkDetails walk={walk} />
@@ -36,13 +37,15 @@ export const WalkScreen = () => {
       />
       <div className="flex max-h-[40dvh] flex-col gap-4 overflow-y-auto border-t px-4 py-3 md:col-start-2 md:row-start-2 md:max-h-none md:border-l">
         {move && <FindMover key={move.id} walkId={walkId} move={move} />}
-        {editor.draft && (
+        {draft && (
           <FindForm
             isSaving={isCreating}
             failed={createError !== null}
             onSave={(note) => {
-              const { lat, lng } = editor.draft!
-              createFind({ lat, lng, note }, { onSuccess: editor.onCancelDraft })
+              createFind(
+                { lat: draft.lat, lng: draft.lng, note },
+                { onSuccess: editor.onCancelDraft },
+              )
             }}
             onCancel={editor.onCancelDraft}
           />
