@@ -27,4 +27,4 @@ description: Write an architecture decision record in docs/adr/. Use when a deci
 
 4. **Supersede.** When the decision replaces an older ADR, list the old one under Considered Options with why it lost, and delete the old file.
 
-Done when the file reads on its own, with no pointer to code, issues or the conversation. Commit with `commit-name`.
+Done when the file reads on its own, with no pointer to code, issues or the conversation. Commit with `commit-name`, as `docs(adr): …`; a renumbering commit takes the same type and scope.

@@ -114,7 +114,7 @@ Commitments every stage honors.
 - **The job folder doesn't survive the job.** It isn't pushed, so the spec, the plan and the reports die with the job; [teardown](#teardown) keeps only `job.json`, as a local record. What has to outlive it is an [ADR](#adrs), written and committed when the spec or the plan is approved, and the pull request.
 - **Only Start creates branches and worktrees.** Build's task worktrees are the exception, and they live and die inside Build. They have no `.jobs` link: only Build's orchestrator writes the job folder.
 - **One stage per turn.** Each stage ends its turn naming the next command. Two stages never run in the same turn.
-- **Every commit goes through `commit-name`.**
+- **Every commit that is not a merge goes through `commit-name`**, and follows [Conventional Commits 1.0.0](https://www.conventionalcommits.org/en/v1.0.0/). Merge commits keep git's default message.
 - **Any stage may write to the [inbox](#inbox).** It never blocks a stage, and a job folder isn't deleted while its inbox has `open` entries.
 - **Verify judges, never fixes. Ship never merges.** The merge is always the human's.
 
@@ -416,7 +416,7 @@ Every subagent follows Matt Pocock's `tdd` skill as is[2]:
 - **Refactoring is not part of the loop**: it belongs to the review at the end.
 - Every AC and edge case the task cites in `Closes:` ends with at least one test at its seam.
 
-**Per task**: typecheck, the affected tests and lint. Then one commit with the `commit-name` skill, carrying the task's ID (e.g. `feat(auth): login returns a session (T2)`).
+**Per task**: typecheck, the affected tests and lint. Then one commit with the `commit-name` skill, given the issue, the task's ID and why (e.g. `feat(auth): login returns a session (T2)`, with `Refs: #42`).
 
 **Stuck.** There is no retry counter: the subagent iterates until green. When it can't move forward (no new hypothesis, can't reproduce the failure) it runs `diagnosing-bugs`. If that stops too, it reports to the orchestrator what it tried, its ranked hypotheses and what it needs from the human, and Build becomes `needs-you`. The human decides with the orchestrator, which dispatches the task again. A high `maxTurns` is the safety net: reaching it counts as a stop. When a task stops inside a wave, its sibling tasks finish and integrate before the orchestrator stops.
 
@@ -662,8 +662,8 @@ Small skills every stage calls, so the same thing is always done the same way. T
 
 | Skill | Does |
 | --- | --- |
-| `branch-name` | Names a branch from an issue, with a small model (Haiku). The caller decides what to do with the name |
-| `commit-name` | Writes the commit message, with a small model (Haiku). Every commit of every stage goes through it |
+| `branch-name` | Names a branch `<type>/<n>-<slug>` from an issue, with a small model (Haiku), using `commit-name`'s types. The caller decides what to do with the name |
+| `commit-name` | Writes the commit message in [Conventional Commits 1.0.0](https://www.conventionalcommits.org/en/v1.0.0/), with a small model (Haiku). It runs forked, so the caller passes `issue`, `task` and `why`. Every commit but merges goes through it |
 | `adr` | Writes an [ADR](#adrs) with the template and the bar |
 
 Git and pull requests have no support skill: the agent handles them with its general knowledge.
