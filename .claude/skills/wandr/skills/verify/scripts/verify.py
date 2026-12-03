@@ -49,9 +49,19 @@ def status_of(path):
     return match.group(1) if match else None
 
 
+def one_shot_done(todo):
+    """Build's one-shot path is done: todo.md is ready and has F-lines, all ticked."""
+    if status_of(todo) != "ready":
+        return False
+    fixes = [box for box, lid in LINE.findall(todo.read_text()) if lid.startswith("F")]
+    return bool(fixes) and " " not in fixes
+
+
 def decide(folder):
     """Return None when Verify should run, or the next command when the report has a verdict; refuse otherwise."""
     report = status_of(folder / REPORT)
+    if report == "fixes-needed" and one_shot_done(folder / "todo.md"):
+        return NEXT["passed"]
     if report in NEXT:
         return NEXT[report]
     if (folder / REPORT).exists() and report != "verifying":

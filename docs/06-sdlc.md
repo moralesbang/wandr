@@ -539,7 +539,7 @@ The status lives in the first line of `verification-report.md`.
 | `fixes-needed` | Run `/wandr:build` (the one-shot path) |
 | `passed` | Run `/wandr:ship` |
 
-**Re-entry.** `verifying` starts the verification again. `fixes-needed` and `passed` are reported and left as they are.
+**Re-entry.** `verifying` starts the verification again. `fixes-needed` and `passed` are reported and left as they are, naming the next step; once the one-shot path is done (`todo.md` in `ready`, every F-line ticked), that step is `/wandr:ship` even though the report still says `fixes-needed`.
 
 **One verify per job.** The verification budget is 1/1: after the one-shot path, Build hands the work straight to Ship.
 
