@@ -23,8 +23,8 @@ description: Write an architecture decision record in docs/adr/. Use when a deci
    <What the decision makes easy, hard or necessary.>
    ```
 
-   Both sections are optional: keep them only when they say something the paragraph doesn't. No Status, date or author.
+   Both sections are optional: keep them only when they say something the paragraph doesn't. The file holds the title, the paragraph and those sections, and nothing more.
 
 4. **Supersede.** When the decision replaces an older ADR, list the old one under Considered Options with why it lost, and delete the old file.
 
-Done when the file reads on its own, with no pointer to code, issues or the conversation. Commit with `commit-name`, as `docs(adr): …`; a renumbering commit takes the same type and scope.
+Done when the file reads on its own to someone who never saw the code, the issue or the conversation. Commit with `commit-name`, as `docs(adr): …`; a renumbering commit takes the same type and scope.
