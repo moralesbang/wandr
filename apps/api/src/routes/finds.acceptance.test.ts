@@ -3,8 +3,8 @@ import type { ErrorBody, Walk } from '@wandr/contract'
 import { eq } from 'drizzle-orm'
 import { app } from '../app.ts'
 import { db } from '../db/client.ts'
-import { finds } from '../db/schema.ts'
-import { insertFind, insertWalk } from '../test/journal-fixtures.ts'
+import { finds, linkFinds, links } from '../db/schema.ts'
+import { insertFind, insertLink, insertWalk } from '../test/journal-fixtures.ts'
 import { signInAs } from '../test/sign-in-as.ts'
 
 const NOT_FOUND = { error: { code: 'not_found', message: 'Not found.' } }
@@ -269,6 +269,73 @@ describe('D5: PATCH of a find that is not yours gets the same 404 as an unknown 
     const before = await db.select().from(finds)
 
     const response = await updateFind(cookie, target.walkId, target.findId, { note: 'Taken' })
+
+    expect(response.status).toBe(404)
+    expect(await response.json()).toEqual(NOT_FOUND)
+    expect(await db.select().from(finds)).toEqual(before)
+  })
+})
+
+const deleteFind = (cookie: string, walkId: string, findId: string) =>
+  app.request(`/api/walks/${walkId}/finds/${findId}`, {
+    method: 'DELETE',
+    headers: { Cookie: cookie, 'Sec-Fetch-Site': 'same-origin' },
+  })
+
+describe('AC3: DELETE /api/walks/:walkId/finds/:findId removes a find', () => {
+  test('answers 204 with no body, the row gone and the other finds kept', async () => {
+    const { userId, cookie } = await signInAs()
+    const walk = await insertWalk(userId)
+    const find = await insertFind(walk.id, { note: 'Gone' })
+    const kept = await insertFind(walk.id, { note: 'Kept' })
+
+    const response = await deleteFind(cookie, walk.id, find.id)
+
+    expect(response.status).toBe(204)
+    expect(await response.text()).toBe('')
+    expect(await db.select().from(finds)).toEqual([kept])
+  })
+
+  test('E9: a find a link selects is deleted; the link stays and no longer lists it', async () => {
+    const { userId, cookie } = await signInAs()
+    const walk = await insertWalk(userId)
+    const find = await insertFind(walk.id)
+    const kept = await insertFind(walk.id)
+    const link = await insertLink(walk.id, { findIds: [find.id, kept.id] })
+
+    const response = await deleteFind(cookie, walk.id, find.id)
+
+    expect(response.status).toBe(204)
+    expect(await db.select().from(links)).toEqual([link])
+    expect(await db.select().from(linkFinds)).toEqual([{ linkId: link.id, findId: kept.id }])
+  })
+})
+
+describe('D5: DELETE of a find that is not yours gets the same 404 as an unknown one', () => {
+  type Target = { walkId: string; findId: string }
+  test.each<[string, (own: Target) => Promise<Target>]>([
+    ['a malformed walkId', async (own) => ({ ...own, walkId: 'not-a-uuid' })],
+    ['a malformed findId', async (own) => ({ ...own, findId: 'not-a-uuid' })],
+    [
+      'E8: an unknown findId under your walk',
+      async (own) => ({ ...own, findId: crypto.randomUUID() }),
+    ],
+    [
+      "AC5: another walk's find under your walk",
+      async (own) => {
+        const { userId } = await signInAs()
+        const other = await insertFind((await insertWalk(userId)).id)
+        return { ...own, findId: other.id }
+      },
+    ],
+  ])('%s gets 404 and deletes nothing', async (_case, targetOf) => {
+    const { userId, cookie } = await signInAs()
+    const walk = await insertWalk(userId)
+    const find = await insertFind(walk.id)
+    const target = await targetOf({ walkId: walk.id, findId: find.id })
+    const before = await db.select().from(finds)
+
+    const response = await deleteFind(cookie, target.walkId, target.findId)
 
     expect(response.status).toBe(404)
     expect(await response.json()).toEqual(NOT_FOUND)

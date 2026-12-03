@@ -1,7 +1,7 @@
 import { createRoute, OpenAPIHono, z } from '@hono/zod-openapi'
 import { FindChanges, NewFind, Walk } from '@wandr/contract'
 import { requireSession, type SessionEnv } from '../auth/require-session.ts'
-import { createFind, updateFind } from '../db/finds.ts'
+import { createFind, deleteFind, updateFind } from '../db/finds.ts'
 import { error, json, orNotFound } from './openapi-helpers.ts'
 
 const walkParams = { params: z.object({ walkId: z.string() }) }
@@ -42,6 +42,20 @@ const updateFindRoute = createRoute({
   },
 })
 
+const deleteFindRoute = createRoute({
+  method: 'delete',
+  path: '/api/walks/{walkId}/finds/{findId}',
+  summary: 'Delete a find; a link that selected it stays',
+  security: [{ session: [] }],
+  middleware: [requireSession] as const,
+  request: { params: z.object({ walkId: z.string(), findId: z.string() }) },
+  responses: {
+    204: { description: 'The find is gone, and from any link that selected it' },
+    401: error('No valid session'),
+    404: error('No such find on a walk of yours'),
+  },
+})
+
 export const findsRoutes = new OpenAPIHono<SessionEnv>()
   .openapi(createFindRoute, async (c) => {
     const { walkId } = c.req.valid('param')
@@ -51,4 +65,9 @@ export const findsRoutes = new OpenAPIHono<SessionEnv>()
     const { walkId, findId } = c.req.valid('param')
     const changes = c.req.valid('json')
     return c.json(orNotFound(await updateFind(c.var.userId, walkId, findId, changes)), 200)
+  })
+  .openapi(deleteFindRoute, async (c) => {
+    const { walkId, findId } = c.req.valid('param')
+    orNotFound(await deleteFind(c.var.userId, walkId, findId))
+    return c.body(null, 204)
   })

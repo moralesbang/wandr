@@ -47,3 +47,14 @@ export const updateFind = async (
   })
   return found ? findWalk(userId, walkId) : null
 }
+
+export const deleteFind = async (userId: string, walkId: string, findId: string) => {
+  if (!isUuid(walkId) || !isUuid(findId)) return false
+  const deleted = await db.execute(sql`
+    delete from ${finds}
+    using ${walks}
+    where ${finds.walkId} = ${walks.id} and ${finds.id} = ${findId} and ${ownWalk(userId, walkId)}
+    returning ${finds.id}
+  `)
+  return deleted.length > 0
+}
