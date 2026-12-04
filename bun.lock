@@ -39,6 +39,8 @@
         "astro": "7.4.14",
       },
       "devDependencies": {
+        "@playwright/test": "catalog:",
+        "@types/bun": "catalog:",
         "@typescript/native": "catalog:",
         "@wandr/tsconfig": "workspace:*",
         "vitest": "catalog:",

@@ -6,7 +6,7 @@ Make the privacy promise and the map editor's rule provable: each is defended by
 
 ## Scope
 
-Applies to every test file (`*.test.ts(x)`, `apps/web/e2e/**`) and to every change to code a test below covers.
+Applies to every test file (`*.test.ts(x)`, `apps/web/e2e/**`, `apps/landing/visual/**`) and to every change to code a test below covers.
 
 **MUST**, **MUST NOT**, **SHOULD** and **MAY** follow RFC 2119.
 
@@ -14,7 +14,7 @@ Applies to every test file (`*.test.ts(x)`, `apps/web/e2e/**`) and to every chan
 
 ### T-001 — One runner per workspace
 
-Tests in `apps/api` and `packages/` MUST run with `bun test`, except `packages/oxlint-plugin-wandr`, whose rule tests run with `node --test` because oxlint's `RuleTester` runs only in Node; tests in `apps/web/src` with Vitest; end-to-end tests in `apps/web/e2e/` with Playwright.
+Tests in `apps/api` and `packages/` MUST run with `bun test`, except `packages/oxlint-plugin-wandr`, whose rule tests run with `node --test` because oxlint's `RuleTester` runs only in Node; tests in `apps/web/src` with Vitest; end-to-end tests in `apps/web/e2e/` with Playwright; visual tests of the landing in `apps/landing/visual/` with Playwright.
 
 ### T-002 — Tests sit beside their code
 
@@ -56,6 +56,14 @@ Component tests MUST query by role and accessible name, and cover every state th
 ### T-008 — The demo is one end-to-end test
 
 The [scope's demo](../../docs/02-mvp-scope.md#2-the-demo-this-scope-must-deliver) MUST run as one Playwright test with two browser contexts, the walker's and the friend's, and every journal page MUST pass an axe check in light and dark mode.
+
+## Landing
+
+### T-011 — The landing is checked by screenshot
+
+The landing has no logic a unit test reaches, so its guarantee is how it looks: `apps/landing/visual/` compares a full-page screenshot of each locale, on a desktop and a phone viewport, with a committed baseline. Anything that changes between runs MUST be pinned or masked, never tolerated with a looser threshold: the hero film is masked, motion is reduced, `Math.random` is seeded and every image is decoded before the shot.
+
+The browser runs in the official Playwright Docker image, on a Mac and in CI alike, so one baseline holds for both. Run the check with `bun run --cwd apps/landing visual`. After an intended change to the landing, regenerate the baselines with `bun run --cwd apps/landing visual:update`, open the changed PNGs in `apps/landing/visual/__screenshots__/` to confirm the change is the one you meant, and commit them with it. Both commands need Docker running.
 
 ## Value
 
