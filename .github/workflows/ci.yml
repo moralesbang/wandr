@@ -127,12 +127,41 @@ jobs:
           path: apps/web/playwright-report
           retention-days: 7
 
+  visual:
+    name: Landing screenshots
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: package.json
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+
+      - run: bun install --frozen-lockfile
+
+      # The browser runs in the Playwright Docker image, the same one that drew the baselines.
+      - run: bun run --cwd apps/landing visual
+
+      - if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-report-landing
+          path: |
+            apps/landing/playwright-report
+            apps/landing/test-results
+          retention-days: 7
+
   # The one required check on main: it passes only when every job above does.
   # A skipped e2e passes; a failed change detection fails here.
   ci:
     name: CI
     if: always()
-    needs: [changes, checks, e2e]
+    needs: [changes, checks, e2e, visual]
     runs-on: ubuntu-24.04
     steps:
       - run: test "${{ contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') }}" = "false"

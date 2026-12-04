@@ -12,3 +12,5 @@ apps/web/.certs/
 .jobs
 .claude/worktrees/
 __pycache__/
+apps/landing/test-results/
+apps/landing/playwright-report/
