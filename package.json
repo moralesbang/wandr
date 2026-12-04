@@ -10,6 +10,7 @@
       "@playwright/test": "1.65.1",
       "@types/bun": "1.4.5",
       "@typescript/native": "npm:typescript@7.0.2",
+      "fast-check": "4.11.0",
       "oxlint": "1.95.0",
       "vitest": "5.1.1",
       "zod": "4.6.7"

@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 import type { ErrorBody, Walk, WalkSummary } from '@wandr/contract'
 import { eq } from 'drizzle-orm'
+import * as fc from 'fast-check'
 import { app } from '../app.ts'
 import { db } from '../db/client.ts'
 import { finds, linkFinds, links, routePoints, walks } from '../db/schema.ts'
@@ -121,6 +122,31 @@ describe('GET /api/walks/:walkId returns the walk with its finds, route and link
         findIds: [first.id],
       },
     })
+  })
+
+  test('the route comes back in sequence order, whatever order its points were stored in', async () => {
+    const { userId, cookie } = await signInAs()
+    const stored = fc.uniqueArray(
+      fc.record({
+        seq: fc.integer({ min: 0, max: 1_000_000 }),
+        lat: fc.double({ min: -90, max: 90, noNaN: true }),
+        lng: fc.double({ min: -180, max: 180, noNaN: true }),
+      }),
+      { selector: (point) => point.seq, minLength: 2, maxLength: 30 },
+    )
+
+    await fc.assert(
+      fc.asyncProperty(stored, async (points) => {
+        const walk = await insertWalk(userId)
+        const inserted = await insertRoute(walk.id, points)
+
+        const { route } = (await (await getWalk(cookie, walk.id)).json()) as Walk
+
+        const bySeq = inserted.toSorted((a, b) => a.seq - b.seq)
+        expect(route.map(({ id }) => id)).toEqual(bySeq.map(({ id }) => id))
+      }),
+      { numRuns: 25 },
+    )
   })
 
   test.each([
