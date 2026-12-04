@@ -29,10 +29,10 @@ export const insertFind = async (
   return find!
 }
 
-export const insertRoute = (walkId: string, points: { lat: number; lng: number }[]) =>
+export const insertRoute = (walkId: string, points: { lat: number; lng: number; seq?: number }[]) =>
   db
     .insert(routePoints)
-    .values(points.map((point, seq) => ({ walkId, seq, ...point })))
+    .values(points.map((point, index) => ({ walkId, seq: index, ...point })))
     .returning()
 
 export const insertLink = async (
