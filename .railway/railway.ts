@@ -13,6 +13,7 @@ export default defineRailway(() => {
     healthcheck: '/api/health',
     healthcheckTimeout: 60,
     replicas: { 'us-west2': 1 },
+    domains: ['wandr-journal.up.railway.app'],
     env: {
       DATABASE_URL: ref(db, 'DATABASE_URL'),
       S3_ENDPOINT: ref(photos, 'ENDPOINT'),
@@ -23,8 +24,21 @@ export default defineRailway(() => {
     },
   })
 
+  const landing = service('landing', {
+    source: github('moralesbang/wandr', { branch: 'main', checkSuites: true }),
+    build: {
+      buildEnvironment: 'V3',
+      builder: 'DOCKERFILE',
+      dockerfilePath: 'apps/landing/Dockerfile',
+      watchPatterns: ['apps/landing/**'],
+    },
+    healthcheck: '/',
+    replicas: { 'us-west2': 1 },
+    domains: ['wandr.up.railway.app'],
+  })
+
   return project('wandr', {
     variables: { managed: true },
-    resources: [db, photos, wandr],
+    resources: [db, photos, wandr, landing],
   })
 })
