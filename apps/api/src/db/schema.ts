@@ -75,6 +75,11 @@ export const finds = pgTable(
   ],
 )
 
+export const photoDeletions = pgTable('photo_deletions', {
+  photoId: uuid().primaryKey(),
+  claimableUntil: timestamp({ withTimezone: true }),
+})
+
 export const routePoints = pgTable(
   'route_points',
   {
