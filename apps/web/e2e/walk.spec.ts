@@ -719,6 +719,26 @@ test.describe('AC4/D7/E4/E9: moving a find by dragging it', () => {
 
     expect(sent).toHaveLength(0)
     expect(await ironGateOnServer(page)).toEqual(before)
+    await expect(page.getByRole('button', { name: 'Edit', exact: true })).toHaveCount(0)
+  })
+
+  test('E9: in View a fast drag on a find pans the map without opening the find', async ({
+    page,
+  }) => {
+    await seed(page)
+    const marker = markerOf(page, 'Iron gate')
+    const box = (await marker.boundingBox())!
+    const x = box.x + box.width / 2
+    const y = box.y + box.height / 2
+
+    await page.mouse.move(x, y)
+    await page.mouse.down()
+    await page.mouse.move(x + 80, y + 50)
+    await page.mouse.up()
+
+    await expect.poll(async () => (await marker.boundingBox())!.x - box.x).toBeGreaterThan(40)
+    await page.waitForTimeout(300)
+    await expect(page.getByRole('button', { name: 'Edit', exact: true })).toHaveCount(0)
   })
 
   test('AC4/D7: in Add find a drag moves the find and saves its position', async ({ page }) => {
