@@ -9,6 +9,7 @@ import { mountSpa } from './http/spa.ts'
 import { auth } from './routes/auth.ts'
 import { finds } from './routes/finds.ts'
 import { health } from './routes/health.ts'
+import { route } from './routes/route.ts'
 import { walks } from './routes/walks.ts'
 
 export const app = new OpenAPIHono({ defaultHook: validationHook })
@@ -27,6 +28,7 @@ app.route('/', health)
 app.route('/', auth)
 app.route('/', walks)
 app.route('/', finds)
+app.route('/', route)
 
 app.all('/api/*', () => {
   throw new HTTPException(404)

@@ -69,6 +69,23 @@ export const RoutePoint = z
   .meta({ id: 'RoutePoint' })
 export type RoutePoint = z.infer<typeof RoutePoint>
 
+export const NotOnWalkMessage = 'This point is not on this walk.'
+
+export const NewRoute = z
+  .array(z.object({ id: z.uuid().optional(), lat: Lat, lng: Lng }))
+  .superRefine((points, ctx) => {
+    const seen = new Set<string>()
+    points.forEach(({ id }, index) => {
+      if (id === undefined) return
+      if (seen.has(id)) {
+        ctx.addIssue({ code: 'custom', path: [index, 'id'], message: 'Each point appears once.' })
+      }
+      seen.add(id)
+    })
+  })
+  .meta({ id: 'NewRoute' })
+export type NewRoute = z.infer<typeof NewRoute>
+
 export const Link = z
   .object({
     token: z.string(),

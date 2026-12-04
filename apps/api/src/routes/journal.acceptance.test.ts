@@ -33,6 +33,13 @@ const FIXTURES: Record<string, Fixture> = {
   'DELETE /api/walks/{walkId}/finds/{findId}': {
     params: ({ walkId, findId }) => ({ walkId, findId }),
   },
+  'PUT /api/walks/{walkId}/route': {
+    params: ({ walkId }) => ({ walkId }),
+    body: [
+      { lat: 10, lng: 10 },
+      { id: crypto.randomUUID(), lat: 20, lng: 20 },
+    ],
+  },
 }
 
 type Operation = { security?: Record<string, unknown>[] }
