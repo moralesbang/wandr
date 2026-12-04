@@ -1,22 +1,120 @@
 ---
 import '../styles/global.css'
+
+const repo = 'https://github.com/moralesbang/wandr'
+const story = `${repo}/blob/main/docs/01-product-brief.md`
+const sprite = '/mochi-walk.webp'
+const description =
+  'Wandr is a map journal for walks. Pin what caught your eye on the way, draw the way you went, and come back to it whenever you like.'
 ---
 
 <!doctype html>
-<html lang="es">
+<html lang="en">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="color-scheme" content="light dark" />
-    <meta name="description" content="Wandr: un lugar tranquilo para guardar las caminatas que vale la pena recordar." />
+    <meta name="color-scheme" content="light" />
+    <meta name="description" content={description} />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Wandr — a map journal for walks" />
+    <meta property="og:description" content={description} />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <title>Wandr</title>
+    <link rel="preload" as="image" href={sprite} />
+    <title>Wandr — a map journal for walks</title>
   </head>
   <body>
-    <main>
-      <img src="/favicon.svg" alt="" width="64" height="64" />
-      <h1>Wandr</h1>
-      <p>Estamos construyendo algo. Vuelve pronto.</p>
-    </main>
+    <div class="page">
+      <div class="backdrop" aria-hidden="true">
+        <video
+          class="backdrop-video"
+          src="/golden-hour-street.mp4"
+          poster="/golden-hour-street.webp"
+          preload="auto"
+          muted
+          loop
+          playsinline
+          disablepictureinpicture
+          data-backdrop></video>
+        <div class="backdrop-shade backdrop-shade-top"></div>
+        <div class="backdrop-shade backdrop-shade-bottom"></div>
+      </div>
+
+      <header class="brand">
+        <span class="brand-name">Wandr</span>
+        <span class="overline">A map journal for walks</span>
+      </header>
+
+      <div class="content">
+        <main class="intro">
+          <div class="intro-body">
+            <p class="overline">Under construction · MVP in progress</p>
+            <h1>A quiet place to keep the walks worth remembering.</h1>
+            <p class="lede">
+              Wandr is a map journal for walks. Pin what caught your eye on the way — an old house, a
+              quiet park, a café — add a note or a photo, draw the way you went, and come back to it
+              whenever you like. Share a whole walk, or just a few finds, through a link you can take
+              back.
+            </p>
+            <p class="overline">No streaks · No leaderboards · Private by default</p>
+          </div>
+          <div class="intro-follow">
+            <p class="fine">
+              Wandr is still being built, in the open. There is nothing to sign up for yet; you can
+              follow along as it takes shape.
+            </p>
+            <div class="actions">
+              <a class="cta" href={repo}>Follow the build on GitHub</a>
+              <a class="story-link" href={story}>Read the story</a>
+            </div>
+          </div>
+        </main>
+
+        <aside class="maker" aria-label="From the maker">
+          <p class="overline">From the maker</p>
+          <p>
+            I used to live in a neighborhood full of beautiful old houses. I walked it often and kept
+            wishing I could save those walks, or share them with someone who'd enjoy them too. Wandr
+            is what I'm building for that.
+          </p>
+          <div class="maker-sign">
+            <span class="maker-name">Juan Morales</span>
+            <span class="fine"
+              >Builds and maintains Wandr, a portfolio project ·{' '}
+              <a href="https://github.com/moralesbang">@moralesbang</a></span
+            >
+          </div>
+        </aside>
+      </div>
+
+      <div class="stage" aria-hidden="true" data-mochi-stage>
+        <p class="stage-caption">
+          Mochi is out for a walk<span class="stage-separator"> · </span><span
+            class="stage-status"
+            data-mochi-status>Sniffing around</span
+          >
+        </p>
+        <div class="stage-trail" data-mochi-trail></div>
+        <div class="stage-finds" data-mochi-finds></div>
+        <div class="mochi" data-mochi>
+          <div class="mochi-shadow"></div>
+          <div
+            class="mochi-sprite"
+            data-mochi-sprite
+            data-src={sprite}
+            style={`background-image: url('${sprite}')`}
+          >
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      import { playBackdrop } from '../scripts/play-backdrop'
+      import { walkMochi } from '../scripts/walk-mochi'
+
+      const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches
+      playBackdrop(document.querySelector<HTMLVideoElement>('[data-backdrop]'), reduceMotion)
+      walkMochi(document.querySelector<HTMLElement>('[data-mochi-stage]'), reduceMotion)
+    </script>
   </body>
 </html>
