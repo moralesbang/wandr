@@ -24,7 +24,8 @@ export const siteStrings = {
     title: 'Wandr — a map journal for walks',
     description:
       'A map journal for your everyday walks and the little discoveries you want to remember.',
-    ogImageAlt: 'A quiet San Telmo street after the rain, at blue hour',
+    ogImageAlt:
+      'Wandr: “Keep the places that stay with you.” beside a sample walk map of San Telmo with a route and three finds',
     skipLink: 'Skip to content',
     homeLabel: 'Wandr, home',
     navLabel: 'Main',
@@ -43,7 +44,8 @@ export const siteStrings = {
     title: 'Wandr — un diario de mapas para caminar',
     description:
       'Un diario de mapas para tus caminatas y esos pequeños descubrimientos que quieres recordar.',
-    ogImageAlt: 'Una calle tranquila de San Telmo después de la lluvia, a la hora azul',
+    ogImageAlt:
+      'Wandr: «Guarda los lugares que se quedan contigo.» junto a un mapa de ejemplo de una caminata por San Telmo con su ruta y tres hallazgos',
     skipLink: 'Saltar al contenido',
     homeLabel: 'Wandr, inicio',
     navLabel: 'Principal',

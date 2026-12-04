@@ -1,6 +1,7 @@
 ---
 import { Font, getImage } from 'astro:assets'
-import heroPoster from '../assets/images/hero-wide-poster.jpg'
+import ogImageEn from '../assets/images/og-en.jpg'
+import ogImageEs from '../assets/images/og-es.jpg'
 import { htmlLang, localeAbsoluteUrl, locales, ogLocale, otherLocale, type Locale } from '../i18n/locales'
 import { siteStrings } from '../i18n/strings/site'
 import '../styles/global.css'
@@ -16,12 +17,13 @@ const strings = siteStrings[locale]
 const title = Astro.props.title ?? strings.title
 const description = Astro.props.description ?? strings.description
 const canonical = localeAbsoluteUrl(locale)
+const ogImageSource = { en: ogImageEn, es: ogImageEs } satisfies Record<Locale, ImageMetadata>
 const ogImage = await getImage({
-  src: heroPoster,
+  src: ogImageSource[locale],
   width: 1200,
   height: 630,
-  fit: 'cover',
   format: 'jpg',
+  quality: 82,
 })
 const ogImageUrl = new URL(ogImage.src, Astro.site).href
 ---
