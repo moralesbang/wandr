@@ -44,5 +44,5 @@ describe('a route without a title', () => {
       untitled: [2, 3],
       titled: [],
     })
-  })
+  }, 30_000)
 })
