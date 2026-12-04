@@ -29,7 +29,7 @@ jobs:
       - id: filter
         env:
           GH_TOKEN: ${{ github.token }}
-          IGNORED: '^(\.gitignore$|\.ox(lint|fmt)rc\.json$|packages/oxlint-plugin-wandr/|\.claude/|\.jobs/|\.obsidian/|\.github/ISSUE_TEMPLATE/|docs/|knowledge/|spec/|tasks/|[^/]+\.md$|LICENSE$)'
+          IGNORED: '^(\.gitignore$|apps/landing/|\.ox(lint|fmt)rc\.json$|packages/oxlint-plugin-wandr/|\.claude/|\.jobs/|\.obsidian/|\.github/ISSUE_TEMPLATE/|docs/|knowledge/|spec/|tasks/|[^/]+\.md$|LICENSE$)'
         run: |
           if [ "${{ github.event_name }}" != "pull_request" ]; then
             echo "e2e=true" >> "$GITHUB_OUTPUT"; exit 0

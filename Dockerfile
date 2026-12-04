@@ -3,6 +3,7 @@ WORKDIR /app
 COPY package.json bun.lock bunfig.toml ./
 COPY apps/api/package.json apps/api/
 COPY apps/web/package.json apps/web/
+COPY apps/landing/package.json apps/landing/
 COPY packages/contract/package.json packages/contract/
 COPY packages/sharing/package.json packages/sharing/
 COPY packages/tsconfig/package.json packages/tsconfig/
