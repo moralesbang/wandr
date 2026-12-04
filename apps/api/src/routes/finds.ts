@@ -4,6 +4,7 @@ import { requireSession, type SessionEnv } from '../auth/require-session.ts'
 import { createFind, deleteFind, updateFind } from '../db/finds.ts'
 import { orNotFound } from '../http/errors.ts'
 import { error, json } from '../http/responses.ts'
+import { sweepPhotosQuietly } from '../photos/sweep.ts'
 
 const walkParams = { params: z.object({ walkId: z.string() }) }
 const findParams = { params: z.object({ walkId: z.string(), findId: z.string() }) }
@@ -71,5 +72,6 @@ export const finds = new OpenAPIHono<SessionEnv>()
   .openapi(deleteFindRoute, async (c) => {
     const { walkId, findId } = c.req.valid('param')
     orNotFound(await deleteFind(c.var.userId, walkId, findId))
+    await sweepPhotosQuietly()
     return c.body(null, 204)
   })
