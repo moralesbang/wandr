@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 import type { ErrorBody, Walk } from '@wandr/contract'
 import { asc } from 'drizzle-orm'
+import * as fc from 'fast-check'
 import { app } from '../app.ts'
 import { db } from '../db/client.ts'
 import { links, routePoints } from '../db/schema.ts'
@@ -170,5 +171,58 @@ describe('AC4: an empty list clears the route', () => {
     expect(response.status).toBe(200)
     expect(((await response.json()) as Walk).route).toEqual([])
     expect(await allPoints()).toEqual([])
+  })
+})
+
+describe('Any reorder, drop and insert comes back exactly as sent', () => {
+  test('a later GET lists the sent points in order, kept ones with their IDs', async () => {
+    const { userId, cookie } = await signInAs()
+    const spot = fc.record({
+      lat: fc.double({ min: -90, max: 90, noNaN: true }).filter((lat) => !Object.is(lat, -0)),
+      lng: fc.double({ min: -180, max: 180, noNaN: true }).filter((lng) => !Object.is(lng, -0)),
+    })
+    const edit = fc
+      .tuple(fc.array(spot, { minLength: 1, maxLength: 15 }), fc.array(spot, { maxLength: 10 }))
+      .chain(([stored, added]) =>
+        fc
+          .tuple(
+            fc.shuffledSubarray(
+              stored.map((_, index) => index),
+              { minLength: 0 },
+            ),
+            fc.array(spot, { minLength: stored.length, maxLength: stored.length }),
+          )
+          .chain(([keptIndexes, moved]) => {
+            const sent = [
+              ...keptIndexes.map((index) => ({ index, ...moved[index]! })),
+              ...added.map((point) => ({ index: undefined, ...point })),
+            ]
+            return fc
+              .shuffledSubarray(sent, { minLength: sent.length, maxLength: sent.length })
+              .map((order) => ({ stored, order }))
+          }),
+      )
+
+    await fc.assert(
+      fc.asyncProperty(edit, async ({ stored, order }) => {
+        const walk = await insertWalk(userId)
+        const inserted = await insertRoute(walk.id, stored)
+        const body = order.map(({ index, lat, lng }) =>
+          index === undefined ? { lat, lng } : { id: inserted[index]!.id, lat, lng },
+        )
+
+        expect((await saveRoute(cookie, walk.id, body)).status).toBe(200)
+
+        const { route } = await getWalk(cookie, walk.id)
+        expect(route.map(({ lat, lng }) => ({ lat, lng }))).toEqual(
+          body.map(({ lat, lng }) => ({ lat, lng })),
+        )
+        body.forEach((sent, position) => {
+          if (sent.id !== undefined) expect(route[position]!.id).toBe(sent.id)
+        })
+        expect(new Set(route.map(({ id }) => id)).size).toBe(route.length)
+      }),
+      { numRuns: 25 },
+    )
   })
 })
