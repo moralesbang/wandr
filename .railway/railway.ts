@@ -13,7 +13,6 @@ export default defineRailway(() => {
     healthcheck: '/api/health',
     healthcheckTimeout: 60,
     replicas: { 'us-west2': 1 },
-    domains: ['wandr-journal.up.railway.app'],
     env: {
       DATABASE_URL: ref(db, 'DATABASE_URL'),
       S3_ENDPOINT: ref(photos, 'ENDPOINT'),
@@ -34,7 +33,6 @@ export default defineRailway(() => {
     },
     healthcheck: '/',
     replicas: { 'us-west2': 1 },
-    domains: ['wandr.up.railway.app'],
   })
 
   return project('wandr', {
