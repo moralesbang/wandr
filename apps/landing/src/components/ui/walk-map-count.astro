@@ -1,0 +1,21 @@
+---
+import type { Locale } from '../../i18n/locales'
+import { findsLabel, walkMapStrings } from '../../i18n/strings/walk-map'
+
+interface Props {
+  locale: Locale
+  count: number
+  class?: string
+}
+
+const { locale, count, class: className } = Astro.props
+const strings = walkMapStrings[locale]
+---
+
+<span
+  class={className}
+  data-walk-map-count
+  data-count={count}
+  data-template-one={strings.findsOne}
+  data-template-other={strings.findsOther}>{findsLabel(locale, count)}</span
+>

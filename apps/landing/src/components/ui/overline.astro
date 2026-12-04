@@ -1,0 +1,13 @@
+---
+interface Props {
+  number?: string
+  as?: 'p' | 'span' | 'h3'
+  class?: string
+}
+
+const { number, as: Tag = 'p', class: className } = Astro.props
+---
+
+<Tag class:list={['overline', className]}>
+  {number && <span class="overline-number">{number}</span>}<slot />
+</Tag>

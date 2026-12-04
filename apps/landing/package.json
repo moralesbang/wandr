@@ -7,7 +7,7 @@
     "dev": "astro dev",
     "build": "astro build",
     "preview": "astro preview",
-    "typecheck": "tsc -p .",
+    "typecheck": "astro sync && tsc -p .",
     "test": "vitest run"
   },
   "dependencies": {

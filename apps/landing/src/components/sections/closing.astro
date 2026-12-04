@@ -1,0 +1,344 @@
+---
+import { Picture } from 'astro:assets'
+import type { Locale } from '../../i18n/locales'
+import { closingStrings } from '../../i18n/strings/closing'
+import { siteLinks } from '../../i18n/strings/site'
+import sprite from '../../assets/images/mochi-walk.webp'
+import westVillage from '../../assets/images/west-village.jpg'
+import Button from '../ui/button.astro'
+import ChapterHeading from '../ui/chapter-heading.astro'
+
+interface Props {
+  locale: Locale
+}
+
+const { locale } = Astro.props
+const copy = closingStrings[locale]
+const findSlots = [1, 2, 3]
+---
+
+<section id="closing" class="closing" aria-labelledby="closing-title" data-closing>
+  <div class="scene">
+    <Picture
+      class="scene-photo"
+      src={westVillage}
+      alt=""
+      widths={[640, 1024, 1440, 1920, 2400]}
+      sizes="100vw"
+      formats={['avif', 'webp']}
+      loading="lazy"
+      decoding="async"
+    />
+    <div class="scene-scrim"></div>
+    <div class="container scene-content">
+      <div class="scene-copy">
+        <ChapterHeading
+          id="closing-title"
+          number="06"
+          eyebrow={copy.eyebrow}
+          title={copy.title}
+          size="display"
+        />
+        <p class="scene-lede">{copy.lede}</p>
+        <div class="scene-actions">
+          <Button href={siteLinks.signUp}>{copy.cta}</Button>
+          <a class="scene-link" href={siteLinks.github}>{copy.github}</a>
+        </div>
+      </div>
+      <p class="scene-caption">{copy.caption}</p>
+    </div>
+  </div>
+
+  <div class="container closing-base">
+    <div
+      class="strip"
+      data-mochi-strip
+      data-labels={JSON.stringify(copy.mochiFinds)}
+      data-found-template={copy.mochiFound}
+    >
+      <p class="strip-caption">
+        {copy.mochiCaption}<span class="strip-status" data-mochi-status aria-live="off"></span>
+      </p>
+      <div class="strip-trail" data-mochi-trail aria-hidden="true"></div>
+      <div class="strip-finds" aria-hidden="true">
+        {
+          findSlots.map(() => (
+            <span class="find" data-mochi-find hidden>
+              <span class="find-label" data-mochi-find-label />
+              <span class="find-pin" />
+            </span>
+          ))
+        }
+      </div>
+      <div class="mochi" data-mochi aria-hidden="true">
+        <div
+          class="mochi-sprite"
+          data-mochi-sprite
+          style={`background-image: url('${sprite.src}')`}
+        >
+        </div>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<script>
+  import { walkMochi } from '../../scripts/walk-mochi'
+
+  walkMochi(document.querySelector<HTMLElement>('[data-closing]'))
+</script>
+
+<style>
+  .closing {
+    position: relative;
+    overflow: hidden;
+    background: var(--background);
+    color: var(--foreground);
+  }
+
+  .scene {
+    position: relative;
+    display: flex;
+    align-items: flex-end;
+    min-height: 720px;
+    padding-bottom: 20px;
+    isolation: isolate;
+  }
+
+  .scene :global(.scene-photo) {
+    position: absolute;
+    inset: 0;
+    z-index: -2;
+    width: 100%;
+    height: 100%;
+    max-width: none;
+    object-fit: cover;
+    object-position: 25% 50%;
+  }
+
+  .scene-scrim {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background:
+      linear-gradient(
+        180deg,
+        var(--background) 0%,
+        color-mix(in srgb, var(--background) 0%, transparent) 24%
+      ),
+      linear-gradient(
+        0deg,
+        var(--background) 0%,
+        color-mix(in srgb, var(--background) 60%, transparent) 36%,
+        color-mix(in srgb, var(--background) 0%, transparent) 66%
+      );
+  }
+
+  .scene-content {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-8);
+  }
+
+  .scene-copy {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    max-width: 560px;
+    text-shadow: 0 1px 3px color-mix(in srgb, var(--background) 70%, transparent);
+  }
+
+  .scene-lede {
+    font: var(--text-body);
+  }
+
+  @media (min-width: 48em) {
+    .scene-copy :global(.overline) {
+      color: var(--foreground);
+    }
+  }
+
+  .scene-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0 var(--space-5);
+    margin-top: var(--space-4);
+    text-shadow: none;
+  }
+
+  .scene-link {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--size-touch);
+    font: var(--text-label);
+    text-shadow: inherit;
+  }
+
+  .scene-caption {
+    align-self: flex-end;
+    max-width: 280px;
+    text-align: right;
+    font: var(--text-meta);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--muted-foreground);
+  }
+
+  .closing-base {
+    display: flex;
+    flex-direction: column;
+    padding-top: var(--space-12);
+    padding-bottom: var(--space-5);
+  }
+
+  .strip {
+    --cat-width: 123px;
+    --cat-height: 84px;
+    --trail-top: 112px;
+    position: relative;
+    height: 142px;
+    overflow: hidden;
+    font: var(--text-meta);
+    letter-spacing: 0.02em;
+  }
+
+  .strip-caption {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+
+  .strip-status:not(:empty)::before {
+    content: ' · ' / '';
+    white-space: pre;
+  }
+
+  .strip-trail {
+    position: absolute;
+    left: 0;
+    top: var(--trail-top);
+    width: 0;
+    height: 4px;
+    opacity: 0.75;
+    background-image: radial-gradient(circle at 2px 2px, currentColor 1.5px, transparent 2px);
+    background-size: 12px 4px;
+    background-repeat: repeat-x;
+  }
+
+  .strip-finds {
+    position: absolute;
+    inset: 0;
+  }
+
+  .find {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 0;
+    animation: find-in 600ms var(--easing-standard) both;
+  }
+
+  .find[hidden] {
+    display: none;
+  }
+
+  .find-label {
+    position: absolute;
+    right: 8px;
+    top: calc(var(--trail-top) - 26px);
+    white-space: nowrap;
+  }
+
+  .find-pin {
+    position: absolute;
+    left: -4px;
+    top: calc(var(--trail-top) - 2px);
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    border: 2px solid var(--secondary-foreground);
+    background: var(--background);
+  }
+
+  .mochi {
+    position: absolute;
+    left: 0;
+    top: calc(var(--trail-top) + 4px - var(--cat-height));
+    width: var(--cat-width);
+    height: var(--cat-height);
+    will-change: transform;
+  }
+
+  .mochi-sprite {
+    position: absolute;
+    inset: 0;
+    background-repeat: no-repeat;
+    background-size: calc(var(--cat-width) * 12) calc(var(--cat-height) * 6);
+    background-position: calc(var(--cat-width) * -10) 0;
+  }
+
+  @keyframes find-in {
+    from {
+      opacity: 0;
+      transform: translateY(2px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+
+  :global(html[data-motion='paused']) .find {
+    animation: none;
+  }
+
+  @media (min-width: 48em) {
+    .scene {
+      min-height: 900px;
+      padding-bottom: 160px;
+    }
+
+    .scene :global(.scene-photo) {
+      object-position: 58% 50%;
+    }
+
+    .scene-content {
+      flex-direction: row;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: var(--space-12);
+    }
+
+    .scene-copy {
+      gap: var(--space-4);
+    }
+
+    .scene-lede {
+      font: var(--text-body-lg);
+    }
+
+    .scene-actions {
+      margin-top: var(--space-2);
+    }
+
+    .scene-caption {
+      max-width: none;
+    }
+
+    .closing-base {
+      padding-bottom: var(--space-6);
+    }
+
+    .strip {
+      --cat-width: 164px;
+      --cat-height: 112px;
+      --trail-top: 140px;
+      height: 170px;
+    }
+  }
+</style>

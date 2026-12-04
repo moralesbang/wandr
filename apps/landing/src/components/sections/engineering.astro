@@ -1,0 +1,328 @@
+---
+import { Picture } from 'astro:assets'
+import type { Locale } from '../../i18n/locales'
+import { engineeringLinks, engineeringStrings } from '../../i18n/strings/engineering'
+import cornerNight from '../../assets/images/corner-night.jpg'
+import ChapterHeading from '../ui/chapter-heading.astro'
+
+interface Props {
+  locale: Locale
+}
+
+const { locale } = Astro.props
+const copy = engineeringStrings[locale]
+const segments = (text: string) =>
+  text.split('`').map((value, index) => ({ value, code: index % 2 === 1 }))
+const number = (index: number) => String(index + 1).padStart(2, '0')
+const buildNumber = number(copy.decisions.length)
+---
+
+<section id="engineering" aria-labelledby="engineering-title" data-theme="dark">
+  <div class="backdrop" aria-hidden="true">
+    <Picture
+      src={cornerNight}
+      alt=""
+      widths={[640, 960, 1440, 1920, 2400]}
+      sizes="100vw"
+      formats={['avif', 'webp']}
+      loading="lazy"
+    />
+  </div>
+  <div class="container">
+    <div class="intro">
+      <ChapterHeading id="engineering-title" number="05" eyebrow={copy.eyebrow} title={copy.title} />
+      <p>{copy.intro}</p>
+    </div>
+    <ol class="decisions">
+      {
+        copy.decisions.map((decision, index) => (
+          <li>
+            <article class="decision" aria-labelledby={`decision-${index + 1}`}>
+              <p class="number">{number(index)}</p>
+              <h3 id={`decision-${index + 1}`}>{decision.title}</h3>
+              <dl class="text">
+                {(['problem', 'choice', 'tradeoff'] as const).map((key) => (
+                  <div>
+                    <dt class="overline">{copy.labels[key]}</dt>
+                    <dd>
+                      {segments(decision[key]).map((part) =>
+                        part.code ? <code>{part.value}</code> : part.value,
+                      )}
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+              <ul class="links" aria-label={copy.linksLabel}>
+                {decision.links.map((label, linkIndex) => (
+                  <li>
+                    <a href={engineeringLinks.decisions[index]?.[linkIndex]}>
+                      {label}
+                      <svg
+                        viewBox="0 0 24 24"
+                        width="16"
+                        height="16"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="1.75"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        aria-hidden="true"
+                      >
+                        <path d="M7 7h10v10M7 17 17 7" />
+                      </svg>
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </article>
+          </li>
+        ))
+      }
+      <li>
+        <article class="decision" aria-labelledby="decision-build">
+          <p class="number">{buildNumber}</p>
+          <h3 id="decision-build">{copy.build.title}</h3>
+          <div class="text">
+            <p>{copy.build.body}</p>
+          </div>
+          <ul class="links" aria-label={copy.linksLabel}>
+            {
+              copy.build.links.map((label, linkIndex) => (
+                <li>
+                  <a href={engineeringLinks.build[linkIndex]}>
+                    {label}
+                    <svg
+                      viewBox="0 0 24 24"
+                      width="16"
+                      height="16"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="1.75"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                    >
+                      <path d="M7 7h10v10M7 17 17 7" />
+                    </svg>
+                  </a>
+                </li>
+              ))
+            }
+          </ul>
+        </article>
+      </li>
+    </ol>
+  </div>
+</section>
+
+<style>
+  section {
+    position: relative;
+    overflow: hidden;
+    background: var(--background);
+    color: var(--foreground);
+    padding-block: 72px;
+  }
+
+  .backdrop {
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline: 0;
+    height: 596px;
+    opacity: 0.55;
+    -webkit-mask-image: linear-gradient(180deg, #000 0%, rgb(0 0 0 / 0.6) 35%, transparent 100%);
+    mask-image: linear-gradient(180deg, #000 0%, rgb(0 0 0 / 0.6) 35%, transparent 100%);
+  }
+
+  .backdrop :global(picture),
+  .backdrop :global(img) {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+
+  .backdrop :global(img) {
+    object-fit: cover;
+    object-position: 49% 50%;
+  }
+
+  .container {
+    position: relative;
+  }
+
+  .intro {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    max-width: 640px;
+  }
+
+  .intro p {
+    margin: 0;
+    font-size: 16px;
+    line-height: 24px;
+    color: var(--muted-foreground);
+  }
+
+  .decisions {
+    margin: 40px 0 0;
+    padding: 4px 20px;
+    list-style: none;
+    border-radius: var(--radius-lg);
+    background: color-mix(in srgb, var(--card) 95%, transparent);
+    box-shadow: inset 0 0 0 1px var(--border);
+  }
+
+  .decisions > li + li {
+    border-block-start: 1px solid var(--border);
+  }
+
+  .decision {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding-block: 28px;
+  }
+
+  .number {
+    margin: 0;
+    font: var(--text-meta);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--secondary-foreground);
+  }
+
+  h3 {
+    margin: 0;
+    font-family: var(--font-serif);
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    font-size: 22px;
+    line-height: 28px;
+    font-variation-settings: 'opsz' 24;
+  }
+
+  .text {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    max-width: 40em;
+    margin: 0;
+  }
+
+  .text > div {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  dt,
+  dd,
+  .text > p {
+    margin: 0;
+  }
+
+  dd,
+  .text > p {
+    font-size: 16px;
+    line-height: 24px;
+  }
+
+  code {
+    font-family: var(--font-mono);
+    font-size: 0.9em;
+    overflow-wrap: anywhere;
+  }
+
+  .links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 20px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .links a {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    min-height: var(--size-touch);
+    font-size: 14px;
+    line-height: 20px;
+    font-weight: 600;
+    color: var(--primary);
+    text-underline-offset: 4px;
+  }
+
+  .links a:hover {
+    text-decoration-thickness: 2px;
+  }
+
+  .links a:focus-visible {
+    outline: none;
+    box-shadow: var(--focus-ring);
+    border-radius: var(--radius-xs);
+  }
+
+  @media (min-width: 48em) {
+    section {
+      padding-block: 128px;
+    }
+
+    .backdrop {
+      height: min(56.25vw, 900px);
+    }
+
+    .backdrop :global(img) {
+      object-position: 50% 50%;
+    }
+
+    .intro {
+      gap: 16px;
+    }
+
+    .intro p {
+      font-size: 18px;
+      line-height: 28px;
+    }
+
+    .decisions {
+      margin-block-start: 64px;
+      padding: 8px 56px;
+    }
+  }
+
+  @media (min-width: 64em) {
+    .decision {
+      display: grid;
+      grid-template-columns: 56px minmax(0, 4fr) minmax(0, 7fr);
+      grid-template-areas:
+        'number title text'
+        'number links text';
+      grid-template-rows: auto 1fr;
+      column-gap: 40px;
+      row-gap: 16px;
+      padding-block: 36px;
+    }
+
+    .number {
+      grid-area: number;
+      padding-block-start: 5px;
+    }
+
+    h3 {
+      grid-area: title;
+    }
+
+    .text {
+      grid-area: text;
+    }
+
+    .links {
+      grid-area: links;
+      flex-direction: column;
+      align-self: end;
+    }
+  }
+</style>

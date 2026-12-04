@@ -1,37 +1,38 @@
 export type Find = { x: number; label: string }
 
-export const FIND_LABELS = [
-  'a sunny step',
-  'a bird on a wire',
-  'a flower pot',
-  'an open window',
-  'a cardboard box',
-  'a warm doorstep',
-  'a quiet bench',
-  'a butterfly',
-  'tall grass',
-  'a puddle',
-  'another cat',
-  'a fig tree',
-]
-
-const FIRST_FIND_MIN_X = 150
 const MIN_SPAN = 40
-const SPAN_PER_FIND = 360
+const SPAN_PER_FIND = 240
 const MAX_FINDS = 3
+const LABEL_CHAR_WIDTH = 8
+const LABEL_PADDING = 16
+const LABEL_GAP = 4
 
-export function pickFinds(from: number, to: number, random: () => number = Math.random): Find[] {
-  const start = Math.max(from, FIRST_FIND_MIN_X)
-  const span = to - start
+export const labelReach = (label: string): number => label.length * LABEL_CHAR_WIDTH + LABEL_PADDING
+
+export function pickFinds(
+  from: number,
+  to: number,
+  labels: readonly string[],
+  random: () => number = Math.random,
+): Find[] {
+  const span = to - from
   if (span < MIN_SPAN) return []
-  const labels = [...FIND_LABELS]
-  const count = Math.max(1, Math.min(MAX_FINDS, Math.floor(span / SPAN_PER_FIND)))
+  const pool = labels.filter((label) => labelReach(label) <= to)
+  const count = Math.max(1, Math.min(MAX_FINDS, Math.floor(span / SPAN_PER_FIND), pool.length))
   const segment = span / count
   const finds: Find[] = []
   for (let i = 0; i < count; i++) {
-    const x = Math.round(start + segment * (i + 0.25 + random() * 0.5))
-    const [label = ''] = labels.splice(Math.floor(random() * labels.length), 1)
-    finds.push({ x, label })
+    const [label] = pool.splice(Math.floor(random() * pool.length), 1)
+    if (label === undefined) break
+    const x = Math.round(from + segment * (i + 0.25 + random() * 0.5))
+    finds.push({ x: Math.min(to, Math.max(x, labelReach(label))), label })
   }
-  return finds
+  const sorted = finds.toSorted((a, b) => a.x - b.x)
+  const spaced: Find[] = []
+  for (const find of sorted) {
+    const previous = spaced.at(-1)
+    const x = previous ? Math.max(find.x, previous.x + labelReach(find.label) + LABEL_GAP) : find.x
+    if (x <= to) spaced.push({ ...find, x })
+  }
+  return spaced
 }

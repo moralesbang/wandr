@@ -1,0 +1,487 @@
+---
+import { getImage } from 'astro:assets'
+import type { Locale } from '../../i18n/locales'
+import { heroStrings } from '../../i18n/strings/hero'
+import { siteLinks } from '../../i18n/strings/site'
+import tallPoster from '../../assets/images/hero-tall-poster.jpg'
+import widePoster from '../../assets/images/hero-wide-poster.jpg'
+import Button from '../ui/button.astro'
+import Overline from '../ui/overline.astro'
+import Surface from '../ui/surface.astro'
+import WalkMap from '../ui/walk-map.astro'
+import WalkMapTitle from '../ui/walk-map-title.astro'
+
+interface Props {
+  locale: Locale
+}
+
+const { locale } = Astro.props
+const copy = heroStrings[locale]
+
+const sourceSet = async (src: ImageMetadata, widths: number[], format: 'avif' | 'webp' | 'jpeg') => {
+  const images = await Promise.all(widths.map((width) => getImage({ src, width, format })))
+  return images.map((image, index) => `${image.src} ${widths[index]}w`).join(', ')
+}
+
+const wideWidths = [640, 960, 1280]
+const tallWidths = [360, 540, 720]
+const fallback = await getImage({ src: tallPoster, width: 720, format: 'jpeg' })
+const posters = [
+  { media: '(min-width: 48em)', type: 'image/avif', srcset: await sourceSet(widePoster, wideWidths, 'avif') },
+  { media: '(min-width: 48em)', type: 'image/webp', srcset: await sourceSet(widePoster, wideWidths, 'webp') },
+  { media: '(min-width: 48em)', type: 'image/jpeg', srcset: await sourceSet(widePoster, wideWidths, 'jpeg') },
+  { media: undefined, type: 'image/avif', srcset: await sourceSet(tallPoster, tallWidths, 'avif') },
+  { media: undefined, type: 'image/webp', srcset: await sourceSet(tallPoster, tallWidths, 'webp') },
+]
+---
+
+<section id="hero" class="hero" aria-labelledby="hero-title">
+  <div class="hero-stage">
+    <picture class="hero-poster">
+      {posters.map((poster) => <source media={poster.media} type={poster.type} srcset={poster.srcset} sizes="100vw" />)}
+      <img
+        src={fallback.src}
+        srcset={await sourceSet(tallPoster, tallWidths, 'jpeg')}
+        sizes="100vw"
+        width={tallPoster.width}
+        height={tallPoster.height}
+        alt=""
+        loading="eager"
+        decoding="async"
+        fetchpriority="high"
+      />
+    </picture>
+    <video
+      class="hero-film"
+      data-hero-film
+      data-wide="/videos/hero-wide"
+      data-tall="/videos/hero-tall"
+      muted
+      loop
+      playsinline
+      preload="none"
+      aria-hidden="true"
+      tabindex="-1"
+    >
+    </video>
+    <div class="hero-scrim hero-scrim-top"></div>
+    <div class="hero-scrim hero-scrim-side"></div>
+    <div class="hero-scrim hero-scrim-bottom"></div>
+
+    <div class="container hero-content">
+      <div class="hero-main">
+        <Surface variant="vellum" class="hero-card">
+          <Overline>{copy.overline}</Overline>
+          <h1 id="hero-title">{copy.title}</h1>
+          <p class="hero-lede">{copy.lede}</p>
+          <div class="hero-actions">
+            <Button href={siteLinks.signUp}>{copy.cta}</Button>
+            <a class="hero-link" href={siteLinks.github}>{copy.github}</a>
+          </div>
+          <div class="hero-meta">
+            <p class="hero-byline">
+              {copy.byline.before}<a href="#maker">{copy.byline.name}</a>{copy.byline.after}
+            </p>
+            <p class="hero-status overline"><span class="hero-dot" aria-hidden="true"></span>{copy.status}</p>
+          </div>
+        </Surface>
+
+        <div class="hero-walk" aria-hidden="true">
+          <div class="walk-card" data-theme="light">
+            <div class="walk-frame">
+              <WalkMap locale={locale} finds={3} route="full" markerScale={1.23} />
+            </div>
+            <WalkMapTitle locale={locale} count={3} />
+          </div>
+          <p class="overline hero-note">{copy.sampleNote}</p>
+        </div>
+      </div>
+
+      <div class="hero-foot">
+        <p class="overline hero-caption">{copy.caption}</p>
+        <a class="overline hero-cue" href="#how-it-works">
+          {copy.cueDesktop}
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 5v14M19 12l-7 7-7-7"></path>
+          </svg>
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <a class="overline hero-bar" href="#how-it-works"><span class="hero-bar-number">02</span>{copy.cueMobile}</a>
+</section>
+
+<script>
+  import { initHeroFilm } from '../../scripts/hero-film'
+
+  initHeroFilm()
+</script>
+
+<style>
+  .hero {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    background: var(--background);
+    color: var(--foreground);
+  }
+
+  .hero-stage {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    min-height: max(560px, calc(100svh - 56px));
+    overflow: hidden;
+    padding-top: 80px;
+  }
+
+  .hero-poster,
+  .hero-poster img,
+  .hero-film {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+
+  .hero-poster img,
+  .hero-film {
+    object-fit: cover;
+    object-position: 50% 30%;
+  }
+
+  .hero-film {
+    opacity: 0;
+    transition: opacity var(--duration-slow) var(--easing-standard);
+  }
+
+  .hero-film[data-ready] {
+    opacity: 1;
+  }
+
+  :global(html[data-motion='paused']) .hero-film {
+    transition: none;
+  }
+
+  .hero-scrim {
+    position: absolute;
+    pointer-events: none;
+  }
+
+  .hero-scrim-top {
+    inset: 0 0 auto;
+    height: 140px;
+    background: linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--background) 60%, transparent),
+      color-mix(in srgb, var(--background) 0%, transparent)
+    );
+  }
+
+  .hero-scrim-side {
+    display: none;
+  }
+
+  .hero-scrim-bottom {
+    inset: auto 0 0;
+    height: 66%;
+    background: linear-gradient(
+      0deg,
+      color-mix(in srgb, var(--background) 92%, transparent) 0%,
+      color-mix(in srgb, var(--background) 60%, transparent) 38%,
+      color-mix(in srgb, var(--background) 0%, transparent) 100%
+    );
+  }
+
+  .hero-content {
+    position: relative;
+    padding-bottom: var(--space-4);
+    padding-inline: 12px;
+  }
+
+  .hero-main {
+    display: flex;
+    align-items: flex-end;
+    gap: 60px;
+  }
+
+  .hero :global(.hero-card) {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    width: 100%;
+    padding: 24px 20px 12px;
+  }
+
+  .hero-card h1 {
+    text-wrap: wrap;
+    font-family: var(--font-serif);
+    font-weight: 600;
+    font-size: 30px;
+    line-height: 36px;
+    letter-spacing: -0.01em;
+    font-variation-settings: 'opsz' 48;
+  }
+
+  .hero :global(.hero-card .overline) {
+    color: var(--muted-foreground);
+  }
+
+  .hero-lede {
+    font-size: 16px;
+    line-height: 24px;
+    max-width: 30em;
+  }
+
+  .hero-actions {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    margin-top: 4px;
+  }
+
+  .hero-actions :global(.btn) {
+    width: 100%;
+  }
+
+  .hero-link {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: var(--size-touch);
+    font-size: 15px;
+    line-height: 20px;
+    font-weight: 600;
+    text-underline-offset: 4px;
+  }
+
+  .hero-link:hover,
+  .hero-byline a:hover {
+    text-decoration-thickness: 2px;
+  }
+
+  .hero-meta {
+    display: flex;
+    flex-direction: column;
+    padding-top: 10px;
+    border-top: 1px solid var(--border);
+    color: var(--muted-foreground);
+  }
+
+  .hero-byline {
+    font-size: 14px;
+    line-height: 20px;
+  }
+
+  .hero-byline a {
+    color: var(--foreground);
+    text-underline-offset: 4px;
+  }
+
+  .hero-status {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-height: 36px;
+  }
+
+  .hero-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--primary);
+  }
+
+  .hero-walk,
+  .hero-foot {
+    display: none;
+  }
+
+  .walk-card {
+    width: 340px;
+    padding: 8px;
+    border-radius: var(--radius-lg);
+    background: var(--card);
+    color: var(--foreground);
+    box-shadow:
+      0 2px 4px #2a26220d,
+      0 18px 48px rgb(29 27 24 / 0.45);
+  }
+
+  .walk-frame {
+    position: relative;
+    aspect-ratio: 324 / 220;
+    border-radius: var(--radius-md);
+    overflow: hidden;
+    outline: 1px solid var(--border);
+  }
+
+  .walk-card :global(.walk-map-title) {
+    padding: 12px 8px 4px;
+  }
+
+  .hero-note {
+    margin-top: var(--space-2);
+    text-align: center;
+    color: var(--muted-foreground);
+    text-shadow: 0 1px 2px color-mix(in srgb, var(--background) 60%, transparent);
+  }
+
+  .hero-bar {
+    display: flex;
+    align-items: center;
+    min-height: 56px;
+    padding-inline: var(--space-4);
+    border-top: 1px solid var(--border);
+    background: var(--background);
+    color: var(--muted-foreground);
+    text-decoration: none;
+  }
+
+  .hero-bar-number {
+    margin-right: 10px;
+    opacity: 0.72;
+  }
+
+  .hero-bar:hover {
+    color: var(--foreground);
+  }
+
+  @media (min-width: 48em) {
+    .hero-stage {
+      min-height: clamp(680px, calc(100svh - 56px), 1000px);
+      padding-top: 96px;
+    }
+
+    .hero-poster img,
+    .hero-film {
+      object-position: 70% 50%;
+    }
+
+    .hero-scrim-top {
+      height: 160px;
+      background: linear-gradient(
+        180deg,
+        color-mix(in srgb, var(--background) 62%, transparent),
+        color-mix(in srgb, var(--background) 0%, transparent)
+      );
+    }
+
+    .hero-scrim-side {
+      display: block;
+      inset: 0 auto 0 0;
+      width: 62%;
+      background: linear-gradient(
+        90deg,
+        color-mix(in srgb, var(--background) 58%, transparent),
+        color-mix(in srgb, var(--background) 0%, transparent)
+      );
+    }
+
+    .hero-scrim-bottom {
+      height: 42%;
+      background: linear-gradient(
+        0deg,
+        color-mix(in srgb, var(--background) 72%, transparent),
+        color-mix(in srgb, var(--background) 0%, transparent)
+      );
+    }
+
+    .hero-content {
+      padding-inline: var(--container-gutter);
+      padding-bottom: var(--space-8);
+    }
+
+    .hero :global(.hero-card) {
+      max-width: 560px;
+      gap: 20px;
+      padding: 40px 40px 28px;
+    }
+
+    .hero-card h1 {
+      font-size: 40px;
+      line-height: 44px;
+      font-variation-settings: 'opsz' 72;
+    }
+
+    .hero-lede {
+      font-size: 18px;
+      line-height: 28px;
+    }
+
+    .hero-actions {
+      flex-direction: row;
+      align-items: center;
+      gap: 20px;
+    }
+
+    .hero-actions :global(.btn) {
+      width: auto;
+    }
+
+    .hero-meta {
+      flex-direction: row;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-4);
+      padding-top: 12px;
+    }
+
+    .hero-status {
+      min-height: var(--size-touch);
+    }
+
+    .hero-dot {
+      box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 18%, transparent);
+    }
+  }
+
+  @media (min-width: 64em) {
+    .hero-stage {
+      min-height: clamp(720px, 100svh, 1000px);
+    }
+
+    .hero-bar {
+      display: none;
+    }
+
+    .hero-card h1 {
+      font-size: 56px;
+      line-height: 60px;
+      letter-spacing: -0.015em;
+      font-variation-settings: 'opsz' 144;
+    }
+
+    .hero-walk {
+      display: block;
+      flex: none;
+    }
+
+    .hero-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: var(--space-4);
+    }
+
+    .hero-caption,
+    .hero-cue {
+      color: var(--muted-foreground);
+      text-shadow: 0 1px 2px color-mix(in srgb, var(--background) 60%, transparent);
+    }
+
+    .hero-cue {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-2);
+      min-height: var(--size-touch);
+      text-decoration: none;
+    }
+
+    .hero-cue:hover {
+      color: var(--foreground);
+    }
+  }
+</style>

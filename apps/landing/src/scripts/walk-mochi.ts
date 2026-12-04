@@ -1,3 +1,4 @@
+import { isMotionPaused, onMotionChange } from './motion'
 import { type Find, pickFinds } from './pick-finds'
 import { spriteFrame } from './sprite-frame'
 
@@ -6,65 +7,87 @@ const STILL_FRAME = 10
 const FRAME_RATE = 24
 const WALK_SPEED = 0.85
 const STRIDE_PER_HEIGHT = 28 / 630
-const SPRITE_TIMEOUT_MS = 3000
+const REST_POSITION = 0.52
+const START_POSITION = 0.1
+const ANNOUNCE_LIMIT = 3
 
 type Parts = {
-  stage: HTMLElement
+  strip: HTMLElement
   cat: HTMLElement
   sprite: HTMLElement
   trail: HTMLElement
-  finds: HTMLElement
+  slots: HTMLElement[]
   status: HTMLElement
 }
 
-function findParts(stage: HTMLElement | null): Parts | null {
-  if (!stage) return null
-  const cat = stage.querySelector<HTMLElement>('[data-mochi]')
-  const sprite = stage.querySelector<HTMLElement>('[data-mochi-sprite]')
-  const trail = stage.querySelector<HTMLElement>('[data-mochi-trail]')
-  const finds = stage.querySelector<HTMLElement>('[data-mochi-finds]')
-  const status = stage.querySelector<HTMLElement>('[data-mochi-status]')
-  if (!cat || !sprite || !trail || !finds || !status) return null
-  return { stage, cat, sprite, trail, finds, status }
+const parseLabels = (raw: string | undefined): string[] => {
+  try {
+    const parsed: unknown = JSON.parse(raw ?? '[]')
+    return Array.isArray(parsed) ? parsed.filter((item) => typeof item === 'string') : []
+  } catch {
+    return []
+  }
 }
 
-function findMarks(find: Find): HTMLElement[] {
-  const label = document.createElement('span')
-  label.className = 'find-label'
-  label.style.left = `${find.x - 8}px`
-  const text = document.createElement('span')
-  text.className = 'reveal'
-  text.textContent = find.label
-  label.append(text)
-  const pin = document.createElement('span')
-  pin.className = 'find-pin reveal'
-  pin.style.left = `${find.x - 4}px`
-  return [label, pin]
+function findParts(root: HTMLElement): Parts | null {
+  const strip = root.querySelector<HTMLElement>('[data-mochi-strip]')
+  const cat = root.querySelector<HTMLElement>('[data-mochi]')
+  const sprite = root.querySelector<HTMLElement>('[data-mochi-sprite]')
+  const trail = root.querySelector<HTMLElement>('[data-mochi-trail]')
+  const status = root.querySelector<HTMLElement>('[data-mochi-status]')
+  const slots = [...root.querySelectorAll<HTMLElement>('[data-mochi-find]')]
+  if (!strip || !cat || !sprite || !trail || !status || slots.length === 0) return null
+  return { strip, cat, sprite, trail, slots, status }
 }
 
-export function walkMochi(stage: HTMLElement | null, reduceMotion: boolean): void {
-  const parts = findParts(stage)
-  if (!parts) return
-  const { cat, sprite, trail, status } = parts
+export function walkMochi(root: HTMLElement | null): void {
+  const parts = root ? findParts(root) : null
+  if (!root || !parts) return
+  const { strip, cat, sprite, trail, slots, status } = parts
+  const labels = parseLabels(strip.dataset.labels)
+  const foundTemplate = strip.dataset.foundTemplate ?? '{label}'
+  const toggle = document.querySelector<HTMLButtonElement>('[data-mochi-toggle]')
 
   let width = 0
   let catWidth = 0
   let catHeight = 0
   let x = 0
-  let placed = false
+  let walking = false
+  let inView = false
+  let globalPaused = isMotionPaused()
+  let localOn = toggle ? toggle.getAttribute('aria-pressed') !== 'false' : true
+  let frameId = 0
+  let lastTime = 0
   let frameClock = 0
   let pause = 0
   let shown = 0
   let finds: Find[] = []
-  let ready = false
-  let lastTime = 0
+  let announcements = ANNOUNCE_LIMIT
 
-  const announce = (label: string) => {
-    status.textContent = label ? `Found ${label}` : 'Sniffing around'
+  const setStatus = (label: string) => {
+    status.textContent = label ? foundTemplate.replace('{label}', label) : ''
   }
 
-  const showFinds = (list: Find[]) => {
-    parts.finds.replaceChildren(...list.flatMap(findMarks))
+  const announce = (label: string) => {
+    if (announcements <= 0) status.setAttribute('aria-live', 'off')
+    announcements -= 1
+    setStatus(label)
+  }
+
+  const showFinds = (count: number) => {
+    slots.forEach((slot, index) => {
+      const find = finds[index]
+      const visible = find !== undefined && index < count
+      slot.hidden = !visible
+      if (!visible) return
+      slot.style.left = `${find.x}px`
+      const text = slot.querySelector('[data-mochi-find-label]')
+      if (text) text.textContent = find.label
+    })
+  }
+
+  const pickWalk = (from: number, to: number) => {
+    finds = pickFinds(from, to, labels).slice(0, slots.length)
   }
 
   const paint = (frame: number) => {
@@ -76,47 +99,30 @@ export function walkMochi(stage: HTMLElement | null, reduceMotion: boolean): voi
 
   const start = (from: number) => {
     x = from
-    placed = true
     frameClock = 0
     pause = 0
     shown = 0
-    finds = pickFinds(from + catWidth + 40, width - 48)
-    showFinds([])
-    announce('')
+    pickWalk(from + catWidth + 40, width - 48)
+    showFinds(0)
+    setStatus('')
     paint(0)
   }
 
   const standStill = () => {
-    x = Math.round(width * 0.7 - catWidth / 2)
-    placed = true
-    finds = pickFinds(0, x - 10)
+    walking = false
+    status.setAttribute('aria-live', 'off')
+    x = Math.round(width * REST_POSITION)
+    pickWalk(0, x - 10)
     shown = finds.length
-    showFinds(finds)
-    announce(finds.at(-1)?.label ?? '')
+    showFinds(shown)
+    setStatus(finds.at(-1)?.label ?? '')
     paint(STILL_FRAME)
   }
 
-  const measure = () => {
-    const nextWidth = parts.stage.clientWidth
-    const nextCatWidth = cat.offsetWidth
-    const nextCatHeight = cat.offsetHeight
-    if (!nextWidth) return
-    const resized = nextWidth !== width
-    const catResized = nextCatWidth !== catWidth || nextCatHeight !== catHeight
-    if (!resized && !catResized) return
-    width = nextWidth
-    catWidth = nextCatWidth
-    catHeight = nextCatHeight
-    if (reduceMotion) standStill()
-    else if (!placed) start(Math.round(width * 0.1))
-  }
-
   const step = (time: number) => {
-    requestAnimationFrame(step)
+    frameId = requestAnimationFrame(step)
     const elapsed = lastTime ? Math.min(0.1, (time - lastTime) / 1000) : 0
     lastTime = time
-    if (!width) measure()
-    if (!width || !ready) return
     if (pause > 0) {
       pause -= elapsed
       if (pause <= 0) start(-catWidth - 8)
@@ -129,22 +135,61 @@ export function walkMochi(stage: HTMLElement | null, reduceMotion: boolean): voi
     const next = finds[shown]
     if (next && x > next.x + 6) {
       shown += 1
-      parts.finds.append(...findMarks(next))
+      showFinds(shown)
       announce(next.label)
     }
     if (x > width + 8) pause = 1.5 + Math.random() * 3
   }
 
-  const markReady = () => {
-    ready = true
+  const stopLoop = () => {
+    cancelAnimationFrame(frameId)
+    frameId = 0
+    lastTime = 0
   }
-  const image = new Image()
-  image.addEventListener('load', markReady)
-  image.addEventListener('error', markReady)
-  image.src = sprite.dataset.src ?? ''
-  setTimeout(markReady, SPRITE_TIMEOUT_MS)
+
+  const sync = () => {
+    const wantsMotion = !globalPaused && localOn
+    if (!wantsMotion && walking) standStill()
+    if (wantsMotion && !walking && inView && width) {
+      walking = true
+      if (announcements > 0) status.setAttribute('aria-live', 'polite')
+      start(Math.round(width * START_POSITION))
+    }
+    const shouldRun = walking && inView
+    if (shouldRun && !frameId) frameId = requestAnimationFrame(step)
+    if (!shouldRun && frameId) stopLoop()
+  }
+
+  const measure = () => {
+    const nextWidth = strip.clientWidth
+    if (!nextWidth) return
+    const changed =
+      nextWidth !== width || cat.offsetWidth !== catWidth || cat.offsetHeight !== catHeight
+    if (!changed) return
+    width = nextWidth
+    catWidth = cat.offsetWidth
+    catHeight = cat.offsetHeight
+    if (walking) paint(Math.floor(frameClock) % FRAMES)
+    else standStill()
+    sync()
+  }
+
+  new IntersectionObserver((entries) => {
+    inView = entries.some((entry) => entry.isIntersecting)
+    sync()
+  }).observe(strip)
+
+  onMotionChange((paused) => {
+    globalPaused = paused
+    sync()
+  })
+
+  toggle?.addEventListener('click', () => {
+    localOn = toggle.getAttribute('aria-pressed') === 'false'
+    toggle.setAttribute('aria-pressed', String(localOn))
+    sync()
+  })
 
   window.addEventListener('resize', measure)
   measure()
-  if (!reduceMotion) requestAnimationFrame(step)
 }

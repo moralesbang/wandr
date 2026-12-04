@@ -1,0 +1,207 @@
+---
+import type { Locale } from '../../i18n/locales'
+import { walkMapStrings } from '../../i18n/strings/walk-map'
+
+interface Props {
+  locale: Locale
+  finds?: 0 | 1 | 3
+  route?: 'none' | 'full'
+  markerScale?: number
+  label?: string
+  class?: string
+}
+
+const { locale, finds = 0, route = 'none', markerScale, label, class: className } = Astro.props
+const strings = walkMapStrings[locale]
+
+const columns = [49, 129, 209, 289]
+const rows = [39, 109, 179]
+const blocks = rows.flatMap((y) =>
+  columns.map((x) => ({ x, y, park: x === 209 && y === 109 })),
+)
+const verticalRoads = [40, 120, 200, 280, 360]
+const horizontalRoads = [30, 100, 170, 240]
+const routePath = 'M40 240 L120 240 L120 170 L200 170 L200 100 L280 100 L280 30 L352 30'
+const routePoints = [
+  [40, 240],
+  [120, 240],
+  [120, 170],
+  [200, 170],
+  [200, 100],
+  [280, 100],
+  [280, 30],
+  [352, 30],
+]
+const findPoints = [
+  [80, 240],
+  [200, 132],
+  [316, 30],
+].slice(0, finds === 0 ? 0 : finds === 1 ? 1 : 3)
+const pin = 'M0 0C-4 -6 -11 -10 -11 -17A11 11 0 1 1 11 -17C11 -10 4 -6 0 0Z'
+const style = markerScale ? `--walk-map-marker-scale: ${markerScale}` : undefined
+---
+
+<div
+  class:list={['walk-map', className]}
+  data-theme="light"
+  data-walk-map
+  style={style}
+  role={label ? 'img' : undefined}
+  aria-label={label}
+  aria-hidden={label ? undefined : 'true'}
+>
+  <svg viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice" focusable="false">
+    <rect x="-40" y="-40" width="480" height="380" fill="var(--map-land)"></rect>
+    <path d="M-40 300 C 80 284, 220 314, 440 286 L440 340 L-40 340 Z" fill="var(--map-water)"
+    ></path>
+    {
+      blocks.map(({ x, y, park }) => (
+        <>
+          <rect
+            x={x}
+            y={y}
+            width="62"
+            height="52"
+            rx="2"
+            fill={park ? 'var(--map-park)' : 'var(--map-building)'}
+          />
+          {!park && (
+            <path
+              d={`M${x + 31} ${y}V${y + 52}M${x} ${y + 26}H${x + 62}`}
+              stroke="var(--map-land)"
+              stroke-width="1.5"
+              fill="none"
+            />
+          )}
+        </>
+      ))
+    }
+    {
+      verticalRoads.map((x) => (
+        <path d={`M${x} -40V340`} stroke="var(--map-road-casing)" stroke-width="13" />
+      ))
+    }
+    {
+      horizontalRoads.map((y) => (
+        <path d={`M-40 ${y}H440`} stroke="var(--map-road-casing)" stroke-width="13" />
+      ))
+    }
+    {
+      verticalRoads.map((x) => (
+        <path d={`M${x} -40V340`} stroke="var(--map-road)" stroke-width="10" />
+      ))
+    }
+    {
+      horizontalRoads.map((y) => (
+        <path d={`M-40 ${y}H440`} stroke="var(--map-road)" stroke-width="10" />
+      ))
+    }
+    <g class="walk-map-labels">
+      <text x="206" y="214" transform="rotate(90 206 214)">{strings.streets.defensa}</text>
+      <text x="296" y="165">{strings.streets.carlosCalvo}</text>
+      <text x="46" y="95">{strings.streets.humberto}</text>
+    </g>
+    {
+      route === 'full' && (
+        <g class="walk-map-route">
+          <path
+            d={routePath}
+            pathLength="1"
+            data-walk-map-route="casing"
+            fill="none"
+            stroke="var(--route-casing)"
+            stroke-width="8"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          />
+          <path
+            d={routePath}
+            pathLength="1"
+            data-walk-map-route="line"
+            fill="none"
+            stroke="var(--route)"
+            stroke-width="3.6"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          />
+          {routePoints.map(([x, y], index) => (
+            <g data-walk-map-point={index + 1}>
+              <g transform={`translate(${x} ${y})`}>
+                <circle class="walk-map-point" r="6" />
+              </g>
+            </g>
+          ))}
+        </g>
+      )
+    }
+    {
+      findPoints.map(([x, y], index) => (
+        <g class="walk-map-find" data-walk-map-find={index + 1}>
+          <g transform={`translate(${x} ${y})`}>
+            <g class="walk-map-pin">
+              <ellipse class="walk-map-pin-shadow" cx="0" cy="0" rx="5" ry="2" />
+              <path class="walk-map-pin-body" d={pin} />
+              <circle class="walk-map-pin-dot" cx="0" cy="-17" r="4" />
+            </g>
+          </g>
+        </g>
+      ))
+    }
+  </svg>
+  <slot />
+</div>
+
+<style>
+  .walk-map {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: var(--map-land);
+    --walk-map-marker-scale: 1.2;
+  }
+
+  .walk-map > svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+
+  .walk-map-labels text {
+    font-family: var(--font-sans);
+    font-size: 9px;
+    font-weight: 500;
+    letter-spacing: 0.02em;
+    fill: var(--map-label);
+    paint-order: stroke;
+    stroke: var(--map-road);
+    stroke-width: 3px;
+  }
+
+  .walk-map-point {
+    fill: var(--route-point);
+    stroke: var(--route);
+    stroke-width: 2.5;
+    transform: scale(var(--walk-map-marker-scale));
+  }
+
+  .walk-map-pin {
+    transform: scale(var(--walk-map-marker-scale));
+  }
+
+  .walk-map-pin-shadow {
+    fill: var(--foreground);
+    opacity: 0.18;
+  }
+
+  .walk-map-pin-body {
+    fill: var(--find);
+    stroke: var(--find-foreground);
+    stroke-width: 2;
+  }
+
+  .walk-map-pin-dot {
+    fill: var(--find-foreground);
+  }
+</style>

@@ -1,0 +1,70 @@
+---
+interface Props {
+  variant?: 'vellum' | 'night-vellum' | 'paper'
+  as?: 'div' | 'section' | 'article' | 'aside' | 'figure' | 'header' | 'footer'
+  class?: string
+}
+
+const { variant = 'vellum', as: Tag = 'div', class: className, ...rest } = Astro.props
+const theme = variant === 'night-vellum' ? 'dark' : 'light'
+---
+
+<Tag
+  class:list={['surface', `surface-${variant}`, className]}
+  data-theme={theme}
+  data-surface={variant}
+  {...rest}
+>
+  <slot />
+</Tag>
+
+<style>
+  .surface {
+    border-radius: var(--radius-xl);
+    color: var(--foreground);
+  }
+
+  .surface-vellum {
+    background: color-mix(in srgb, var(--background) 80%, transparent);
+    -webkit-backdrop-filter: blur(14px) saturate(1.05);
+    backdrop-filter: blur(14px) saturate(1.05);
+    box-shadow:
+      inset 0 0 0 1px color-mix(in srgb, var(--card) 55%, transparent),
+      0 12px 40px rgb(29 27 24 / 0.35);
+  }
+
+  .surface-night-vellum {
+    background: color-mix(in srgb, var(--background) 74%, transparent);
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--foreground) 12%, transparent);
+  }
+
+  .surface-paper {
+    background: color-mix(in srgb, var(--card) 96%, transparent);
+  }
+
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    .surface-vellum {
+      background: color-mix(in srgb, var(--background) 94%, transparent);
+    }
+
+    .surface-night-vellum {
+      background: color-mix(in srgb, var(--background) 92%, transparent);
+    }
+  }
+
+  @media (prefers-reduced-transparency: reduce) {
+    .surface-vellum {
+      background: var(--background);
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
+    }
+
+    .surface-night-vellum {
+      background: var(--background);
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
+    }
+  }
+</style>

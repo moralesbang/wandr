@@ -1,0 +1,41 @@
+---
+import type { Locale } from '../../i18n/locales'
+import { walkMapStrings } from '../../i18n/strings/walk-map'
+import WalkMapCount from './walk-map-count.astro'
+
+interface Props {
+  locale: Locale
+  count?: number
+  as?: 'p' | 'div'
+  class?: string
+}
+
+const { locale, count, as: Tag = 'div', class: className } = Astro.props
+const strings = walkMapStrings[locale]
+---
+
+<Tag class:list={['walk-map-title', className]}>
+  <p class="walk-map-title-name">{strings.title}</p>
+  <p class="overline walk-map-title-meta">
+    {strings.date}{count !== undefined && ' · '}{
+      count !== undefined && <WalkMapCount locale={locale} count={count} />
+    }
+  </p>
+</Tag>
+
+<style>
+  .walk-map-title {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .walk-map-title-name {
+    font-family: var(--font-serif);
+    font-weight: 600;
+    font-size: 20px;
+    line-height: 26px;
+    letter-spacing: -0.01em;
+    font-variation-settings: 'opsz' 24;
+  }
+</style>

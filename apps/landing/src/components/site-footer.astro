@@ -1,0 +1,175 @@
+---
+import type { Locale } from '../i18n/locales'
+import { closingStrings } from '../i18n/strings/closing'
+import Button from './ui/button.astro'
+
+interface Props {
+  locale: Locale
+}
+
+const { locale } = Astro.props
+const copy = closingStrings[locale]
+---
+
+<div class="footer-wrap container">
+    <footer class="footer">
+      <div class="footer-main">
+        <div class="footer-colophon">
+          <details class="colophon" open>
+            <summary class="colophon-summary">
+              <span class="colophon-marker" aria-hidden="true"></span>{copy.colophon}
+            </summary>
+            <div class="colophon-body">
+              {copy.colophonParagraphs.map((paragraph) => <p>{paragraph}</p>)}
+            </div>
+          </details>
+          <a class="footer-link" href="https://github.com/moralesbang/wandr/tree/main/apps/landing">
+            {copy.source}
+          </a>
+          <Button variant="outline" class="mochi-toggle" aria-pressed="true" data-mochi-toggle>
+            {copy.mochiToggle}
+          </Button>
+        </div>
+        <p class="footer-legal">
+          <span>{copy.copyright}</span>
+          <a class="footer-link" href="https://github.com/moralesbang/wandr/blob/main/LICENSE">
+            {copy.license}
+          </a>
+        </p>
+      </div>
+    </footer>
+</div>
+
+<style>
+  .footer-wrap {
+    padding-bottom: var(--space-6);
+    background: var(--background);
+  }
+
+  .footer {
+    padding-top: var(--space-4);
+    border-top: 1px solid var(--border);
+    color: var(--muted-foreground);
+  }
+
+  .footer-main {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-8);
+  }
+
+  .footer-colophon {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-3);
+    max-width: 40em;
+  }
+
+  .colophon {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .colophon-summary {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-height: var(--size-touch);
+    font: var(--text-meta);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    cursor: pointer;
+    list-style: none;
+  }
+
+  .colophon-summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .colophon-marker {
+    width: 1ch;
+  }
+
+  .colophon-marker::before {
+    content: '+' / '';
+  }
+
+  .colophon[open] .colophon-marker::before {
+    content: '−' / '';
+  }
+
+  .colophon-body {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+    padding-bottom: var(--space-2);
+    color: var(--foreground);
+    font-size: 14px;
+    line-height: 20px;
+  }
+
+  .footer-link {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--size-touch);
+    color: var(--foreground);
+    font-size: 14px;
+    line-height: 20px;
+  }
+
+  .footer-colophon :global(.mochi-toggle[aria-pressed='false']) {
+    border-style: dashed;
+  }
+
+  .footer-legal {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    padding-top: var(--space-6);
+    border-top: 1px solid var(--border);
+    font: var(--text-meta);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+
+  .footer-legal span::after {
+    content: '' / '';
+  }
+
+  .footer-legal .footer-link {
+    color: inherit;
+    font: inherit;
+    letter-spacing: inherit;
+  }
+
+  @media (min-width: 64em) {
+    .footer-main {
+      flex-direction: row;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: var(--space-2) var(--space-6);
+    }
+
+    .footer-colophon {
+      gap: var(--space-2);
+    }
+
+    .colophon-body {
+      gap: var(--space-2);
+    }
+
+    .footer-legal span::after {
+      content: ' ·' / '';
+    }
+
+    .footer-legal {
+      flex-direction: row;
+      align-items: center;
+      gap: 0.5em;
+      min-height: var(--size-touch);
+      padding-top: 0;
+      border-top: 0;
+    }
+  }
+</style>

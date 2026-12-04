@@ -1,0 +1,31 @@
+---
+import BaseLayout from '../layouts/base-layout.astro'
+import type { Locale } from '../i18n/locales'
+import SiteFooter from './site-footer.astro'
+import SiteHeader from './site-header.astro'
+import Closing from './sections/closing.astro'
+import Engineering from './sections/engineering.astro'
+import Hero from './sections/hero.astro'
+import HowItWorks from './sections/how-it-works.astro'
+import Maker from './sections/maker.astro'
+import Wandering from './sections/wandering.astro'
+
+interface Props {
+  locale: Locale
+}
+
+const { locale } = Astro.props
+---
+
+<BaseLayout locale={locale}>
+  <SiteHeader locale={locale} />
+  <main id="main">
+    <Hero locale={locale} />
+    <HowItWorks locale={locale} />
+    <Wandering locale={locale} />
+    <Maker locale={locale} />
+    <Engineering locale={locale} />
+    <Closing locale={locale} />
+  </main>
+  <SiteFooter locale={locale} />
+</BaseLayout>

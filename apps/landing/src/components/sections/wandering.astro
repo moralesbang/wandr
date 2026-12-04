@@ -1,0 +1,331 @@
+---
+import { Picture } from 'astro:assets'
+import type { Locale } from '../../i18n/locales'
+import { wanderingStrings } from '../../i18n/strings/wandering'
+import streetFurther from '../../assets/images/street-further.jpg'
+import ChapterHeading from '../ui/chapter-heading.astro'
+import Surface from '../ui/surface.astro'
+
+interface Props {
+  locale: Locale
+}
+
+const { locale } = Astro.props
+const copy = wanderingStrings[locale]
+const [first, ...rest] = copy.paragraphs
+---
+
+<section id="wandering" aria-labelledby="wandering-title" data-theme="dark">
+  <div class="stage">
+    <Picture
+      src={streetFurther}
+      alt={copy.imageAlt}
+      widths={[640, 960, 1440, 1920, 2400]}
+      sizes="100vw"
+      formats={['avif', 'webp']}
+      loading="lazy"
+    />
+    <div class="fade fade-top"></div>
+    <div class="fade fade-bottom"></div>
+    <div class="find" data-find data-open>
+      <button
+        type="button"
+        class="marker"
+        aria-label={copy.markerLabel}
+        aria-expanded="true"
+        aria-controls="wandering-find-card"
+      >
+        <span class="dot"></span>
+      </button>
+      <div class="card" id="wandering-find-card" data-theme="light">
+        <p class="overline">{copy.sample.label}</p>
+        <p class="card-title">{copy.sample.title}</p>
+        <p class="card-body">{copy.sample.body}</p>
+      </div>
+    </div>
+  </div>
+  <p class="caption overline">{copy.caption}</p>
+  <div class="container content">
+    <Surface variant="night-vellum" class="panel">
+      <ChapterHeading id="wandering-title" number="03" eyebrow={copy.eyebrow} title={copy.title} />
+      <p class="lead">{first}</p>
+      {rest.map((paragraph) => <p>{paragraph}</p>)}
+      <p class="promise overline">{copy.promise}</p>
+    </Surface>
+  </div>
+</section>
+
+<script>
+  const find = document.querySelector<HTMLElement>('[data-find]')
+  const marker = find?.querySelector<HTMLButtonElement>('.marker')
+  if (find && marker) {
+    const open = window.matchMedia('(min-width: 64em)').matches
+    find.dataset.open = String(open)
+    marker.setAttribute('aria-expanded', String(open))
+    marker.addEventListener('click', () => {
+      const next = find.dataset.open !== 'true'
+      find.dataset.open = String(next)
+      marker.setAttribute('aria-expanded', String(next))
+    })
+    find.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape' && find.dataset.open === 'true') {
+        find.dataset.open = 'false'
+        marker.setAttribute('aria-expanded', 'false')
+        marker.focus()
+      }
+    })
+  }
+</script>
+
+<style>
+  section {
+    position: relative;
+    background: var(--background);
+    color: var(--foreground);
+    padding-block-end: var(--space-16);
+    overflow: hidden;
+  }
+
+  .stage {
+    position: relative;
+    height: 560px;
+    overflow: hidden;
+  }
+
+  .stage :global(picture),
+  .stage :global(img) {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+
+  .stage :global(img) {
+    object-fit: cover;
+    object-position: 11.5% 50%;
+  }
+
+  .fade {
+    position: absolute;
+    inset-inline: 0;
+    pointer-events: none;
+  }
+
+  .fade-top {
+    top: 0;
+    height: 160px;
+    background: linear-gradient(
+      180deg,
+      var(--background),
+      color-mix(in srgb, var(--background) 0%, transparent)
+    );
+  }
+
+  .fade-bottom {
+    bottom: 0;
+    height: 260px;
+    background: linear-gradient(
+      0deg,
+      var(--background),
+      color-mix(in srgb, var(--background) 0%, transparent)
+    );
+  }
+
+  .find {
+    position: absolute;
+    z-index: 2;
+    left: calc(73.5px + 11.5vw);
+    top: 64%;
+  }
+
+  .marker {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: var(--size-touch);
+    height: var(--size-touch);
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius-full);
+    background: transparent;
+    cursor: pointer;
+  }
+
+  .dot {
+    width: 18px;
+    height: 18px;
+    box-sizing: border-box;
+    border-radius: 50%;
+    border: 2px solid var(--find-foreground);
+    background: var(--find);
+    box-shadow:
+      0 1px 2px rgb(42 38 34 / 0.4),
+      0 0 0 6px color-mix(in srgb, var(--find) 24%, transparent);
+    transition: transform var(--duration-fast) var(--easing-standard);
+  }
+
+  .marker:hover .dot,
+  .find[data-open='true'] .dot {
+    transform: scale(1.15);
+  }
+
+  .marker:focus-visible {
+    outline: none;
+    box-shadow: var(--focus-ring);
+  }
+
+  .card {
+    position: absolute;
+    left: 0;
+    bottom: 52px;
+    width: 260px;
+    max-width: calc(100vw - 32px);
+    box-sizing: border-box;
+    padding: 14px 16px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    border-radius: var(--radius-lg);
+    background: var(--card);
+    color: var(--foreground);
+    box-shadow:
+      var(--shadow-md),
+      0 12px 32px rgb(0 0 0 / 0.35);
+    transition:
+      opacity var(--duration-base) var(--easing-standard),
+      translate var(--duration-base) var(--easing-standard),
+      visibility var(--duration-base);
+  }
+
+  .find[data-open='false'] .card {
+    opacity: 0;
+    visibility: hidden;
+    translate: 0 8px;
+  }
+
+  .card p {
+    margin: 0;
+  }
+
+  .card-title {
+    font-size: 15px;
+    line-height: 20px;
+    font-weight: 600;
+  }
+
+  .card-body {
+    font-size: 14px;
+    line-height: 20px;
+  }
+
+  .caption {
+    position: absolute;
+    top: 422px;
+    right: max(var(--container-gutter), calc((100% - var(--size-container)) / 2));
+    margin: 0;
+    text-align: end;
+  }
+
+  .content {
+    position: relative;
+    margin-block-start: -90px;
+  }
+
+  .content :global(.panel) {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    padding: 0;
+    background: none;
+    box-shadow: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+
+  .content :global(.panel) p {
+    margin: 0;
+    font-size: 16px;
+    line-height: 24px;
+  }
+
+  .content :global(.panel) .promise {
+    margin-block-start: var(--space-1);
+    font: var(--text-meta);
+  }
+
+  @media (min-width: 64em) {
+    section {
+      padding-block-end: 128px;
+    }
+
+    .stage {
+      position: absolute;
+      inset-block-start: 0;
+      inset-inline: 0;
+      height: min(56.25vw, 1000px);
+    }
+
+    .stage :global(img) {
+      object-position: 50% 50%;
+    }
+
+    .fade-top {
+      height: 240px;
+    }
+
+    .fade-bottom {
+      height: 410px;
+    }
+
+    .find {
+      left: 19.4%;
+      top: 67.7%;
+    }
+
+    .caption {
+      top: auto;
+      right: auto;
+      bottom: 72px;
+      left: max(var(--container-gutter), calc((100% - var(--size-container)) / 2));
+      text-align: start;
+    }
+
+    .content {
+      margin-block-start: 0;
+      padding-block-start: min(22.9vw, 400px);
+      display: flex;
+      justify-content: flex-end;
+    }
+
+    .content :global(.panel) {
+      width: min(600px, 100%, calc(80vw - 330px));
+      box-sizing: border-box;
+      padding: 40px;
+      background: color-mix(in srgb, var(--background) 74%, transparent);
+      -webkit-backdrop-filter: blur(10px);
+      backdrop-filter: blur(10px);
+      box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--foreground) 12%, transparent);
+      border-radius: var(--radius-lg);
+    }
+
+  }
+
+  @media (min-width: 48em) {
+    .content :global(.panel) .lead {
+      font-size: 18px;
+      line-height: 28px;
+    }
+  }
+
+  @media (prefers-reduced-transparency: reduce) {
+    .content :global(.panel) {
+      background: var(--background);
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
+    }
+  }
+
+  :global(html[data-motion='paused']) .card,
+  :global(html[data-motion='paused']) .dot {
+    transition: none;
+  }
+</style>
