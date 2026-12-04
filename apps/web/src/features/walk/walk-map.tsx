@@ -1,6 +1,5 @@
 import { EditorTools } from './editor-tools'
 import { MapEditor } from './map-editor'
-import { WORLD_VIEW } from './walk-map.constants'
 import type { WalkMapProps } from './walk-map.types'
 
 export const WalkMap = ({
@@ -10,7 +9,9 @@ export const WalkMap = ({
   openFindId,
   tool,
   onToolChange,
+  initialViewState,
   onEdit,
+  children,
 }: WalkMapProps) => (
   <div className="relative min-h-0 md:row-span-2">
     <div className="absolute bottom-16 left-1/2 z-10 -translate-x-1/2 md:top-4 md:bottom-auto md:left-4 md:translate-x-0">
@@ -22,8 +23,10 @@ export const WalkMap = ({
       finds={finds}
       draft={draft}
       openFindId={openFindId}
-      initialViewState={WORLD_VIEW}
+      initialViewState={initialViewState}
       onEdit={onEdit}
-    />
+    >
+      {children}
+    </MapEditor>
   </div>
 )
