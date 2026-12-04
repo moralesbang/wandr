@@ -3,7 +3,7 @@ import { Item, ItemContent, ItemDescription, ItemMedia, ItemTitle } from '@/comp
 import type { FindsListProps } from './finds-list.types'
 import { findsHeadingOf } from './finds-list.utils'
 
-export const FindsList = ({ finds }: FindsListProps) => {
+export const FindsList = ({ finds, openFindId, onOpen }: FindsListProps) => {
   const headingId = useId()
   return (
     <section aria-labelledby={headingId} className="flex flex-col gap-2">
@@ -13,17 +13,24 @@ export const FindsList = ({ finds }: FindsListProps) => {
       <ul className="flex flex-col">
         {finds.map(({ id, title, contents }) => (
           <li key={id}>
-            <Item size="sm">
-              <ItemMedia>
-                <span
-                  aria-hidden
-                  className="size-4 rounded-full border-2 border-find-foreground bg-find shadow-map-marker"
-                />
-              </ItemMedia>
-              <ItemContent>
-                <ItemTitle>{title}</ItemTitle>
-                <ItemDescription>{contents}</ItemDescription>
-              </ItemContent>
+            <Item asChild size="sm">
+              <button
+                type="button"
+                aria-current={id === openFindId ? 'true' : undefined}
+                onClick={() => onOpen(id)}
+                className="w-full cursor-pointer text-left aria-[current=true]:bg-accent"
+              >
+                <ItemMedia>
+                  <span
+                    aria-hidden
+                    className="size-4 rounded-full border-2 border-find-foreground bg-find shadow-map-marker"
+                  />
+                </ItemMedia>
+                <ItemContent>
+                  <ItemTitle>{title}</ItemTitle>
+                  <ItemDescription>{contents}</ItemDescription>
+                </ItemContent>
+              </button>
             </Item>
           </li>
         ))}

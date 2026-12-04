@@ -57,10 +57,10 @@ export const useMarkerPress = <T extends HTMLElement>(press: MarkerPress) => {
 
     const onPointerUp = (event: PointerEvent) => {
       if (!active || event.pointerId !== active.id) return
-      const { dragging, at } = active
+      const { dragging, at, x, y } = active
       active = null
-      if (!dragging) latest.current.onTap()
-      else if (latest.current.edits) latest.current.onDragEnd?.(at)
+      if (!dragging && isTap(event.clientX - x, event.clientY - y)) latest.current.onTap()
+      else if (dragging && latest.current.edits) latest.current.onDragEnd?.(at)
     }
 
     const onPointerCancel = (event: PointerEvent) => {

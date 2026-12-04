@@ -1,8 +1,8 @@
 import { AxeBuilder } from '@axe-core/playwright'
-import { expect, test, type Page, type Route } from '@playwright/test'
+import { expect, test, type Locator, type Page, type Route } from '@playwright/test'
 import { signUp } from './support/accounts'
 import { navigateInApp } from './support/navigation'
-import { addToWalkResponse, createWalk, deleteWalkOnServer } from './support/walks'
+import { addToWalkResponse, createFind, createWalk, deleteWalkOnServer } from './support/walks'
 
 const notFoundHeading = (page: Page) =>
   page.getByRole('heading', { name: "This walk isn't here.", level: 1 })
@@ -339,14 +339,14 @@ test.describe('AC5: the Walk screen shows the walk beside its map', () => {
 
     await page.goto(`/walks/${walkId}`)
 
-    await expect(page.getByRole('button', { name: 'Iron gate' })).toHaveAttribute(
+    await expect(page.getByRole('button', { name: 'Iron gate', exact: true })).toHaveAttribute(
       'tabindex',
       '-1',
       {
         timeout: 20_000,
       },
     )
-    await expect(page.getByRole('button', { name: 'Canal bridge' })).toHaveAttribute(
+    await expect(page.getByRole('button', { name: 'Canal bridge', exact: true })).toHaveAttribute(
       'tabindex',
       '-1',
     )
@@ -373,7 +373,7 @@ test.describe('the tools of the Walk screen', () => {
     await expect(tool(page, 'View')).toBeChecked()
   })
 
-  test('Add find places nothing when the map is tapped', async ({ page }) => {
+  test('Add find places a draft with its form, which Cancel removes', async ({ page }) => {
     await signUp(page)
     const walkId = await createWalk(page)
     await page.goto(`/walks/${walkId}`)
@@ -382,8 +382,284 @@ test.describe('the tools of the Walk screen', () => {
 
     await mapCanvas(page).click({ position: { x: 120, y: 160 } })
 
+    await expect(page.getByRole('button', { name: 'New find' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'What did you find?' })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Save', exact: true })).toBeDisabled()
+    await expect(page.getByText('Add a note or a photo.')).toBeVisible()
     await expect(page.getByRole('heading', { name: '0 finds' })).toBeVisible()
-    await expect(page.locator('.maplibregl-marker')).toHaveCount(0)
+
+    await page.getByRole('button', { name: 'Cancel' }).click()
+
+    await expect(page.getByRole('button', { name: 'New find' })).toHaveCount(0)
+    await expect(page.getByRole('heading', { name: 'What did you find?' })).toHaveCount(0)
+  })
+
+  test('a tap with a draft open moves the draft and keeps its note', async ({ page }) => {
+    await signUp(page)
+    const walkId = await createWalk(page)
+    await page.goto(`/walks/${walkId}`)
+    await tool(page, 'Add find').click()
+    await expect(mapCanvas(page)).toBeVisible({ timeout: 20_000 })
+    await mapCanvas(page).click({ position: { x: 120, y: 160 } })
+    await page.getByLabel('Note').fill('Blue door')
+    const marker = page.getByRole('button', { name: 'New find' })
+    const before = await marker.boundingBox()
+
+    await mapCanvas(page).click({ position: { x: 240, y: 50 } })
+
+    await expect(marker).toHaveCount(1)
+    await expect(async () => {
+      const after = await marker.boundingBox()
+      expect(after?.x).not.toBe(before?.x)
+    }).toPass()
+    await expect(page.getByLabel('Note')).toHaveValue('Blue door')
+  })
+
+  test('AC1: saving a draft turns it into a find in the list', async ({ page }) => {
+    await signUp(page)
+    const walkId = await createWalk(page)
+    await page.goto(`/walks/${walkId}`)
+    await tool(page, 'Add find').click()
+    await expect(mapCanvas(page)).toBeVisible({ timeout: 20_000 })
+    await mapCanvas(page).click({ position: { x: 120, y: 160 } })
+    await expect(page.getByLabel('Note')).toBeFocused()
+    await page.getByLabel('Note').fill('  Blue door  ')
+
+    await page.getByRole('button', { name: 'Save', exact: true }).click()
+
+    await expect(page.getByRole('heading', { name: '1 find' })).toBeVisible()
+    await expect(page.getByRole('list').getByRole('button', { name: 'Blue door' })).toBeVisible()
+    await expect(
+      mapCanvas(page).locator('xpath=..').getByRole('button', { name: 'Blue door' }),
+    ).toBeVisible()
+    await expect(tool(page, 'Add find')).toBeChecked()
+    await expect(page.getByRole('heading', { name: 'What did you find?' })).toHaveCount(0)
+    await expect(page.getByRole('button', { name: 'New find' })).toHaveCount(0)
+  })
+
+  test('F4: after a failed save and Cancel, the next draft opens without the alert', async ({
+    page,
+  }) => {
+    await signUp(page)
+    const walkId = await createWalk(page)
+    await page.route(`**/api/walks/${walkId}/finds`, (route) => {
+      if (route.request().method() === 'POST') return route.fulfill({ status: 500 })
+      return route.continue()
+    })
+    await page.goto(`/walks/${walkId}`)
+    await tool(page, 'Add find').click()
+    await expect(mapCanvas(page)).toBeVisible({ timeout: 20_000 })
+    await mapCanvas(page).click({ position: { x: 120, y: 160 } })
+    await page.getByLabel('Note').fill('Blue door')
+    await page.getByRole('button', { name: 'Save', exact: true }).click()
+    await expect(page.getByRole('alert')).toContainText("Couldn't save.")
+
+    await page.getByRole('button', { name: 'Cancel', exact: true }).click()
+    await mapCanvas(page).click({ position: { x: 160, y: 200 } })
+
+    await expect(page.getByRole('heading', { name: 'What did you find?' })).toBeVisible()
+    await expect(page.getByText("Couldn't save.")).toHaveCount(0)
+  })
+
+  test('E3: a failed save keeps the draft and the note, and Try again saves', async ({ page }) => {
+    await signUp(page)
+    const walkId = await createWalk(page)
+    let failing = true
+    await page.route(`**/api/walks/${walkId}/finds`, (route) => {
+      if (route.request().method() === 'POST' && failing) return route.fulfill({ status: 500 })
+      return route.continue()
+    })
+    await page.goto(`/walks/${walkId}`)
+    await tool(page, 'Add find').click()
+    await expect(mapCanvas(page)).toBeVisible({ timeout: 20_000 })
+    await mapCanvas(page).click({ position: { x: 120, y: 160 } })
+    await page.getByLabel('Note').fill('Blue door')
+
+    await page.getByRole('button', { name: 'Save', exact: true }).click()
+
+    await expect(page.getByRole('alert')).toContainText(
+      "Couldn't save. Your changes are still here.",
+    )
+    await expect(page.getByLabel('Note')).toHaveValue('Blue door')
+    await expect(page.getByRole('button', { name: 'New find' })).toBeVisible()
+
+    failing = false
+    await page.getByRole('button', { name: 'Try again' }).click()
+
+    await expect(page.getByRole('heading', { name: '1 find' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'What did you find?' })).toHaveCount(0)
+  })
+})
+
+const seed = async (page: Page) => {
+  await signUp(page)
+  const walkId = await createWalk(page)
+  await page.goto(`/walks/${walkId}`)
+  await expect(mapCanvas(page)).toBeVisible({ timeout: 20_000 })
+  await createFind(page, walkId, { lat: 45, lng: -30, note: 'Iron gate\nwith a second line' })
+  await createFind(page, walkId, { lat: 40, lng: 40, note: 'Canal bridge' })
+  await page.reload()
+  await expect(page.getByRole('heading', { name: '2 finds' })).toBeVisible({ timeout: 20_000 })
+}
+const heading = (page: Page) => page.getByRole('heading', { name: 'Iron gate', level: 2 })
+
+test.describe('AC3: a find opens from its marker or its row', () => {
+  test('tapping a marker opens the find with its whole note', async ({ page }) => {
+    await seed(page)
+    await expect(heading(page)).toHaveCount(0)
+
+    await mapCanvas(page).locator('xpath=..').getByRole('button', { name: 'Iron gate' }).click()
+
+    await expect(heading(page)).toBeVisible()
+    await expect(page.getByText('with a second line')).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Iron gate' }).first()).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
+    await expect(page.getByRole('list').getByRole('button', { name: 'Iron gate' })).toHaveAttribute(
+      'aria-current',
+      'true',
+    )
+  })
+
+  test('a row opens its find with Enter and another row switches it', async ({ page }) => {
+    await seed(page)
+    const row = (name: string) => page.getByRole('list').getByRole('button', { name })
+
+    await row('Canal bridge').focus()
+    await page.keyboard.press('Enter')
+
+    await expect(page.getByRole('heading', { name: 'Canal bridge', level: 2 })).toBeVisible()
+    await expect(row('Canal bridge')).toHaveAttribute('aria-current', 'true')
+
+    await row('Iron gate').click()
+
+    await expect(heading(page)).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Canal bridge', level: 2 })).toHaveCount(0)
+    await expect(row('Canal bridge')).not.toHaveAttribute('aria-current', 'true')
+  })
+
+  test('opening a find closes a draft', async ({ page }) => {
+    await seed(page)
+    await tool(page, 'Add find').click()
+    await mapCanvas(page).click({ position: { x: 50, y: 60 } })
+    await expect(page.getByRole('heading', { name: 'What did you find?' })).toBeVisible()
+
+    await page.getByRole('list').getByRole('button', { name: 'Iron gate' }).click()
+
+    await expect(heading(page)).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'What did you find?' })).toHaveCount(0)
+    await expect(page.getByRole('button', { name: 'New find' })).toHaveCount(0)
+  })
+})
+
+test.describe('D1/D4: editing an open find', () => {
+  test('Edit saves a new note, Cancel keeps the old one, a failure keeps the draft', async ({
+    page,
+  }) => {
+    await seed(page)
+    let failing = true
+    await page.route('**/api/walks/*/finds/*', (route) => {
+      if (route.request().method() === 'PATCH' && failing) return route.fulfill({ status: 500 })
+      return route.continue()
+    })
+    await page.getByRole('list').getByRole('button', { name: 'Iron gate' }).click()
+
+    await page.getByRole('button', { name: 'Edit', exact: true }).click()
+    await expect(page.getByRole('heading', { name: 'What did you find?' })).toBeVisible()
+    await expect(page.getByLabel('Note')).toHaveValue('Iron gate\nwith a second line')
+    await page.getByRole('button', { name: 'Cancel', exact: true }).click()
+    await expect(page.getByText('with a second line')).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'What did you find?' })).toHaveCount(0)
+
+    await page.getByRole('button', { name: 'Edit', exact: true }).click()
+    await page.getByLabel('Note').fill('Iron gate, rusted')
+    await page.getByRole('button', { name: 'Save', exact: true }).click()
+    await expect(page.getByRole('alert')).toContainText("Couldn't save.")
+    await expect(page.getByLabel('Note')).toHaveValue('Iron gate, rusted')
+
+    failing = false
+    await page.getByRole('button', { name: 'Try again' }).click()
+
+    await expect(page.getByRole('heading', { name: 'What did you find?' })).toHaveCount(0)
+    await expect(page.getByRole('heading', { name: 'Iron gate, rusted', level: 2 })).toBeVisible()
+    await expect(page.getByRole('heading', { name: '2 finds' })).toBeVisible()
+  })
+})
+
+test.describe('F4: a failed edit does not leak into the next Edit', () => {
+  test('after a failed edit and Cancel, Edit opens without the alert', async ({ page }) => {
+    await seed(page)
+    await page.route('**/api/walks/*/finds/*', (route) => {
+      if (route.request().method() === 'PATCH') return route.fulfill({ status: 500 })
+      return route.continue()
+    })
+    await page.getByRole('list').getByRole('button', { name: 'Iron gate' }).click()
+    await page.getByRole('button', { name: 'Edit', exact: true }).click()
+    await page.getByLabel('Note').fill('Iron gate, rusted')
+    await page.getByRole('button', { name: 'Save', exact: true }).click()
+    await expect(page.getByRole('alert')).toContainText("Couldn't save.")
+
+    await page.getByRole('button', { name: 'Cancel', exact: true }).click()
+    await page.getByRole('button', { name: 'Edit', exact: true }).click()
+
+    await expect(page.getByRole('heading', { name: 'What did you find?' })).toBeVisible()
+    await expect(page.getByText("Couldn't save.")).toHaveCount(0)
+  })
+})
+
+test.describe('D6/E5: deleting an open find', () => {
+  test('a failure keeps the dialog open, a 404 counts as deleted, Cancel keeps the find', async ({
+    page,
+  }) => {
+    await seed(page)
+    let mode: 'fail' | 'gone' = 'fail'
+    await page.route('**/api/walks/*/finds/*', (route) => {
+      if (route.request().method() !== 'DELETE') return route.continue()
+      return route.fulfill({ status: mode === 'fail' ? 500 : 404 })
+    })
+    const row = page.getByRole('list').getByRole('button', { name: 'Iron gate' })
+    await row.click()
+
+    await page.getByRole('button', { name: 'Delete', exact: true }).click()
+    await expect(page.getByRole('alertdialog')).toContainText('Delete this find?')
+    await expect(page.getByRole('alertdialog')).toContainText("This can't be undone.")
+    await page.getByRole('button', { name: 'Cancel', exact: true }).click()
+    await expect(heading(page)).toBeVisible()
+    await expect(page.getByRole('heading', { name: '2 finds' })).toBeVisible()
+
+    await page.getByRole('button', { name: 'Delete', exact: true }).click()
+    await page.getByRole('button', { name: 'Delete find', exact: true }).click()
+    await expect(page.getByRole('alertdialog')).toContainText(
+      "Couldn't delete the find. Try again.",
+    )
+    await expect(
+      page.getByRole('heading', { name: 'Iron gate', level: 2, includeHidden: true }),
+    ).toBeAttached()
+
+    mode = 'gone'
+    await page.getByRole('button', { name: 'Delete find', exact: true }).click()
+
+    await expect(page.getByRole('alertdialog')).toHaveCount(0)
+    await expect(heading(page)).toHaveCount(0)
+    await expect(row).toHaveCount(0)
+    await expect(page.getByRole('heading', { name: '1 find' })).toBeVisible()
+  })
+
+  test('a confirmed delete removes the find for good', async ({ page }) => {
+    await seed(page)
+    await page.getByRole('list').getByRole('button', { name: 'Iron gate' }).click()
+
+    await page.getByRole('button', { name: 'Delete', exact: true }).click()
+    await page.getByRole('button', { name: 'Delete find', exact: true }).click()
+
+    await expect(heading(page)).toHaveCount(0)
+    await expect(page.getByRole('heading', { name: '1 find' })).toBeVisible()
+    await page.reload()
+    await expect(page.getByRole('heading', { name: '1 find' })).toBeVisible({
+      timeout: 20_000,
+    })
+    await expect(page.getByRole('list').getByRole('button', { name: 'Iron gate' })).toHaveCount(0)
   })
 })
 
@@ -402,6 +678,105 @@ const patches = (page: Page, walkId: string) => {
   })
   return sent
 }
+
+const markerOf = (page: Page, name: string) =>
+  mapCanvas(page).locator('xpath=..').getByRole('button', { name })
+
+const dragRight = async (page: Page, marker: Locator) => {
+  const box = (await marker.boundingBox())!
+  const x = box.x + box.width / 2
+  const y = box.y + box.height / 2
+  await page.mouse.move(x, y)
+  await page.mouse.down()
+  for (let i = 1; i <= 8; i++) await page.mouse.move(x + i * 10, y + i * 6)
+  await page.mouse.up()
+  return box
+}
+
+const ironGateOnServer = async (page: Page) => {
+  const walkId = page.url().split('/').pop()!
+  const response = await page.request.get(`/api/walks/${walkId}`)
+  const walk: { finds: { note: string | null; lat: number; lng: number }[] } = await response.json()
+  return walk.finds.find(({ note }) => note?.startsWith('Iron gate'))!
+}
+
+test.describe('AC4/D7/E4/E9: moving a find by dragging it', () => {
+  test('E9: in View a drag on a find pans the map and the find stays where it was', async ({
+    page,
+  }) => {
+    await seed(page)
+    const sent: string[] = []
+    page.on('request', (request) => {
+      if (request.method() === 'PATCH') sent.push(request.url())
+    })
+    const before = await ironGateOnServer(page)
+    const marker = markerOf(page, 'Iron gate')
+
+    const box = await dragRight(page, marker)
+
+    await expect.poll(async () => (await marker.boundingBox())!.x - box.x).toBeGreaterThan(40)
+    await page.waitForTimeout(500)
+
+    expect(sent).toHaveLength(0)
+    expect(await ironGateOnServer(page)).toEqual(before)
+    await expect(page.getByRole('button', { name: 'Edit', exact: true })).toHaveCount(0)
+  })
+
+  test('E9: in View a fast drag on a find pans the map without opening the find', async ({
+    page,
+  }) => {
+    await seed(page)
+    const marker = markerOf(page, 'Iron gate')
+    const box = (await marker.boundingBox())!
+    const x = box.x + box.width / 2
+    const y = box.y + box.height / 2
+
+    await page.mouse.move(x, y)
+    await page.mouse.down()
+    await page.mouse.move(x + 80, y + 50)
+    await page.mouse.up()
+
+    await expect.poll(async () => (await marker.boundingBox())!.x - box.x).toBeGreaterThan(40)
+    await page.waitForTimeout(300)
+    await expect(page.getByRole('button', { name: 'Edit', exact: true })).toHaveCount(0)
+  })
+
+  test('AC4/D7: in Add find a drag moves the find and saves its position', async ({ page }) => {
+    await seed(page)
+    const before = await ironGateOnServer(page)
+    await tool(page, 'Add find').click()
+    const marker = markerOf(page, 'Iron gate')
+
+    const box = await dragRight(page, marker)
+
+    await expect.poll(async () => (await marker.boundingBox())!.x - box.x).toBeGreaterThan(40)
+    await expect.poll(async () => (await ironGateOnServer(page)).lng).toBeGreaterThan(before.lng)
+    await expect(page.getByText("Couldn't save.")).toHaveCount(0)
+  })
+
+  test('E4: a failed move puts the find back, and Try again moves it', async ({ page }) => {
+    await seed(page)
+    let failing = true
+    await page.route('**/api/walks/*/finds/*', (route) => {
+      if (route.request().method() !== 'PATCH' || !failing) return route.continue()
+      return route.fulfill({ status: 500 })
+    })
+    await tool(page, 'Add find').click()
+    const marker = markerOf(page, 'Iron gate')
+
+    const box = await dragRight(page, marker)
+
+    const alert = page.getByRole('alert').filter({ hasText: "Couldn't save." })
+    await expect(alert).toBeVisible()
+    await expect.poll(async () => Math.abs((await marker.boundingBox())!.x - box.x)).toBeLessThan(2)
+
+    failing = false
+    await alert.getByRole('button', { name: 'Try again' }).click()
+
+    await expect(alert).toHaveCount(0)
+    await expect.poll(async () => (await marker.boundingBox())!.x - box.x).toBeGreaterThan(40)
+  })
+})
 
 test.describe('AC2: the title and the date are edited in place', () => {
   test('a title saved with Enter and a date saved on blur survive a reload', async ({ page }) => {
@@ -971,4 +1346,97 @@ test('AC6: axe passes on New walk, Walk, the dialog and Not found, in light and 
       expect(violations, `${name} in ${colorScheme}`).toEqual([])
     }
   }
+})
+
+const formHeading = (page: Page) => page.getByRole('heading', { name: 'What did you find?' })
+const row = (page: Page, name: string) => page.getByRole('list').getByRole('button', { name })
+
+test.describe('AC6/D8/D9/E8/E10: Escape and tool changes leave layer by layer', () => {
+  test('E8: Escape in the note removes the draft and keeps the tool, a second one returns to View', async ({
+    page,
+  }) => {
+    await seed(page)
+    await tool(page, 'Add find').click()
+    await mapCanvas(page).click({ position: { x: 50, y: 60 } })
+    await page.getByLabel('Note').fill('Blue door')
+
+    await page.getByLabel('Note').press('Escape')
+
+    await expect(formHeading(page)).toHaveCount(0)
+    await expect(page.getByRole('button', { name: 'New find' })).toHaveCount(0)
+    await expect(tool(page, 'Add find')).toBeChecked()
+
+    await page.keyboard.press('Escape')
+    await expect(tool(page, 'View')).toBeChecked()
+  })
+
+  test('D9: Escape closes an open find and returns focus to its row, a second one returns to View', async ({
+    page,
+  }) => {
+    await seed(page)
+    await tool(page, 'Add find').click()
+    await row(page, 'Iron gate').focus()
+    await page.keyboard.press('Enter')
+    await expect(heading(page)).toBeVisible()
+
+    await page.keyboard.press('Escape')
+
+    await expect(heading(page)).toHaveCount(0)
+    await expect(row(page, 'Iron gate')).toBeFocused()
+    await expect(tool(page, 'Add find')).toBeChecked()
+
+    await page.keyboard.press('Escape')
+    await expect(tool(page, 'View')).toBeChecked()
+  })
+
+  test('D9: Escape in the edit form goes back to the find, then closes it', async ({ page }) => {
+    await seed(page)
+    await tool(page, 'Add find').click()
+    await row(page, 'Iron gate').click()
+    await page.getByRole('button', { name: 'Edit', exact: true }).click()
+    await page.getByLabel('Note').fill('Changed')
+
+    await page.getByLabel('Note').press('Escape')
+
+    await expect(formHeading(page)).toHaveCount(0)
+    await expect(heading(page)).toBeVisible()
+    await expect(page.getByText('with a second line')).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Edit', exact: true })).toBeFocused()
+    await expect(tool(page, 'Add find')).toBeChecked()
+
+    await page.keyboard.press('Escape')
+    await expect(heading(page)).toHaveCount(0)
+    await expect(tool(page, 'Add find')).toBeChecked()
+  })
+
+  test('E10: switching tool or opening a find discards a draft with a note and sends nothing', async ({
+    page,
+  }) => {
+    await seed(page)
+    const posts: string[] = []
+    page.on('request', (request) => {
+      if (request.method() === 'POST' && request.url().includes('/finds')) {
+        posts.push(request.url())
+      }
+    })
+    await tool(page, 'Add find').click()
+    await mapCanvas(page).click({ position: { x: 50, y: 60 } })
+    await page.getByLabel('Note').fill('Blue door')
+
+    await tool(page, 'View').click()
+
+    await expect(formHeading(page)).toHaveCount(0)
+    await expect(page.getByRole('button', { name: 'New find' })).toHaveCount(0)
+
+    await tool(page, 'Add find').click()
+    await mapCanvas(page).click({ position: { x: 50, y: 60 } })
+    await page.getByLabel('Note').fill('Red door')
+    await row(page, 'Canal bridge').click()
+
+    await expect(formHeading(page)).toHaveCount(0)
+    await expect(page.getByRole('button', { name: 'New find' })).toHaveCount(0)
+    await expect(page.getByRole('heading', { name: 'Canal bridge', level: 2 })).toBeVisible()
+    await expect(page.getByRole('heading', { name: '2 finds' })).toBeVisible()
+    expect(posts).toHaveLength(0)
+  })
 })

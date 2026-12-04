@@ -18,6 +18,7 @@ export const MapEditor = ({
   route,
   finds,
   selectedPointId,
+  draft,
   openFindId,
   initialViewState,
   onMoveEnd,
@@ -132,6 +133,16 @@ export const MapEditor = ({
           />
         )
       })}
+      {draft && (
+        <FindMarker
+          at={draft}
+          title="New find"
+          press={{ edits: false, onTap: () => {} }}
+          layer={layer.find}
+          open
+          draft
+        />
+      )}
       {children}
     </BaseMap>
   )

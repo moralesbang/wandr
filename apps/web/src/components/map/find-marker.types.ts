@@ -7,4 +7,5 @@ export type FindMarkerProps = {
   layer: number
   open?: boolean
   dragging?: boolean
+  draft?: boolean
 }
