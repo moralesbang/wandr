@@ -1,0 +1,739 @@
+---
+import { Image } from 'astro:assets'
+import type { Locale } from '../../i18n/locales'
+import { howItWorksStrings } from '../../i18n/strings/how-it-works'
+import balcony from '../../assets/images/find-balcony.jpg'
+import cafe from '../../assets/images/find-cafe.jpg'
+import door from '../../assets/images/find-door.jpg'
+import ChapterHeading from '../ui/chapter-heading.astro'
+import Overline from '../ui/overline.astro'
+import WalkMap from '../ui/walk-map.astro'
+import WalkMapCount from '../ui/walk-map-count.astro'
+import WalkMapTitle from '../ui/walk-map-title.astro'
+
+interface Props {
+  locale: Locale
+}
+
+const { locale } = Astro.props
+const copy = howItWorksStrings[locale]
+const tools = [
+  { id: 'view', label: copy.tools.view },
+  { id: 'add-find', label: copy.tools.addFind },
+  { id: 'route', label: copy.tools.route },
+]
+const prints = [
+  { id: 'balcony', image: balcony, alt: '' },
+  { id: 'door', image: door, alt: copy.doorAlt },
+  { id: 'cafe', image: cafe, alt: '' },
+]
+---
+
+<section id="how-it-works" aria-labelledby="how-it-works-title" data-theme="dark" class="how">
+  <div class="container">
+    <div class="layout">
+      <div class="intro">
+        <ChapterHeading
+          id="how-it-works-title"
+          number="02"
+          eyebrow={copy.eyebrow}
+          title={copy.title}
+        />
+        <p class="lede">{copy.intro}</p>
+      </div>
+
+      <figure class="walk" aria-label={copy.figureLabel} data-walk-through data-step="3">
+        <div class="stage">
+          <div class="card" data-theme="light">
+            <div class="pane">
+              <WalkMap locale={locale} finds={3} route="full" />
+              <div class="tools" aria-hidden="true">
+                {
+                  tools.map((tool) => (
+                    <span class="tool" data-tool={tool.id}>
+                      <svg
+                        viewBox="0 0 24 24"
+                        width="18"
+                        height="18"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="1.75"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                      >
+                        {tool.id === 'view' && (
+                          <path d="M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3" />
+                        )}
+                        {tool.id === 'add-find' && (
+                          <>
+                            <path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z" />
+                            <path d="M12 6.5v6M9 9.5h6" />
+                          </>
+                        )}
+                        {tool.id === 'route' && (
+                          <>
+                            <circle cx="6" cy="19" r="2" />
+                            <circle cx="18" cy="5" r="2" />
+                            <path d="M8 19h6a3.5 3.5 0 0 0 0-7h-4a3.5 3.5 0 0 1 0-7h6" />
+                          </>
+                        )}
+                      </svg>
+                      {tool.label}
+                    </span>
+                  ))
+                }
+              </div>
+            </div>
+            <div class="panel" aria-hidden="true">
+              <WalkMapTitle locale={locale} />
+              <WalkMapCount locale={locale} count={3} class="panel-count" />
+              <ul class="items" role="list">
+                {
+                  copy.finds.map((title) => (
+                    <li class="item" data-walk-item data-shown="true">
+                      <span class="item-title">{title}</span>
+                      <span class="item-meta">{copy.note}</span>
+                    </li>
+                  ))
+                }
+              </ul>
+            </div>
+          </div>
+          <div class="prints">
+            {
+              prints.map((print) => (
+                <div class="print" data-print={print.id}>
+                  <Image
+                    src={print.image}
+                    width={300}
+                    height={375}
+                    alt={print.alt}
+                    loading="lazy"
+                    decoding="async"
+                  />
+                </div>
+              ))
+            }
+          </div>
+        </div>
+        <figcaption class="meta">
+          <p class="overline caption">{copy.caption}</p>
+          <div class="controls">
+            <button
+              type="button"
+              class="control"
+              data-walk-toggle
+              aria-label={copy.pause}
+              aria-pressed="false"
+              data-label-pause={copy.pause}
+              data-label-play={copy.play}
+            >
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="icon-pause"><path d="M14 4h4v16h-4zM6 4h4v16H6z"></path></svg>
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="icon-play"><path d="M7 4l13 8-13 8z"></path></svg>
+            </button>
+            <button type="button" class="control" data-walk-replay aria-label={copy.replay}>
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path><path d="M3 3v5h5"></path></svg>
+            </button>
+          </div>
+        </figcaption>
+      </figure>
+
+      <ol class="steps" role="list">
+        {
+          copy.steps.map((step, index) => (
+            <li class="step" data-walk-step aria-current={index === 2 ? 'step' : undefined}>
+              <Overline number={`0${index + 1}`}>{step.label}</Overline>
+              <p class="step-title">{step.title}</p>
+              <p class="step-body">{step.body}</p>
+            </li>
+          ))
+        }
+      </ol>
+    </div>
+
+    <div class="status">
+      <div class="status-head">
+        <Overline as="h3">{copy.statusHeading}</Overline>
+        <p class="status-note">{copy.statusNote}</p>
+      </div>
+      <ul class="status-list" role="list">
+        {
+          copy.statuses.map((status) => (
+            <li class="status-item" data-state={status.state}>
+              <span class="badge overline">
+                <span class="dot"></span>
+                {copy.states[status.state]}
+              </span>
+              <span class="status-text">{status.text}</span>
+            </li>
+          ))
+        }
+      </ul>
+    </div>
+  </div>
+</section>
+
+<script>
+  import { initWalkThrough } from '../../scripts/walk-through'
+
+  for (const root of document.querySelectorAll<HTMLElement>('[data-walk-through]')) {
+    initWalkThrough(root)
+  }
+</script>
+
+<style>
+  .how {
+    padding: 56px 0 72px;
+    background:
+      radial-gradient(140% 40% at 80% 0%, color-mix(in srgb, #2b3446 85%, transparent), transparent 70%),
+      var(--background);
+    color: var(--foreground);
+  }
+
+  .layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 32px;
+  }
+
+  .intro {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .lede {
+    font: var(--text-body);
+    color: var(--muted-foreground);
+  }
+
+  .steps {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 0;
+    list-style: none;
+  }
+
+  .step {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 12px 0 12px 16px;
+    border-left: 2px solid var(--border);
+    opacity: 0.78;
+    transition:
+      opacity var(--duration-base) var(--easing-standard),
+      border-color var(--duration-base) var(--easing-standard);
+  }
+
+  .step[aria-current='step'] {
+    border-left-color: var(--primary);
+    opacity: 1;
+  }
+
+  .step-title {
+    font-family: var(--font-serif);
+    font-weight: 600;
+    font-size: 22px;
+    line-height: 28px;
+    letter-spacing: -0.01em;
+    font-variation-settings: 'opsz' 24;
+  }
+
+  .step-body {
+    font-size: 16px;
+    line-height: 24px;
+    color: var(--muted-foreground);
+  }
+
+  .walk {
+    container: walk / inline-size;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 0;
+  }
+
+  .stage {
+    --map-h: clamp(300px, 70cqi, 380px);
+    --panel-w: 100%;
+    --door-x: 58px;
+    --door-y: 68px;
+    --door-w: 96px;
+    --marker-scale: 1;
+    position: relative;
+  }
+
+  .card {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    overflow: hidden;
+    border-radius: var(--radius-lg);
+    background: var(--background);
+    color: var(--foreground);
+    box-shadow:
+      0 2px 4px #0000001a,
+      0 24px 64px rgb(0 0 0 / 0.45);
+  }
+
+  .pane {
+    position: relative;
+    height: var(--map-h);
+    overflow: hidden;
+  }
+
+  .pane :global(.walk-map) {
+    --walk-map-marker-scale: var(--marker-scale);
+  }
+
+  .panel {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding: 16px;
+    border-top: 1px solid var(--border);
+    background: var(--background);
+  }
+
+  .panel :global(.walk-map-title) {
+    display: none;
+  }
+
+  .panel :global(.walk-map-title-name) {
+    font-size: 22px;
+    line-height: 28px;
+  }
+
+  .panel-count {
+    font-family: var(--font-serif);
+    font-weight: 600;
+    font-size: 20px;
+    line-height: 26px;
+    letter-spacing: -0.01em;
+    font-variation-settings: 'opsz' 24;
+  }
+
+  .items {
+    display: none;
+    flex-direction: column;
+    gap: 2px;
+    margin: 0 -8px;
+    padding: 0;
+    list-style: none;
+  }
+
+  .item {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-height: 56px;
+    padding: 8px 16px;
+    border-radius: var(--radius-md);
+    transition:
+      opacity var(--duration-base) var(--easing-standard),
+      transform var(--duration-base) var(--easing-standard);
+  }
+
+  .item[data-shown='false'] {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+
+  .item-title {
+    font: 600 16px/22px var(--font-sans);
+  }
+
+  .item-meta {
+    font: var(--text-meta);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--muted-foreground);
+  }
+
+  .tools {
+    position: absolute;
+    bottom: 8px;
+    left: 50%;
+    z-index: 1;
+    display: none;
+    gap: var(--space-1);
+    padding: var(--space-1);
+    transform: translateX(-50%);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    background: var(--popover);
+    color: var(--foreground);
+    box-shadow: var(--shadow-md);
+  }
+
+  .tool {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    min-width: 76px;
+    min-height: 52px;
+    padding: var(--space-1) var(--space-2);
+    border-radius: var(--radius-md);
+    font: 600 13px/16px var(--font-sans);
+    transition:
+      background-color var(--duration-fast) var(--easing-standard),
+      color var(--duration-fast) var(--easing-standard);
+  }
+
+  .walk[data-step='1'] .tool[data-tool='view'],
+  .walk[data-step='2'] .tool[data-tool='add-find'],
+  .walk[data-step='3'] .tool[data-tool='route'] {
+    background: var(--primary);
+    color: var(--primary-foreground);
+  }
+
+  .prints {
+    position: absolute;
+    inset: 0 0 auto;
+    height: var(--map-h);
+    pointer-events: none;
+    z-index: 2;
+  }
+
+  .print {
+    --x: 50%;
+    --y: 50%;
+    --w: 132px;
+    --r: -1.5deg;
+    --o: 1;
+    position: absolute;
+    left: var(--x);
+    top: var(--y);
+    width: var(--w);
+    padding: 6px;
+    border-radius: 12px;
+    background: var(--card);
+    box-shadow:
+      0 2px 4px #0000001a,
+      0 12px 32px rgb(0 0 0 / 0.35);
+    opacity: var(--o);
+    transform: translate(-50%, -50%) rotate(var(--r));
+    pointer-events: auto;
+    transition:
+      left var(--duration-map) var(--easing-standard),
+      top var(--duration-map) var(--easing-standard),
+      width var(--duration-map) var(--easing-standard),
+      opacity var(--duration-slow) var(--easing-standard),
+      transform var(--duration-map) var(--easing-standard),
+      translate var(--duration-base) var(--easing-standard),
+      box-shadow var(--duration-base) var(--easing-standard);
+  }
+
+  .print :global(img) {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 4 / 5;
+    object-fit: cover;
+    border-radius: 7px;
+  }
+
+  .print[data-print='balcony'] {
+    --x: calc(50% - 96px);
+    --y: calc(50% + 30px);
+    --w: 108px;
+    --r: -6deg;
+  }
+
+  .print[data-print='cafe'] {
+    --x: calc(50% + 96px);
+    --y: calc(50% + 40px);
+    --w: 108px;
+    --r: 5deg;
+  }
+
+  .print[data-print='door'] {
+    z-index: 1;
+  }
+
+  .walk[data-step='2'] .print,
+  .walk[data-step='3'] .print {
+    --x: var(--door-x);
+    --y: var(--door-y);
+    --w: var(--door-w);
+    --r: -2deg;
+  }
+
+  .walk[data-step='2'] .print:not([data-print='door']),
+  .walk[data-step='3'] .print:not([data-print='door']) {
+    --o: 0;
+  }
+
+  @media (hover: hover) {
+    .print[data-print='door']:hover {
+      translate: 0 -4px;
+      box-shadow:
+        0 2px 4px #0000001a,
+        0 18px 40px rgb(0 0 0 / 0.45);
+    }
+  }
+
+  .walk :global([data-walk-map-find]) {
+    transition:
+      opacity var(--duration-base) var(--easing-enter),
+      transform var(--duration-slow) var(--easing-enter);
+  }
+
+  .walk :global([data-walk-map-find][data-landed='false']) {
+    opacity: 0;
+    transform: translateY(-18px);
+  }
+
+  .walk :global([data-walk-map-point]) {
+    transition: opacity var(--duration-base) var(--easing-standard);
+  }
+
+  .walk :global([data-walk-map-point][data-visible='false']) {
+    opacity: 0;
+  }
+
+  .meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    min-height: var(--size-touch);
+  }
+
+  .controls {
+    display: flex;
+    gap: 6px;
+  }
+
+  .control {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: var(--size-touch);
+    height: var(--size-touch);
+    padding: 0;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-full);
+    background: var(--card);
+    color: var(--foreground);
+    transition:
+      background-color var(--duration-fast) var(--easing-standard),
+      transform var(--duration-fast) var(--easing-standard);
+  }
+
+  .control:hover {
+    background: var(--accent);
+    color: var(--accent-foreground);
+  }
+
+  .control:active {
+    transform: translateY(1px);
+  }
+
+  .control[aria-pressed='false'] .icon-play,
+  .control[aria-pressed='true'] .icon-pause {
+    display: none;
+  }
+
+  .status {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin-top: 32px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+  }
+
+  .status-head {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    order: 0;
+  }
+
+  .status-note {
+    font-size: 14px;
+    line-height: 20px;
+    color: var(--muted-foreground);
+  }
+
+  .status-list {
+    padding: 0;
+    list-style: none;
+  }
+
+  .status-item {
+    display: grid;
+    grid-template-columns: 8.5em minmax(0, 1fr);
+    gap: 12px;
+    align-items: baseline;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .badge {
+    display: inline-flex;
+    white-space: nowrap;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .dot {
+    width: 8px;
+    height: 8px;
+    border: 1.5px solid currentColor;
+    border-radius: 50%;
+    background: transparent;
+  }
+
+  .status-item[data-state='live'] .badge {
+    color: var(--primary);
+  }
+
+  .status-item[data-state='live'] .dot {
+    background: currentColor;
+  }
+
+  :global(html:lang(es-419)) .status-item {
+    grid-template-columns: 11em minmax(0, 1fr);
+  }
+
+  .status-text {
+    font-size: 16px;
+    line-height: 24px;
+  }
+
+  @container walk (min-width: 30em) {
+    .stage {
+      --map-h: clamp(300px, 66cqi, 380px);
+      --marker-scale: 0.75;
+    }
+  }
+
+  @container walk (min-width: 37.5em) {
+    .stage {
+      --panel-w: clamp(240px, 38cqi, 325px);
+      --card-h: clamp(400px, 62.6cqi, 536px);
+      --map-h: var(--card-h);
+      --marker-scale: 0.7;
+      --door-x: 57px;
+      --door-y: calc(var(--card-h) - 104px);
+      --door-w: 150px;
+    }
+
+    .card {
+      grid-template-columns: minmax(0, 1fr) var(--panel-w);
+    }
+
+    .panel :global(.walk-map-title) {
+      display: flex;
+    }
+
+    .items {
+      display: flex;
+    }
+
+    .tools {
+      display: inline-flex;
+    }
+
+    .panel {
+      padding: 20px;
+      border-top: 0;
+      border-left: 1px solid var(--border);
+    }
+
+    .prints {
+      inset: 0 var(--panel-w) 0 0;
+      height: auto;
+    }
+
+    .tools {
+      top: 12px;
+      bottom: auto;
+      left: 12px;
+      transform: none;
+    }
+
+    .tool {
+      flex-direction: row;
+      gap: var(--space-2);
+      min-width: var(--size-touch);
+      min-height: var(--size-touch);
+      padding: 0 var(--space-4);
+      font: var(--text-label);
+    }
+  }
+
+  @container walk (min-width: 50em) {
+    .stage {
+      --marker-scale: 0.56;
+    }
+  }
+
+  @media (min-width: 48em) {
+    .how {
+      padding: 96px 0;
+    }
+
+    .lede {
+      font-size: 18px;
+      line-height: 28px;
+    }
+
+    .status {
+      margin-top: 48px;
+    }
+  }
+
+  @media (min-width: 64em) {
+    .how {
+      padding: 120px 0 96px;
+      background:
+        radial-gradient(120% 60% at 75% 0%, color-mix(in srgb, #2b3446 85%, transparent), transparent 70%),
+        var(--background);
+    }
+
+    .layout {
+      grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
+      grid-template-areas:
+        'intro walk'
+        'steps walk';
+      grid-template-rows: auto auto;
+      align-content: center;
+      column-gap: 56px;
+      row-gap: 40px;
+    }
+
+    .intro {
+      grid-area: intro;
+      gap: 16px;
+    }
+
+    .walk {
+      grid-area: walk;
+      align-self: center;
+      gap: 12px;
+    }
+
+    .steps {
+      grid-area: steps;
+      gap: 16px;
+    }
+
+    .status {
+      display: grid;
+      grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
+      gap: 56px;
+      margin-top: 72px;
+      padding-top: 24px;
+    }
+
+    .status-item {
+      grid-template-columns: 9.5em minmax(0, 1fr);
+    }
+  }
+</style>
