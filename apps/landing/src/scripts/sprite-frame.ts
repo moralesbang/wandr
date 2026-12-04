@@ -1,4 +1,4 @@
-const COLUMNS = 10
+const COLUMNS = 12
 
 export function spriteFrame(frame: number, width: number, height: number): string {
   const column = frame % COLUMNS

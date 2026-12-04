@@ -1,11 +1,11 @@
 import { type Find, pickFinds } from './pick-finds'
 import { spriteFrame } from './sprite-frame'
 
-const FRAMES = 68
-const STILL_FRAME = 24
+const FRAMES = 72
+const STILL_FRAME = 10
 const FRAME_RATE = 24
 const WALK_SPEED = 0.85
-const STRIDE_PER_HEIGHT = 19.3 / 560
+const STRIDE_PER_HEIGHT = 28 / 630
 const SPRITE_TIMEOUT_MS = 3000
 
 type Parts = {
@@ -19,11 +19,11 @@ type Parts = {
 
 function findParts(stage: HTMLElement | null): Parts | null {
   if (!stage) return null
-  const cat = stage.querySelector<HTMLElement>('[data-miso]')
-  const sprite = stage.querySelector<HTMLElement>('[data-miso-sprite]')
-  const trail = stage.querySelector<HTMLElement>('[data-miso-trail]')
-  const finds = stage.querySelector<HTMLElement>('[data-miso-finds]')
-  const status = stage.querySelector<HTMLElement>('[data-miso-status]')
+  const cat = stage.querySelector<HTMLElement>('[data-mochi]')
+  const sprite = stage.querySelector<HTMLElement>('[data-mochi-sprite]')
+  const trail = stage.querySelector<HTMLElement>('[data-mochi-trail]')
+  const finds = stage.querySelector<HTMLElement>('[data-mochi-finds]')
+  const status = stage.querySelector<HTMLElement>('[data-mochi-status]')
   if (!cat || !sprite || !trail || !finds || !status) return null
   return { stage, cat, sprite, trail, finds, status }
 }
@@ -42,7 +42,7 @@ function findMarks(find: Find): HTMLElement[] {
   return [label, pin]
 }
 
-export function walkMiso(stage: HTMLElement | null, reduceMotion: boolean): void {
+export function walkMochi(stage: HTMLElement | null, reduceMotion: boolean): void {
   const parts = findParts(stage)
   if (!parts) return
   const { cat, sprite, trail, status } = parts

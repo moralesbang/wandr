@@ -265,7 +265,7 @@ h1 {
 }
 
 .stage {
-  --cat-width: 128px;
+  --cat-width: 164px;
   --cat-height: 112px;
   --trail-top: 136px;
   position: relative;
@@ -327,7 +327,7 @@ h1 {
   background: var(--paper);
 }
 
-.miso {
+.mochi {
   position: absolute;
   left: 0;
   top: calc(var(--trail-top) + 4px - var(--cat-height));
@@ -336,21 +336,21 @@ h1 {
   will-change: transform;
 }
 
-.miso-shadow {
+.mochi-shadow {
   position: absolute;
-  left: 16%;
-  right: 6%;
+  left: 24%;
+  right: 8%;
   bottom: -4px;
   height: 10px;
   border-radius: 50%;
   background: radial-gradient(closest-side, rgb(42 38 34 / 0.45), rgb(42 38 34 / 0));
 }
 
-.miso-sprite {
+.mochi-sprite {
   position: absolute;
   inset: 0;
   background-repeat: no-repeat;
-  background-size: calc(var(--cat-width) * 10) calc(var(--cat-height) * 7);
+  background-size: calc(var(--cat-width) * 12) calc(var(--cat-height) * 6);
 }
 
 @keyframes reveal {
@@ -455,7 +455,7 @@ h1 {
   }
 
   .stage {
-    --cat-width: 96px;
+    --cat-width: 123px;
     --cat-height: 84px;
     --trail-top: 124px;
     height: 154px;
@@ -475,7 +475,7 @@ h1 {
     display: block;
   }
 
-  .miso-shadow {
+  .mochi-shadow {
     height: 8px;
   }
 }

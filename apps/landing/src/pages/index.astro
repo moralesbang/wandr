@@ -3,7 +3,7 @@ import '../styles/global.css'
 
 const repo = 'https://github.com/moralesbang/wandr'
 const story = `${repo}/blob/main/docs/01-product-brief.md`
-const sprite = '/miso-walk.webp'
+const sprite = '/mochi-walk.webp'
 const description =
   'Wandr is a map journal for walks. Pin what caught your eye on the way, draw the way you went, and come back to it whenever you like.'
 ---
@@ -86,20 +86,20 @@ const description =
         </aside>
       </div>
 
-      <div class="stage" aria-hidden="true" data-miso-stage>
+      <div class="stage" aria-hidden="true" data-mochi-stage>
         <p class="stage-caption">
-          Miso is out for a walk<span class="stage-separator"> · </span><span
+          Mochi is out for a walk<span class="stage-separator"> · </span><span
             class="stage-status"
-            data-miso-status>Sniffing around</span
+            data-mochi-status>Sniffing around</span
           >
         </p>
-        <div class="stage-trail" data-miso-trail></div>
-        <div class="stage-finds" data-miso-finds></div>
-        <div class="miso" data-miso>
-          <div class="miso-shadow"></div>
+        <div class="stage-trail" data-mochi-trail></div>
+        <div class="stage-finds" data-mochi-finds></div>
+        <div class="mochi" data-mochi>
+          <div class="mochi-shadow"></div>
           <div
-            class="miso-sprite"
-            data-miso-sprite
+            class="mochi-sprite"
+            data-mochi-sprite
             data-src={sprite}
             style={`background-image: url('${sprite}')`}
           >
@@ -110,11 +110,11 @@ const description =
 
     <script>
       import { playBackdrop } from '../scripts/play-backdrop'
-      import { walkMiso } from '../scripts/walk-miso'
+      import { walkMochi } from '../scripts/walk-mochi'
 
       const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches
       playBackdrop(document.querySelector<HTMLVideoElement>('[data-backdrop]'), reduceMotion)
-      walkMiso(document.querySelector<HTMLElement>('[data-miso-stage]'), reduceMotion)
+      walkMochi(document.querySelector<HTMLElement>('[data-mochi-stage]'), reduceMotion)
     </script>
   </body>
 </html>
