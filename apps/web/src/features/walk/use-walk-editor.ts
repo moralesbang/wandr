@@ -9,23 +9,33 @@ export const useWalkEditor = () => {
   const asked = useLocation({ select: (location) => toolOf(location.state) })
   const [tool, setTool] = useState<Tool>(asked ?? 'view')
   const [draft, setDraft] = useState<LngLat | null>(null)
-  const [openFindId, setOpenFindId] = useState<string | null>(null)
+  const [openFind, setOpenFind] = useState<{ id: string; draftNote?: string } | null>(null)
   const onToolChange = (next: Tool) => {
     if (next !== tool) setDraft(null)
     setTool(next)
   }
-  const onOpenFind = (findId: string) => {
+  const onOpenFind = (findId: string, draftNote?: string) => {
     setDraft(null)
-    setOpenFindId(findId)
+    setOpenFind({ id: findId, draftNote })
   }
   const onEdit = (edit: EditorEdit) => {
     if (edit.type === 'place-find') {
-      setOpenFindId(null)
+      setOpenFind(null)
       setDraft(edit.at)
     }
     if (edit.type === 'open-find') onOpenFind(edit.findId)
   }
   const onCancelDraft = () => setDraft(null)
-  const onCloseFind = () => setOpenFindId(null)
-  return { tool, onToolChange, onEdit, draft, onCancelDraft, openFindId, onOpenFind, onCloseFind }
+  const onCloseFind = () => setOpenFind(null)
+  return {
+    tool,
+    onToolChange,
+    onEdit,
+    draft,
+    onCancelDraft,
+    openFindId: openFind?.id ?? null,
+    draftNote: openFind?.draftNote,
+    onOpenFind,
+    onCloseFind,
+  }
 }
