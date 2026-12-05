@@ -9,6 +9,7 @@ import { mountSpa } from './http/spa.ts'
 import { auth } from './routes/auth.ts'
 import { finds } from './routes/finds.ts'
 import { health } from './routes/health.ts'
+import { photos } from './routes/photos.ts'
 import { route } from './routes/route.ts'
 import { walks } from './routes/walks.ts'
 
@@ -28,6 +29,7 @@ app.route('/', health)
 app.route('/', auth)
 app.route('/', walks)
 app.route('/', finds)
+app.route('/', photos)
 app.route('/', route)
 
 app.all('/api/*', () => {

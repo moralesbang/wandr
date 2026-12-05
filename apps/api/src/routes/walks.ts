@@ -4,6 +4,7 @@ import { requireSession, type SessionEnv } from '../auth/require-session.ts'
 import { createWalk, deleteWalk, findWalk, listWalks, updateWalk } from '../db/walks.ts'
 import { orNotFound } from '../http/errors.ts'
 import { error, json } from '../http/responses.ts'
+import { sweepPhotosQuietly } from '../photos/sweep.ts'
 
 const walkParams = { params: z.object({ walkId: z.string() }) }
 
@@ -93,5 +94,6 @@ export const walks = new OpenAPIHono<SessionEnv>()
   })
   .openapi(deleteWalkRoute, async (c) => {
     orNotFound(await deleteWalk(c.var.userId, c.req.valid('param').walkId))
+    await sweepPhotosQuietly()
     return c.body(null, 204)
   })
