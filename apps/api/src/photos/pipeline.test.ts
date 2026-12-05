@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import sharp from 'sharp'
-import { InvalidFields } from '../http/errors.ts'
+import { InvalidFields, TooManyRequests } from '../http/errors.ts'
 import {
   carriesGps,
   hugePng,
@@ -92,4 +92,19 @@ describe('processPhoto refuses what it cannot read safely', () => {
 
     await expect(processPhoto(forged)).rejects.toBeInstanceOf(InvalidFields)
   })
+})
+
+test('a burst of uploads has a bounded processing queue', async () => {
+  const image = await hugePng(3000)
+  const results = await Promise.allSettled(Array.from({ length: 10 }, () => processPhoto(image)))
+  const completed = results.filter((result) => result.status === 'fulfilled')
+  const rejected = results.filter((result) => result.status === 'rejected')
+
+  expect(completed).toHaveLength(9)
+  expect(rejected).toHaveLength(1)
+  expect(rejected[0]?.reason).toBeInstanceOf(TooManyRequests)
+  for (const result of completed) {
+    expect((await sharp(result.value.display).metadata()).format).toBe('webp')
+    expect((await sharp(result.value.thumb).metadata()).format).toBe('webp')
+  }
 })

@@ -2,15 +2,17 @@ import { describe, expect, test } from 'bun:test'
 import { eq, sql } from 'drizzle-orm'
 import { app } from '../app.ts'
 import { db } from '../db/client.ts'
-import { takeDeletion, swapPhoto } from '../db/photos.ts'
+import { reservePhoto, takeDeletion, swapPhoto } from '../db/photos.ts'
 import { deleteWalk } from '../db/walks.ts'
 import { finds, photoDeletions } from '../db/schema.ts'
 import { insertFind, insertWalk } from '../test/journal-fixtures.ts'
 import { bothKeys, bucketWithoutBucket, keysOf, storePhoto } from '../test/photo-bucket.ts'
 import { signInAs } from '../test/sign-in-as.ts'
 import { bucket } from './bucket.ts'
-import { photoKey } from './storage.ts'
-import { sweepPhotos } from './sweep.ts'
+import { photoKey, writePhoto } from './storage.ts'
+import { recoverOrphanPhotos, sweepPhotos } from './sweep.ts'
+import { processPhoto } from './pipeline.ts'
+import { plainPng } from '../test/photo-fixtures.ts'
 
 const expire = (photoId: string) =>
   db
@@ -202,4 +204,46 @@ describe('#79 deleting a walk deletes its photo files', () => {
     expect(await keysOf(second)).toEqual([])
     expect(await pending()).toEqual([])
   })
+})
+
+test('a late write after its claim is swept is recovered from the bucket', async () => {
+  const photoId = crypto.randomUUID()
+  await reservePhoto(photoId)
+  await db
+    .update(photoDeletions)
+    .set({ claimableUntil: sql`now() - interval '1 minute'` })
+    .where(eq(photoDeletions.photoId, photoId))
+  await sweepPhotos()
+  await writePhoto(photoId, await processPhoto(await plainPng()))
+  expect(await keysOf(photoId)).toEqual(bothKeys(photoId))
+
+  await recoverOrphanPhotos(bucket, `photos/${photoId}/`)
+
+  expect(await keysOf(photoId)).toEqual([])
+  expect(await pending()).toEqual([])
+})
+
+test('slow bucket deletion leaves the database pool available', async () => {
+  const ids = Array.from({ length: 10 }, () => crypto.randomUUID())
+  for (const photoId of ids) await release(photoId)
+  const held = Promise.withResolvers<void>()
+  const allStarted = Promise.withResolvers<void>()
+  let started = 0
+  const deletions = ids.map(() =>
+    takeDeletion([], async () => {
+      if (++started === ids.length) allStarted.resolve()
+      await held.promise
+    }),
+  )
+  try {
+    await allStarted.promise
+    const databaseAnswered = await Promise.race([
+      db.execute(sql`select 1`).then(() => true),
+      new Promise<false>((resolve) => setTimeout(() => resolve(false), 1000)),
+    ])
+    expect(databaseAnswered).toBe(true)
+  } finally {
+    held.resolve()
+    await Promise.all(deletions)
+  }
 })

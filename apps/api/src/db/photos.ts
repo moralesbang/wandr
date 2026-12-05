@@ -1,5 +1,5 @@
 import { type Walk, NoteOrPhotoMessage } from '@wandr/contract'
-import { and, eq, gt, isNull, lt, notInArray, or, sql } from 'drizzle-orm'
+import { and, eq, gt, inArray, isNull, lt, notInArray, or, sql } from 'drizzle-orm'
 import { HTTPException } from 'hono/http-exception'
 import { InvalidFields } from '../http/errors.ts'
 import { db } from './client.ts'
@@ -35,6 +35,33 @@ export const reservePhoto = async (photoId: string) => {
     .values({ photoId, claimableUntil: sql`now() + interval '15 minutes'` })
 }
 
+export const trackUnclaimedPhoto = async (photoId: string) => {
+  await db.insert(photoDeletions).values({ photoId }).onConflictDoNothing()
+}
+
+export const trackedPhotoIds = async (photoIds: string[]) => {
+  if (photoIds.length === 0) return new Set<string>()
+  return db.transaction(
+    async (tx) => {
+      const active = await tx
+        .select({ photoId: finds.photoId })
+        .from(finds)
+        .where(inArray(finds.photoId, photoIds))
+      const pending = await tx
+        .select({ photoId: photoDeletions.photoId })
+        .from(photoDeletions)
+        .where(inArray(photoDeletions.photoId, photoIds))
+      return new Set([
+        ...active.map(({ photoId }) => photoId),
+        ...pending.map(({ photoId }) => photoId),
+      ])
+    },
+    { isolationLevel: 'repeatable read' },
+  )
+}
+
+export class ExpiredPhotoClaim extends Error {}
+
 export const swapPhoto = (userId: string, walkId: string, findId: string, photoId: string) =>
   db.transaction(async (tx) => {
     const claimed = await tx
@@ -43,7 +70,7 @@ export const swapPhoto = (userId: string, walkId: string, findId: string, photoI
         and(eq(photoDeletions.photoId, photoId), gt(photoDeletions.claimableUntil, sql`now()`)),
       )
       .returning({ photoId: photoDeletions.photoId })
-    if (claimed.length === 0) throw new Error(`The claim on photo ${photoId} ran out`)
+    if (claimed.length === 0) throw new ExpiredPhotoClaim(`The claim on photo ${photoId} ran out`)
     const swapped = await tx
       .update(finds)
       .set({ photoId })
@@ -79,29 +106,41 @@ export const removePhoto = async (
 
 type Erased = { photoId: string; erased: boolean }
 
-export const takeDeletion = (
+export const takeDeletion = async (
   skip: string[],
   erase: (photoId: string) => Promise<void>,
-): Promise<Erased | null> =>
-  db.transaction(async (tx) => {
-    const [next] = await tx
+): Promise<Erased | null> => {
+  const next = await db.transaction(async (tx) => {
+    const [candidate] = await tx
       .select({ photoId: photoDeletions.photoId })
       .from(photoDeletions)
       .where(
         and(
           or(isNull(photoDeletions.claimableUntil), lt(photoDeletions.claimableUntil, sql`now()`)),
+          or(isNull(photoDeletions.leasedUntil), lt(photoDeletions.leasedUntil, sql`now()`)),
           skip.length > 0 ? notInArray(photoDeletions.photoId, skip) : undefined,
         ),
       )
       .limit(1)
       .for('update', { skipLocked: true })
-    if (!next) return null
-    try {
-      await erase(next.photoId)
-    } catch (error) {
-      console.error(`Could not erase photo ${next.photoId}`, error)
-      return { photoId: next.photoId, erased: false }
-    }
-    await tx.delete(photoDeletions).where(eq(photoDeletions.photoId, next.photoId))
-    return { photoId: next.photoId, erased: true }
+    if (!candidate) return null
+    await tx
+      .update(photoDeletions)
+      .set({ leasedUntil: sql`now() + interval '1 minute'` })
+      .where(eq(photoDeletions.photoId, candidate.photoId))
+    return candidate.photoId
   })
+  if (!next) return null
+  try {
+    await erase(next)
+  } catch (error) {
+    console.error(`Could not erase photo ${next}`, error)
+    await db
+      .update(photoDeletions)
+      .set({ leasedUntil: null })
+      .where(eq(photoDeletions.photoId, next))
+    return { photoId: next, erased: false }
+  }
+  await db.delete(photoDeletions).where(eq(photoDeletions.photoId, next))
+  return { photoId: next, erased: true }
+}

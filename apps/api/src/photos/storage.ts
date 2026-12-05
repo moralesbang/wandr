@@ -12,8 +12,10 @@ export const writePhoto = async (photoId: string, { display, thumb }: PhotoFiles
   await bucket.write(photoKey(photoId, 'thumb'), thumb)
 }
 
-export const readPhoto = (photoId: string, size: PhotoSize) =>
-  bucket.file(photoKey(photoId, size)).stream()
+export const readPhoto = async (photoId: string, size: PhotoSize) => {
+  const file = bucket.file(photoKey(photoId, size))
+  return (await file.exists()) ? new Uint8Array(await file.arrayBuffer()) : null
+}
 
 export const erasePhoto = async (client: S3Client, photoId: string) => {
   await Promise.all(PHOTO_SIZES.map((size) => client.delete(photoKey(photoId, size))))

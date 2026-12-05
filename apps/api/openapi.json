@@ -1142,6 +1142,16 @@
                 }
               }
             }
+          },
+          "429": {
+            "description": "Too many photos are being processed; try again shortly",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
           }
         }
       },

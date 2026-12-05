@@ -37,6 +37,7 @@ const putPhotoRoute = createRoute({
     400: error('No photo, or one that is not a JPEG, PNG or WebP of 10 MB or less'),
     401: error('No valid session'),
     404: error('No such find on a walk of yours'),
+    429: error('Too many photos are being processed; try again shortly'),
   },
 })
 
@@ -94,5 +95,7 @@ export const photos = new OpenAPIHono<SessionEnv>()
     const { photoId } = c.req.valid('param')
     const { size } = c.req.valid('query')
     if (!(await ownsPhoto(c.var.userId, photoId))) throw new HTTPException(404)
-    return c.body(readPhoto(photoId, size), 200, { 'Content-Type': 'image/webp' })
+    const bytes = await readPhoto(photoId, size)
+    if (!bytes) throw new HTTPException(404)
+    return c.body(bytes, 200, { 'Content-Type': 'image/webp' })
   })

@@ -253,6 +253,16 @@ describe('#42 AC4: a photo is served to its owner only', () => {
     expect(Buffer.from(await response.arrayBuffer()).equals(kept)).toBe(true)
   })
 
+  test('a missing stored object gets 404 before a success response is sent', async () => {
+    const { cookie, photoId } = await stored()
+    await bucket.delete(photoKey(photoId, 'display'))
+
+    const response = await request(cookie, 'GET', `/api/photos/${photoId}`)
+
+    expect(response.status).toBe(404)
+    expect(await response.json()).toEqual(NOT_FOUND)
+  })
+
   test('another account and an unknown id get the same 404', async () => {
     const { photoId } = await stored()
     const other = await signInAs()
