@@ -388,6 +388,46 @@
           "note"
         ]
       },
+      "CreatedPhotoFind": {
+        "type": "object",
+        "properties": {
+          "walk": {
+            "$ref": "#/components/schemas/Walk"
+          },
+          "findId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "walk",
+          "findId"
+        ]
+      },
+      "NewPhotoFind": {
+        "type": "object",
+        "properties": {
+          "photo": {
+            "type": "string",
+            "format": "binary"
+          },
+          "lat": {
+            "type": "string"
+          },
+          "lng": {
+            "type": "string"
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 2000
+          }
+        },
+        "required": [
+          "photo",
+          "lat",
+          "lng"
+        ]
+      },
       "FindChanges": {
         "type": "object",
         "properties": {
@@ -924,6 +964,88 @@
           },
           "404": {
             "description": "No such walk among yours",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/walks/{walkId}/finds/photo": {
+      "post": {
+        "summary": "Add a find with a photo to a walk",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "walkId",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/NewPhotoFind"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The walk and the ID of its new find",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreatedPhotoFind"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid fields or photo",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such walk among yours",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many photos are being processed; try again shortly",
             "content": {
               "application/json": {
                 "schema": {

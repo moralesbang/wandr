@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { PhotoUpload } from './photos.ts'
 
 const Title = z
   .string()
@@ -39,6 +40,20 @@ export const NewFind = z
   .refine((find) => find.note !== '', { path: ['note'], message: NoteOrPhotoMessage })
   .meta({ id: 'NewFind' })
 export type NewFind = z.infer<typeof NewFind>
+
+const CoordinateField = z
+  .string(SpotMessage)
+  .trim()
+  .min(1, SpotMessage)
+  .transform(Number)
+  .meta({ type: 'string' })
+
+export const NewPhotoFind = PhotoUpload.extend({
+  lat: CoordinateField.pipe(Lat).meta({ type: 'string' }),
+  lng: CoordinateField.pipe(Lng).meta({ type: 'string' }),
+  note: Note.optional(),
+}).meta({ id: 'NewPhotoFind' })
+export type NewPhotoFind = z.infer<typeof NewPhotoFind>
 
 export const FindChanges = z
   .object({ lat: Lat.optional(), lng: Lng.optional(), note: Note.nullable().optional() })
@@ -107,6 +122,10 @@ export const Walk = z
   })
   .meta({ id: 'Walk' })
 export type Walk = z.infer<typeof Walk>
+
+export const CreatedPhotoFind = z
+  .object({ walk: Walk, findId: Find.shape.id })
+  .meta({ id: 'CreatedPhotoFind' })
 
 export const Bounds = z
   .object({ south: z.number(), west: z.number(), north: z.number(), east: z.number() })

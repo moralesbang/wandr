@@ -1,24 +1,15 @@
 import { createRoute, OpenAPIHono, z } from '@hono/zod-openapi'
-import { PhotoMaxBytes, PhotoMessage, PhotoSize, PhotoUpload, Walk } from '@wandr/contract'
-import { bodyLimit } from 'hono/body-limit'
+import { PhotoSize, PhotoUpload, Walk } from '@wandr/contract'
 import { HTTPException } from 'hono/http-exception'
 import { requireSession, type SessionEnv } from '../auth/require-session.ts'
 import { ownsPhoto, removePhoto } from '../db/photos.ts'
-import { InvalidFields, orNotFound } from '../http/errors.ts'
+import { orNotFound } from '../http/errors.ts'
 import { error, json } from '../http/responses.ts'
 import { readUpload } from '../photos/pipeline.ts'
 import { replacePhoto } from '../photos/replace.ts'
 import { readPhoto } from '../photos/storage.ts'
 import { sweepPhotosQuietly } from '../photos/sweep.ts'
-
-const MULTIPART_OVERHEAD = 64 * 1024
-
-const uploadLimit = bodyLimit({
-  maxSize: PhotoMaxBytes + MULTIPART_OVERHEAD,
-  onError: () => {
-    throw new InvalidFields([{ path: ['photo'], message: PhotoMessage }])
-  },
-})
+import { uploadLimit } from '../photos/upload.ts'
 
 const findParams = { params: z.object({ walkId: z.string(), findId: z.string() }) }
 
