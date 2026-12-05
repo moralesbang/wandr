@@ -1,6 +1,5 @@
 import { useParams } from '@tanstack/react-router'
-import { useEffect, useState } from 'react'
-import { useCreateFind } from '@/api/finds/use-create-find'
+import { useState } from 'react'
 import type { LngLat } from '@/components/map/map.types'
 import { FlyTo } from '@/components/map/fly-to'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -9,9 +8,9 @@ import { usePageTitle } from '@/lib/hooks/use-page-title'
 import { DeleteWalkDialog } from './delete-walk-dialog'
 import type { FindMove } from './find-move.types'
 import { FindMover } from './find-mover'
-import { FindForm } from './find-form'
 import { FindsList } from './finds-list'
 import { LocationAsk } from './location-ask'
+import { NewFindForm } from './new-find-form'
 import { OpenFind } from './open-find'
 import { useWalkEditor } from './use-walk-editor'
 import { useWalkOpening } from './use-walk-opening'
@@ -29,11 +28,7 @@ export const WalkScreen = () => {
   const [here, setHere] = useState<LngLat | null>(null)
   const openFind = walk.finds.find(({ id }) => id === editor.openFindId)
   const [move, setMove] = useState<FindMove | null>(null)
-  const { createFind, isCreating, error: createError, resetCreate } = useCreateFind(walkId)
   const { draft } = editor
-  useEffect(() => {
-    if (!draft) resetCreate()
-  }, [draft, resetCreate])
   return (
     <div className="grid min-h-0 flex-1 grid-rows-[auto_minmax(0,1fr)_auto] md:grid-cols-[minmax(0,1fr)_var(--spacing-panel)] md:grid-rows-[auto_minmax(0,1fr)]">
       <WalkDetails walk={walk} />
@@ -60,16 +55,11 @@ export const WalkScreen = () => {
         )}
         {move && <FindMover key={move.id} walkId={walkId} move={move} />}
         {draft && (
-          <FindForm
-            isSaving={isCreating}
-            failed={createError !== null}
-            onSave={(note) => {
-              createFind(
-                { lat: draft.lat, lng: draft.lng, note },
-                { onSuccess: editor.onCancelDraft },
-              )
-            }}
+          <NewFindForm
+            walkId={walkId}
+            at={draft}
             onCancel={editor.onCancelDraft}
+            onOpenFind={editor.onOpenFind}
           />
         )}
         {openFind && (
@@ -77,6 +67,7 @@ export const WalkScreen = () => {
             key={openFind.id}
             walkId={walkId}
             find={openFind}
+            draftNote={editor.draftNote}
             onClose={editor.onCloseFind}
           />
         )}
