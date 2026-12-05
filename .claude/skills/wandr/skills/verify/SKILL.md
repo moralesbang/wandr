@@ -28,4 +28,4 @@ Run from the job's worktree. `verify.py` below is `python3 .claude/skills/wandr/
 
 7. **Close.** Last, run `verify.py close <job-folder>`. It checks the report again and sets the status the findings decide: `fixes-needed` when there is any, `passed` otherwise. Done when it ends on `ok`.
 
-8. **Stop.** Report the verdicts (how many met, the findings by item) and the inbox entries appended, and end the turn naming the next step: `/wandr:build` on `fixes-needed` (the one-shot path), `/wandr:ship` on `passed`.
+8. **Stop.** Report the verdicts (how many met, the findings by item) and the inbox entries appended, and name `/wandr:build` on `fixes-needed` (the one-shot path), `/wandr:ship` on `passed`. A direct invocation ends the turn; under `/wandr:run`, return to the runner in this session.

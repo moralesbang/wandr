@@ -58,7 +58,7 @@ Run from the job's worktree. Commit only through `wandr:commit-name`, passing th
    | --- | --- |
    | a check red, a conflict, or review comments with no outcome yet | go to 8 |
    | every check green | when still a draft, `gh pr ready <pr>`; tell the human it waits for their review; go to 9 |
-   | still running | tell the human the pull request stays a draft until CI is green, and to run `/wandr:ship` again then (Auto-fix wakes this session first if a check fails); go to 9 |
+   | still running | tell the human the pull request stays a draft until CI is green, and to run `/wandr:run <n>` again under the runner or `/wandr:ship` in a direct session; go to 9 |
 
    Done when the pull request is ready for review, or the human knows why it is still a draft.
 

@@ -38,7 +38,7 @@ Write the status before the work it announces, so a cut turn still shows where t
 
 - **Refuse** an input the stage's contract doesn't accept: one line on what is wrong, and nothing written.
 - **Re-enter** from the artifact's status when the artifact already exists, as the stage's table says.
-- **Stop** at the end of the turn, naming the next command. One stage per turn.
+- **Return** after one stage and name the next command. A direct stage invocation ends its turn there; `/wandr:run` reads the resulting artifact and continues in its current session until a human gate or external wait. After `/clear`, it reconstructs the route from these same files.
 
 ## Inbox
 

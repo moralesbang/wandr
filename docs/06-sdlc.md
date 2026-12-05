@@ -6,18 +6,20 @@
 
 How a Feature issue becomes a merged pull request in Wandr. Six stages, each a skill of the local `wandr` plugin for Claude Code, built to be fast with few human touchpoints:
 
-- **A fresh session per stage.** Files on disk are the handoff, never a conversation.
+- **A resumable job.** `/wandr:run` advances through stages in one session. Files on disk let a cleared session resume at the same stage.
 - **Three human gates**: the spec, the plan and the pull request. Everything in between runs on its own unless an agent stops in `needs-you`.
 - **Independent judgment.** A fresh agent that never saw the build checks the work against the issue and the spec, never against the plan.
 
 Throughout the stages, "the human" is you: the developer who runs the flow and owns the merge.
 
 ## How to use
-One job is one Feature issue. Each stage runs in a **new session**: the artifacts in the [job folder](#job-folder) are the handoff, and no stage needs another stage's conversation. Ship's session is the exception that stays alive: it watches the pull request, and the retro runs there.
+One job is one Feature issue. `/wandr:run` runs the stages in the current Claude Code session. The artifacts in the [job folder](#job-folder) carry the state, so `/clear` followed by `/wandr:run` resumes the job without relying on the old conversation. Build's task agents and Verify's independent verifier still get their own contexts.
+
+Run `/wandr:run <n>` to start a Feature job. It reads the artifacts and advances through mechanical handoffs in the same session. At the spec or plan gate, review the artifact and approve it or request changes in chat; `run` continues when you answer. If you use `/clear`, run `/wandr:run` again. It finds the job from the current worktree or the only open job; give `<n>` when several jobs are open. A pending CI check may require another `/wandr:run` after CI changes. The individual stage skills remain available for inspection and recovery.
 
 ```mermaid
 flowchart TB
-    subgraph Pipeline["🧩 wandr plugin · a new session per stage"]
+    subgraph Pipeline["🧩 wandr plugin · one resumable session"]
         direction LR
         Start["/wandr:start #lt;n#gt;"]
         Spec["/wandr:spec"]
@@ -113,13 +115,15 @@ Commitments every stage honors.
 - **One job folder.** Every stage reads and writes the same [job folder](#job-folder), `.jobs/<n>-<slug>/`, through the `.jobs` symlink in the job's worktree. There is only one.
 - **The job folder doesn't survive the job.** It isn't pushed, so the spec, the plan and the reports die with the job; [teardown](#teardown) keeps only `job.json`, as a local record. What has to outlive it is an [ADR](#adrs), written and committed when the spec or the plan is approved, and the pull request.
 - **Only Start creates branches and worktrees.** Build's task worktrees are the exception, and they live and die inside Build. They have no `.jobs` link: only Build's orchestrator writes the job folder.
-- **One stage per turn.** Each stage ends its turn naming the next command. Two stages never run in the same turn.
+- **One stage at a time.** Each stage returns after naming the next command. `/wandr:run` reads the artifact and continues in its current session when permitted.
 - **Every commit that is not a merge goes through `commit-name`**, and follows [Conventional Commits 1.0.0](https://www.conventionalcommits.org/en/v1.0.0/). Merge commits keep git's default message.
 - **Any stage may write to the [inbox](#inbox).** It never blocks a stage, and a job folder isn't deleted while its inbox has `open` entries.
 - **Verify judges, never fixes. Ship never merges.** The merge is always the human's.
 
 ## Stages
 The stages of the life cycle, in the order they run, each one a skill of the `wandr` local plugin.
+
+The “Stop” instructions below end a direct stage invocation. Under `/wandr:run`, a completed stage returns to the runner, which reads the artifact and continues in the current session.
 
 The mental model is function composition: each stage is a function applied to the result of the one before it. Ship, for example, takes the work Verify judged, and Verify takes the work Build left `ready`. The whole life cycle is their composition:
 
@@ -156,7 +160,7 @@ A Python script in the skill folder does the work, so every job is set up the sa
 4. **Branch** from `origin/main` and create the branch's worktree.
 5. **Link** `.jobs` inside the worktree as a symlink to the main checkout's `.jobs`, so there is one job folder, never a copy. Relative paths work the same from both places.
 6. **Write** `job.json`.
-7. **Stop.** Name the next step, `/wandr:spec` in a new session opened in the worktree, and end the turn.
+7. **Stop.** Name the next step, `/wandr:spec`; a direct invocation ends the turn, while `/wandr:run` continues in the current session from the new worktree.
 
 ### 01 – Spec
 *Measure twice, cut once.* The issue states the intent and the acceptance criteria. Spec measures twice: it explores the repo to understand the current state of the codebase[2], then writes a structured spec before any code: what we build, how we decided to build it, and how we know it's done[1]. It is the `wandr:spec` skill of the local plugin.
@@ -597,7 +601,7 @@ Two steps after the human merges the pull request. They sit outside $F$: they im
 #### Retro
 Matt Pocock's `retro`[2], installed as is. Only the human invokes it, in Ship's session, **before** teardown: teardown deletes the job folder it reads.
 
-- **Reads**: the transcripts of the job's sessions (one per stage), the repo's steering files (`CLAUDE.md`, standards, checks), the job's inbox and the pull request's comments.
+- **Reads**: the available job conversation and agent reports, the repo's steering files (`CLAUDE.md`, standards, checks), the job's inbox and the pull request's comments.
 - **Returns**: improvement candidates ranked by severity, in chat: skills that could be written better, docs that were missing, rules that should become checks, friction in the flow.
 - The human turns the candidates they accept into issues. Retro writes nothing.
 
