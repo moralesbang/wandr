@@ -41,4 +41,4 @@ Run from the job's worktree. `build.py` below is `python3 .claude/skills/wandr/s
 
 10. **Ready.** Last, run `build.py status <job-folder> ready`. Done when it ends on `ok`.
 
-11. **Stop.** Report what landed (tasks or findings ticked, refactors, inbox entries appended) and end the turn naming the next step: `/wandr:verify` after the plan path, `/wandr:ship` after the one-shot path.
+11. **Stop.** Report what landed (tasks or findings ticked, refactors, inbox entries appended) and name `/wandr:verify` after the plan path, `/wandr:ship` after the one-shot path. A direct invocation ends the turn; under `/wandr:run`, return to the runner in this session.

@@ -59,4 +59,4 @@ Run from the job's worktree.
 
 8. **Approve.** Only an explicit approval in chat ("aprobado") counts. Write each ADR candidate the human didn't exclude with the `wandr:adr` skill in the worktree; it commits each one. Then, last, set the status to `ready`, so a cut turn never leaves `ready` with ADRs missing. `spec.md` lives in the job folder and is never committed. Done when every approved candidate is committed and the status is `ready`.
 
-9. **Stop.** End the turn naming the next step: `/wandr:plan`.
+9. **Stop.** Name `/wandr:plan`. A direct invocation ends the turn; under `/wandr:run`, return to the runner in this session.

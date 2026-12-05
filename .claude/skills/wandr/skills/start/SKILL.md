@@ -29,4 +29,4 @@ Run every command from the main checkout. `$ARGUMENTS` is the issue number; with
 
    Done when it prints the `job`, `branch` and `worktree` lines and ends on `ok`. On `refused:` or `failed:`, report the line and stop: the script already removed anything it created.
 
-4. **Stop.** Report the three paths and end the turn with the next step: open a new session in the worktree and run `/wandr:spec`.
+4. **Stop.** Report the three paths and name `/wandr:spec`. A direct invocation ends the turn; under `/wandr:run`, return to the runner in this session so it can use the new worktree.
