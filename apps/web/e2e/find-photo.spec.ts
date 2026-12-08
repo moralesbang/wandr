@@ -162,6 +162,34 @@ test('a failed remove keeps the photo and Try again repeats the remove', async (
   await expect(page.getByRole('alert')).toHaveCount(0)
 })
 
+test('a failed replace keeps the old photo and Try again repeats the replace', async ({ page }) => {
+  await startDraft(page)
+  await note(page).fill('Blue door')
+  await choosePhoto(page)
+  await button(page, 'Save').click()
+  await expect(image(page)).toHaveJSProperty('naturalWidth', 1)
+  const oldAddress = await image(page).getAttribute('src')
+
+  let failNext = true
+  await page.route('**/api/walks/*/finds/*/photo', (route) => {
+    if (route.request().method() !== 'PUT') return route.continue()
+    if (failNext) {
+      failNext = false
+      return route.fulfill({ status: 500 })
+    }
+    return route.continue()
+  })
+  await choosePhoto(page, 'Replace')
+
+  await expect(page.getByRole('alert')).toContainText("The photo didn't upload.")
+  await expect(image(page)).toHaveAttribute('src', oldAddress ?? '')
+  await button(page, 'Try again').click()
+
+  await expect(page.getByRole('alert')).toHaveCount(0)
+  await expect(image(page)).not.toHaveAttribute('src', oldAddress ?? '')
+  await expect(image(page)).toHaveJSProperty('naturalWidth', 1)
+})
+
 test('the picker accepts only JPEG, PNG or WebP', async ({ page }) => {
   await startDraft(page)
   await expect(page.getByLabel('Photo', { exact: true })).toHaveAttribute(
