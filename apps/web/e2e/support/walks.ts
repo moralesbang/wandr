@@ -1,4 +1,4 @@
-import { expect, type Page } from '@playwright/test'
+import { expect, test, type Page } from '@playwright/test'
 
 type NewWalk = { title?: string; date?: string }
 
@@ -48,4 +48,27 @@ export async function createFind(
   expect(response.status()).toBe(201)
   const walk: { finds: { id: string; note: string | null }[] } = await response.json()
   return walk.finds.find(({ note }) => note === find.note)!.id
+}
+
+function originFromBaseUrl() {
+  return { Origin: new URL(test.info().project.use.baseURL!).origin }
+}
+
+export async function saveRouteOnServer(
+  page: Page,
+  walkId: string,
+  points: (Position & { id?: string })[],
+) {
+  const response = await page.request.put(`/api/walks/${walkId}/route`, {
+    data: points,
+    headers: originFromBaseUrl(),
+  })
+  expect(response.status()).toBe(200)
+}
+
+export async function routeOnServer(page: Page, walkId: string): Promise<AddedPoint[]> {
+  const response = await page.request.get(`/api/walks/${walkId}`)
+  expect(response.status()).toBe(200)
+  const walk: { route: AddedPoint[] } = await response.json()
+  return walk.route
 }
