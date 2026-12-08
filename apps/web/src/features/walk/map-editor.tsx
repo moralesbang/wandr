@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { MapLayerMouseEvent } from 'react-map-gl/maplibre'
 import { BaseMap } from '@/components/map/base-map'
 import { FindMarker } from '@/components/map/find-marker'
@@ -28,6 +28,7 @@ export const MapEditor = ({
 }: MapEditorProps) => {
   const [drag, setDrag] = useState<Drag | null>(null)
   const dragAction = useRef<DragAction | null>(null)
+  const focusAfterKeyDelete = useRef<number | null>(null)
   const shownRoute = routeWithDrag(route, drag)
   const layer = layers(tool)
 
@@ -58,6 +59,8 @@ export const MapEditor = ({
     onDeleteKey: () => {
       const action = resolve(target, 'delete-key')
       if (action.type !== 'delete-point') return false
+      const index = route.findIndex(({ id }) => id === action.pointId)
+      focusAfterKeyDelete.current = Math.min(index, route.length - 2)
       onEdit(action)
       return true
     },
@@ -74,6 +77,19 @@ export const MapEditor = ({
       setDrag(null)
       if (action) onEdit({ ...action, at })
     },
+  })
+
+  useEffect(() => {
+    const index = focusAfterKeyDelete.current
+    if (index === null) return
+    focusAfterKeyDelete.current = null
+    const target =
+      index >= 0
+        ? document.querySelector<HTMLElement>(`button[aria-label="Point ${index + 1}"]`)
+        : document.querySelector<HTMLElement>(
+            '[role="radiogroup"][aria-label="Map tools"] [role="radio"][aria-checked="true"]',
+          )
+    target?.focus()
   })
 
   const onMapClick = (event: MapLayerMouseEvent) => {

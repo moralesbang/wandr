@@ -1,4 +1,6 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
+import { signUp } from './support/accounts'
+import { createWalk, saveRouteOnServer } from './support/walks'
 
 const MAP_LOADS = 30_000
 
@@ -9,7 +11,10 @@ const KEYS: Key[] = ['Delete', 'Backspace']
 const points = (page: Page) => page.getByRole('button', { name: /^Point \d+$/ })
 const point = (page: Page, n: number) =>
   page.getByRole('button', { name: `Point ${n}`, exact: true })
-const sampleRoute = (page: Page) => page.getByRole('button', { name: 'Sample route', exact: true })
+const SEEDED_TEN = Array.from({ length: 10 }, (_, i) => ({
+  lat: i % 2 === 0 ? 10 : 30,
+  lng: -150 + i * 30,
+}))
 const clearRoute = (page: Page) => page.getByRole('button', { name: 'Clear route', exact: true })
 const deletePointButton = (page: Page) =>
   page.getByRole('button', { name: 'Delete point', exact: true })
@@ -23,11 +28,26 @@ async function pickTool(page: Page, tool: Tool) {
   await expect(radio).toBeChecked()
 }
 
-async function drawSampleRoute(page: Page) {
-  await page.goto('/spike/route-editor')
-  await expect(sampleRoute(page)).toBeVisible({ timeout: MAP_LOADS })
+async function openWalk(page: Page, walkId: string) {
+  await page.goto(`/walks/${walkId}`)
+  await expect(page.locator('.maplibregl-canvas')).toBeVisible({ timeout: MAP_LOADS })
   await pickTool(page, 'Route')
-  await sampleRoute(page).click()
+  await expect(points(page)).toHaveCount(10)
+}
+
+async function drawSampleRoute(page: Page) {
+  await signUp(page)
+  const walkId = await createWalk(page)
+  await saveRouteOnServer(page, walkId, SEEDED_TEN)
+  await openWalk(page, walkId)
+  return walkId
+}
+
+async function restoreRoute(page: Page, walkId: string) {
+  await saveRouteOnServer(page, walkId, SEEDED_TEN)
+  await page.reload()
+  await expect(page.locator('.maplibregl-canvas')).toBeVisible({ timeout: MAP_LOADS })
+  await pickTool(page, 'Route')
   await expect(points(page)).toHaveCount(10)
 }
 
@@ -89,13 +109,12 @@ test.describe('deleting a route point with the keyboard', () => {
       test(`AC4: ${key} on a focused point removes nothing in the ${tool} tool`, async ({
         page,
       }) => {
-        await drawSampleRoute(page)
+        const walkId = await drawSampleRoute(page)
         await focusPoint(page, 3)
         await page.keyboard.press(key)
         await expect(points(page)).toHaveCount(9)
 
-        await sampleRoute(page).click()
-        await expect(points(page)).toHaveCount(10)
+        await restoreRoute(page, walkId)
         await pickTool(page, tool)
         await focusPoint(page, 3)
         await keepPageOnBackspace(page)
@@ -111,13 +130,12 @@ test.describe('deleting a route point with the keyboard', () => {
     test(`AC5: ${key} on the "Clear route" button removes no point in the Route tool`, async ({
       page,
     }) => {
-      await drawSampleRoute(page)
+      const walkId = await drawSampleRoute(page)
       await focusPoint(page, 3)
       await page.keyboard.press(key)
       await expect(points(page)).toHaveCount(9)
 
-      await sampleRoute(page).click()
-      await expect(points(page)).toHaveCount(10)
+      await restoreRoute(page, walkId)
       await clearRoute(page).focus()
       await expect(clearRoute(page)).toBeFocused()
       await keepPageOnBackspace(page)
@@ -137,5 +155,31 @@ test.describe('deleting a route point with the keyboard', () => {
 
     await expect(points(page)).toHaveCount(9)
     await expect(deletePointButton(page)).toHaveCount(0)
+  })
+
+  test('A5: focus moves to the point that takes its place, the previous one after the last, then the Route tool', async ({
+    page,
+  }) => {
+    await drawSampleRoute(page)
+    await focusPoint(page, 3)
+    await page.keyboard.press('Delete')
+    await expect(points(page)).toHaveCount(9)
+    await expect(point(page, 3)).toBeFocused()
+
+    await focusPoint(page, 9)
+    await page.keyboard.press('Delete')
+    await expect(points(page)).toHaveCount(8)
+    await expect(point(page, 8)).toBeFocused()
+
+    for (let left = 8; left > 1; left--) {
+      await focusPoint(page, 1)
+      await page.keyboard.press('Delete')
+      await expect(points(page)).toHaveCount(left - 1)
+    }
+    await page.keyboard.press('Delete')
+    await expect(points(page)).toHaveCount(0)
+    await expect(
+      page.getByRole('radiogroup', { name: 'Map tools' }).getByRole('radio', { name: 'Route' }),
+    ).toBeFocused()
   })
 })
