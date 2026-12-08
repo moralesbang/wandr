@@ -5,13 +5,16 @@ import type { EditorEdit } from './editor.types'
 import type { Tool } from './gesture.types'
 import { toolOf } from './tools.utils'
 
-export const useWalkEditor = () => {
+export const useWalkEditor = (onToolChanged?: () => void) => {
   const asked = useLocation({ select: (location) => toolOf(location.state) })
   const [tool, setTool] = useState<Tool>(asked ?? 'view')
   const [draft, setDraft] = useState<LngLat | null>(null)
   const [openFind, setOpenFind] = useState<{ id: string; draftNote?: string } | null>(null)
   const onToolChange = (next: Tool) => {
-    if (next !== tool) setDraft(null)
+    if (next !== tool) {
+      setDraft(null)
+      onToolChanged?.()
+    }
     setTool(next)
   }
   const onOpenFind = (findId: string, draftNote?: string) => {

@@ -2,6 +2,7 @@ import { useParams } from '@tanstack/react-router'
 import { useState } from 'react'
 import type { LngLat } from '@/components/map/map.types'
 import { FlyTo } from '@/components/map/fly-to'
+import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useWalk } from '@/api/walks/use-walk'
 import { usePageTitle } from '@/lib/hooks/use-page-title'
@@ -12,6 +13,7 @@ import { FindsList } from './finds-list'
 import { LocationAsk } from './location-ask'
 import { NewFindForm } from './new-find-form'
 import { OpenFind } from './open-find'
+import { useRouteEditor } from './use-route-editor'
 import { useWalkEditor } from './use-walk-editor'
 import { useWalkOpening } from './use-walk-opening'
 import { WalkDetails } from './walk-details'
@@ -22,7 +24,8 @@ export const WalkScreen = () => {
   const { walkId } = useParams({ from: '/_journal/walks/$walkId' })
   const walk = useWalk(walkId)
   usePageTitle(walk.title)
-  const editor = useWalkEditor()
+  const routeEditor = useRouteEditor({ route: walk.route })
+  const editor = useWalkEditor(routeEditor.clearSelection)
   const opening = useWalkOpening(walkId)
   const [answered, setAnswered] = useState(false)
   const [here, setHere] = useState<LngLat | null>(null)
@@ -37,12 +40,14 @@ export const WalkScreen = () => {
       ) : (
         <WalkMap
           finds={walk.finds}
-          route={walk.route}
+          route={routeEditor.route}
+          selectedPointId={routeEditor.selectedPointId}
           {...editor}
           initialViewState={opening.view}
           onEdit={(edit) => {
             if (edit.type === 'move-find')
               setMove((last) => ({ id: (last?.id ?? 0) + 1, findId: edit.findId, at: edit.at }))
+            else if (edit.type === 'select-point') routeEditor.toggleSelect(edit.pointId)
             else editor.onEdit(edit)
           }}
         >
@@ -50,6 +55,14 @@ export const WalkScreen = () => {
         </WalkMap>
       )}
       <div className="flex max-h-[40dvh] flex-col gap-4 overflow-y-auto border-t px-4 py-3 md:col-start-2 md:row-start-2 md:max-h-none md:border-l">
+        {editor.tool === 'route' && routeEditor.selectedPointId && (
+          <Button
+            variant="destructive"
+            onClick={() => routeEditor.remove(routeEditor.selectedPointId!)}
+          >
+            Delete point
+          </Button>
+        )}
         {opening.asks && !answered && (
           <LocationAsk onLocated={setHere} onDone={() => setAnswered(true)} />
         )}
