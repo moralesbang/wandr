@@ -177,8 +177,11 @@ test.describe('saving the route', () => {
     await point(page, 1).click()
     await deletePointButton(page).click()
     await waitForSaved(page, walkId, 0)
+    await expect(page.getByRole('button', { name: 'Clear route', exact: true })).toBeDisabled()
     await page.reload()
     await expect(page.locator('.maplibregl-canvas')).toBeVisible({ timeout: MAP_LOADS })
+    await pickTool(page, 'Route')
+    await expect(page.getByRole('button', { name: 'Clear route', exact: true })).toBeDisabled()
     expect(await routeOnServer(page, walkId)).toEqual([])
   })
 
