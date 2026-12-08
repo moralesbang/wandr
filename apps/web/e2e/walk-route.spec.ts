@@ -220,3 +220,67 @@ test.describe('saving the route', () => {
     expect(onServer).toHaveLength(3)
   })
 })
+
+async function clickSpot(page: Page, up: number) {
+  const spot = await emptySpot(page)
+  await page.mouse.click(spot.x, spot.y - up)
+}
+
+test.describe('a save that fails', () => {
+  test('AC4/E3: the edit stays, Try again and a later edit save it, and the alert goes', async ({
+    page,
+  }) => {
+    const walkId = await openSeededWalk(page)
+    const gate = { failing: true }
+    await page.route(`**/api/walks/${walkId}/route`, (route) => {
+      if (route.request().method() !== 'PUT' || !gate.failing) return route.continue()
+      return route.fulfill({ status: 500, json: { error: 'boom' } })
+    })
+    const alert = page.getByText("Couldn't save. Your changes are still here.")
+    const tryAgain = page.getByRole('button', { name: 'Try again', exact: true })
+
+    await clickSpot(page, 0)
+    await expect(alert).toHaveCount(1)
+    await expect(tryAgain).toBeVisible()
+    await expect(point(page, 4)).toBeVisible()
+    expect(await routeOnServer(page, walkId)).toHaveLength(3)
+
+    await clickSpot(page, 120)
+    await expect(point(page, 5)).toBeVisible()
+    await expect(alert).toHaveCount(1)
+
+    await page.reload()
+    await expect(page.locator('.maplibregl-canvas')).toBeVisible({ timeout: MAP_LOADS })
+    await expect(point(page, 3)).toBeVisible()
+    await expect(point(page, 4)).toHaveCount(0)
+
+    await pickTool(page, 'Route')
+    await clickSpot(page, 0)
+    await expect(alert).toHaveCount(1)
+    gate.failing = false
+    await tryAgain.click()
+    await waitForSaved(page, walkId, 4)
+    await expect(alert).toHaveCount(0)
+
+    gate.failing = true
+    await clickSpot(page, 120)
+    await expect(point(page, 5)).toBeVisible()
+    await expect(alert).toHaveCount(1)
+    gate.failing = false
+    await clickSpot(page, 240)
+    await waitForSaved(page, walkId, 6)
+    await expect(alert).toHaveCount(0)
+  })
+
+  test('E8: a 404 shows the walk not-found screen', async ({ page }) => {
+    const walkId = await openSeededWalk(page)
+    await page.route(`**/api/walks/${walkId}/route`, (route) => {
+      if (route.request().method() !== 'PUT') return route.continue()
+      return route.fulfill({ status: 404, json: { error: 'not found' } })
+    })
+
+    await clickSpot(page, 0)
+
+    await expect(page.getByRole('heading', { name: "This walk isn't here." })).toBeVisible()
+  })
+})

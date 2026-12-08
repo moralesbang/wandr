@@ -1,4 +1,4 @@
-import { useParams } from '@tanstack/react-router'
+import { isNotFound, useParams } from '@tanstack/react-router'
 import { useState } from 'react'
 import type { LngLat } from '@/components/map/map.types'
 import { FlyTo } from '@/components/map/fly-to'
@@ -27,6 +27,7 @@ export const WalkScreen = () => {
   const walk = useWalk(walkId)
   usePageTitle(walk.title)
   const { saveRoute, error: saveError } = useSaveRoute(walkId)
+  if (isNotFound(saveError)) throw saveError
   const routeEditor = useRouteEditor({ route: walk.route, onCommit: (route) => saveRoute(route) })
   const editor = useWalkEditor(routeEditor.clearSelection)
   const opening = useWalkOpening(walkId)
