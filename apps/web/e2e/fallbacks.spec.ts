@@ -1,5 +1,6 @@
 import { expect, test, type Browser, type Locator, type Page } from '@playwright/test'
 import { signUp } from './support/accounts'
+import { createWalk } from './support/walks'
 
 const LIGHT_BACKGROUND = [244, 238, 226]
 const DARK_BACKGROUND = [29, 27, 24]
@@ -11,7 +12,8 @@ const BACK_LINK = 'Back to the start'
 
 const ERROR_SCREEN_TIMEOUT = 20_000
 
-const spikeControls = (page: Page) => page.getByRole('region', { name: 'Spike controls' })
+const WALK_TITLE = 'Fallback loop'
+const walkHeading = (page: Page) => page.getByRole('heading', { name: WALK_TITLE, level: 1 })
 const loadingMark = (page: Page) => page.getByRole('img', { name: 'Loading', exact: true })
 const journalHeading = (page: Page) => page.getByRole('heading', { name: 'Journal', level: 1 })
 
@@ -47,7 +49,7 @@ async function sizeOf(locator: Locator) {
 async function scriptsOf(
   browser: Browser,
   baseURL: string,
-  path: string,
+  path: string | ((page: Page) => Promise<string>),
   ready: (page: Page) => Promise<void>,
   signedIn = false,
 ): Promise<Set<string>> {
@@ -60,7 +62,7 @@ async function scriptsOf(
       if (pathname.startsWith('/assets/') && pathname.endsWith('.js')) urls.add(pathname)
     })
     if (signedIn) await signUp(page)
-    await page.goto(path)
+    await page.goto(typeof path === 'string' ? path : await path(page))
     await ready(page)
     return urls
   } finally {
@@ -70,15 +72,19 @@ async function scriptsOf(
 
 const chunkCache = new Map<string, Promise<Set<string>>>()
 
-function routeEditorChunks(browser: Browser, baseURL: string): Promise<Set<string>> {
+function walkChunks(browser: Browser, baseURL: string): Promise<Set<string>> {
   const known = chunkCache.get(baseURL)
   if (known) return known
   const found = (async () => {
     const status = await scriptsOf(browser, baseURL, '/status', (page) =>
       expect(page.getByRole('heading', { name: 'Wandr', level: 1 })).toBeVisible(),
     )
-    const editor = await scriptsOf(browser, baseURL, '/spike/route-editor', (page) =>
-      expect(spikeControls(page)).toBeVisible({ timeout: 30_000 }),
+    const walk = await scriptsOf(
+      browser,
+      baseURL,
+      (page) => createWalk(page, { title: WALK_TITLE }).then((id) => `/walks/${id}`),
+      (page) => expect(walkHeading(page)).toBeVisible({ timeout: 30_000 }),
+      true,
     )
     const journal = await scriptsOf(
       browser,
@@ -87,15 +93,15 @@ function routeEditorChunks(browser: Browser, baseURL: string): Promise<Set<strin
       (page) => expect(journalHeading(page)).toBeVisible(),
       true,
     )
-    const only = new Set([...editor].filter((path) => !status.has(path) && !journal.has(path)))
-    expect(only.size, 'the route editor page has chunks of its own').toBeGreaterThan(0)
+    const only = new Set([...walk].filter((path) => !status.has(path) && !journal.has(path)))
+    expect(only.size, 'the Walk screen has chunks of its own').toBeGreaterThan(0)
     return only
   })()
   chunkCache.set(baseURL, found)
   return found
 }
 
-async function interceptRouteEditor(page: Page, chunks: Set<string>, mode: 'fail' | 'hold') {
+async function interceptWalk(page: Page, chunks: Set<string>, mode: 'fail' | 'hold') {
   let released = false
   const gate = deferred()
   const asked = deferred()
@@ -114,8 +120,10 @@ async function interceptRouteEditor(page: Page, chunks: Set<string>, mode: 'fail
 }
 
 async function showErrorScreen(page: Page, chunks: Set<string>) {
-  const blocked = await interceptRouteEditor(page, chunks, 'fail')
-  await page.goto('/spike/route-editor')
+  await signUp(page)
+  const walkId = await createWalk(page, { title: WALK_TITLE })
+  const blocked = await interceptWalk(page, chunks, 'fail')
+  await page.goto(`/walks/${walkId}`)
   await expect(page.getByRole('heading', { name: ERROR_HEADING, exact: true })).toBeVisible({
     timeout: ERROR_SCREEN_TIMEOUT,
   })
@@ -168,8 +176,7 @@ test.describe('a page that cannot load', () => {
     browser,
     baseURL,
   }) => {
-    await signUp(page)
-    await showErrorScreen(page, await routeEditorChunks(browser, baseURL!))
+    await showErrorScreen(page, await walkChunks(browser, baseURL!))
 
     await expect(page.getByRole('button', { name: 'Try again', exact: true })).toBeVisible()
     const back = page.getByRole('link', { name: BACK_LINK, exact: true })
@@ -181,7 +188,7 @@ test.describe('a page that cannot load', () => {
   })
 
   test('shows no technical detail', async ({ page, browser, baseURL }) => {
-    await showErrorScreen(page, await routeEditorChunks(browser, baseURL!))
+    await showErrorScreen(page, await walkChunks(browser, baseURL!))
 
     const visible = await page.locator('body').innerText()
     const everything = await page.locator('body').evaluate((body) => body.textContent ?? '')
@@ -197,22 +204,25 @@ test.describe('a page that cannot load', () => {
     browser,
     baseURL,
   }) => {
-    const blocked = await showErrorScreen(page, await routeEditorChunks(browser, baseURL!))
+    const blocked = await showErrorScreen(page, await walkChunks(browser, baseURL!))
+    const walkPath = new URL(page.url()).pathname
     blocked.release()
 
     await page.getByRole('button', { name: 'Try again', exact: true }).click()
 
-    await expect(spikeControls(page)).toBeVisible({ timeout: 30_000 })
+    await expect(walkHeading(page)).toBeVisible({ timeout: 30_000 })
     await expect(page.getByRole('heading', { name: ERROR_HEADING, exact: true })).toHaveCount(0)
-    expect(new URL(page.url()).pathname).toBe('/spike/route-editor')
+    expect(new URL(page.url()).pathname).toBe(walkPath)
   })
 })
 
 test.describe('the tab title', () => {
   test('follows the page, also after moving between pages without a reload', async ({ page }) => {
     await signUp(page)
-    await page.goto('/spike/route-editor')
-    await expect(page).toHaveTitle('Route editor · Wandr')
+    const walkId = await createWalk(page, { title: WALK_TITLE })
+    await page.goto(`/walks/${walkId}`)
+    await expect(walkHeading(page)).toBeVisible()
+    await expect(page).toHaveTitle(`${WALK_TITLE} · Wandr`)
 
     await page.goto('/nowhere')
     await expect(page).toHaveTitle('Page not found · Wandr')
@@ -238,7 +248,7 @@ test.describe('the tab title', () => {
     browser,
     baseURL,
   }) => {
-    await showErrorScreen(page, await routeEditorChunks(browser, baseURL!))
+    await showErrorScreen(page, await walkChunks(browser, baseURL!))
 
     await expect(page).toHaveTitle("Page didn't load · Wandr")
   })
@@ -279,25 +289,23 @@ test.describe('before the app runs', () => {
     })
   }
 
-  test('a page without its own loading state keeps the mark while its code downloads', async ({
+  test('the Walk screen shows the Contour mark while its code downloads, then the walk', async ({
     page,
     browser,
     baseURL,
   }) => {
-    const held = await interceptRouteEditor(
-      page,
-      await routeEditorChunks(browser, baseURL!),
-      'hold',
-    )
+    await signUp(page)
+    const walkId = await createWalk(page, { title: WALK_TITLE })
+    const held = await interceptWalk(page, await walkChunks(browser, baseURL!), 'hold')
 
-    await page.goto('/spike/route-editor', { waitUntil: 'commit' })
+    await page.goto(`/walks/${walkId}`, { waitUntil: 'commit' })
     await held.requested
     await expect(loadingMark(page)).toBeVisible()
     await expectContourIcon(loadingMark(page))
-    await expect(spikeControls(page)).toHaveCount(0)
+    await expect(walkHeading(page)).toHaveCount(0)
 
     held.release()
-    await expect(spikeControls(page)).toBeVisible({ timeout: 30_000 })
+    await expect(walkHeading(page)).toBeVisible({ timeout: 30_000 })
     await expect(loadingMark(page)).toHaveCount(0)
   })
 })
@@ -329,7 +337,7 @@ test.describe('the fallback screens use touch targets of at least 44 x 44 px', (
     expect(notFoundLink?.width).toBeGreaterThanOrEqual(44)
     expect(notFoundLink?.height).toBeGreaterThanOrEqual(44)
 
-    await showErrorScreen(page, await routeEditorChunks(browser, baseURL!))
+    await showErrorScreen(page, await walkChunks(browser, baseURL!))
     for (const control of [
       page.getByRole('button', { name: 'Try again', exact: true }),
       page.getByRole('link', { name: BACK_LINK, exact: true }),
