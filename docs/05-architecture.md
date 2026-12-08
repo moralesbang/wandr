@@ -127,7 +127,7 @@ The API uses them in the projection and when it saves a route. The SPA uses them
 | `link_finds` | `link_id`, `find_id` | The finds a link shows. |
 
 - **Deletions follow the sharing rules.** Deleting a walk cascades to its finds, route, link and selection, which revokes its link. Deleting a find cascades to `link_finds`, which removes it from the link.
-- **A route is saved whole.** `PUT /route` sends the ordered list of points; points that carry an ID keep it, new ones get one, and `seq` is rewritten. In the same transaction, `resolveStretch` moves the link's ends.
+- **A route is saved whole.** `PUT /route` sends the ordered list of points; points that carry an ID keep it (an ID the server has not seen is stored as a new point; one that belongs to another walk is a 400), new ones without an ID get one, and `seq` is rewritten. In the same transaction, `resolveStretch` moves the link's ends.
 - **Photos live in the bucket** under random keys, `photos/<photo_id>/display.webp` and `photos/<photo_id>/thumb.webp`, never derived from a walk or a find.
 
 ## 7. API and URLs

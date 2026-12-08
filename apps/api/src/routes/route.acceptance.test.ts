@@ -99,7 +99,7 @@ describe('AC2: a point sent with its ID keeps it, one without gets a new ID, seq
   })
 })
 
-describe('AC3: a point ID that is not on this walk gets 400 and saves nothing', () => {
+describe('AC3: a point ID that belongs to another walk gets 400 and saves nothing', () => {
   test.each([
     ['an ID from another walk of the same account', async (userId: string) => userId],
     ['an ID from another account', async () => (await signInAs()).userId],
@@ -126,19 +126,6 @@ describe('AC3: a point ID that is not on this walk gets 400 and saves nothing', 
     expect(await allPoints()).toEqual(before)
   })
 
-  test('an unknown ID gets the same 400 and saves nothing', async () => {
-    const { userId, cookie } = await signInAs()
-    const walk = await insertWalk(userId)
-    const before = await insertRoute(walk.id, [{ lat: 1, lng: 1 }])
-
-    const response = await saveRoute(cookie, walk.id, [{ id: crypto.randomUUID(), lat: 2, lng: 2 }])
-
-    expect(response.status).toBe(400)
-    const { error } = (await response.json()) as ErrorBody
-    expect(error.issues).toEqual([{ path: [0, 'id'], message: NOT_ON_WALK }])
-    expect(await allPoints()).toEqual(before)
-  })
-
   test('the same ID sent twice gets 400 and saves nothing', async () => {
     const { userId, cookie } = await signInAs()
     const walk = await insertWalk(userId)
@@ -154,6 +141,21 @@ describe('AC3: a point ID that is not on this walk gets 400 and saves nothing', 
     const { error } = (await response.json()) as ErrorBody
     expect(error.issues).toEqual([{ path: [1, 'id'], message: 'Each point appears once.' }])
     expect(await allPoints()).toEqual(before)
+  })
+})
+
+describe('D1: an ID the server has never seen is stored as a new point', () => {
+  test('a point sent with an unknown ID keeps that ID', async () => {
+    const { userId, cookie } = await signInAs()
+    const walk = await insertWalk(userId)
+    await insertRoute(walk.id, [{ lat: 1, lng: 1 }])
+    const id = crypto.randomUUID()
+
+    const response = await saveRoute(cookie, walk.id, [{ id, lat: 2, lng: 2 }])
+
+    expect(response.status).toBe(200)
+    expect(((await response.json()) as Walk).route).toEqual([{ id, lat: 2, lng: 2 }])
+    expect((await allPoints()).map((point) => [point.id, point.seq])).toEqual([[id, 0]])
   })
 })
 
