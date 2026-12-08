@@ -22,6 +22,7 @@ sys.dont_write_bytecode = True  # keep __pycache__ out of every job worktree
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "plan" / "scripts"))
 from plan import SPEC_ID, section  # noqa: E402
 
+EVIDENCE = Path(__file__).resolve().parents[3] / "scripts" / "test_evidence.py"
 REPORT = "verification-report.md"
 VERDICTS = ("met", "not met", "unproven")
 NEXT = {"fixes-needed": "/wandr:build", "passed": "/wandr:ship"}
@@ -95,16 +96,25 @@ def route(folder):
     print(f"status: {status_of(folder / REPORT) or 'none'}\ngo\nok")
 
 
+def has_evidence(commit):
+    command = (sys.executable, EVIDENCE, "check", "--commit", commit)
+    return subprocess.run(command).returncode == 0
+
+
 def begin(folder):
     if decide(folder):
         refuse(f"{REPORT} already has a verdict; Verify runs once per job")
     data = job(folder)
     n = data["issue"]
-    base = git("merge-base", f"origin/{data['base']}", data["branch"])
+    head = git("rev-parse", "--verify", "HEAD^{commit}")
+    base = git("merge-base", f"origin/{data['base']}", head)
+    if not has_evidence(head):
+        refuse("Verify requires local full-suite evidence; run test_evidence.py ensure")
     (folder / REPORT).write_text(
-        f"Status: verifying · Issue: [moralesbang/wandr#{n}](https://github.com/moralesbang/wandr/issues/{n}) · Spec: spec.md\n"
+        f"Status: verifying · Issue: [moralesbang/wandr#{n}](https://github.com/moralesbang/wandr/issues/{n})"
+        f" · Spec: spec.md · Commit: {head}\n"
     )
-    print(f"report: {folder / REPORT}\nrange: {base}...HEAD\nok")
+    print(f"report: {folder / REPORT}\nrange: {base}...{head}\nok")
 
 
 def verdict_rows(report):
@@ -202,6 +212,9 @@ def close(folder):
     value = "fixes-needed" if found else "passed"
     path = folder / REPORT
     first, _, rest = path.read_text().partition("\n")
+    commit = re.search(r" · Commit: ([a-f0-9]{40}|[a-f0-9]{64})$", first)
+    if not commit or not has_evidence(commit[1]):
+        refuse("Verify no longer has evidence for the judged commit; restart Verify on the tested HEAD")
     path.write_text(re.sub(r"^Status:\s*[\w-]+", f"Status: {value}", first) + "\n" + rest)
     print(f"status: {value}\nnext: {NEXT[value]}\nok")
 

@@ -17,7 +17,7 @@ You build one slice of a job: a task (T…) or a finding (F…) of the plan, as 
 - **Refactoring waits** for Build's review at the end.
 - Every AC and edge case your slice cites in `Closes:` (or your finding names) ends with at least one test at its seam.
 
-**Checks.** The root `typecheck` and `lint` scripts of `package.json`, and the tests your change affects. All green before you commit.
+**Checks.** Run focused tests at the affected seam and applicable typecheck/lint in the affected workspace(s). If the change crosses a shared contract, include the affected consumers. A tool with no reliable narrower invocation may run unfiltered; do not run the full integration suite for an individual task or finding. Before merging the job tip, record the exact commands you ran so they can be repeated after that merge. All applicable checks green before you commit.
 
 **Commit** once through the `wandr:commit-name` skill, with `worktree` (your worktree's absolute path), `issue`, `task` (your T or F) and `why`.
 
@@ -34,7 +34,7 @@ You build one slice of a job: a task (T…) or a finding (F…) of the plan, as 
 ```markdown
 result: done | stuck
 commit: <sha> <subject>            (done)
-checks: typecheck, lint, <tests run> green
+checks: <exact focused commands and results>
 tried: <what you tried>             (stuck)
 hypotheses: <ranked, most likely first>   (stuck)
 needs: <what the human must decide>       (stuck)

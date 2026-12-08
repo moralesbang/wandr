@@ -420,23 +420,23 @@ Every subagent follows Matt Pocock's `tdd` skill as is[2]:
 - **Refactoring is not part of the loop**: it belongs to the review at the end.
 - Every AC and edge case the task cites in `Closes:` ends with at least one test at its seam.
 
-**Per task**: typecheck, the affected tests and lint. Then one commit with the `commit-name` skill, given the issue, the task's ID and why (e.g. `feat(auth): login returns a session (T2)`, with `Refs: #42`).
+**Per task**: run the affected tests and applicable workspace typecheck and lint, including affected consumers of shared contracts. Reserve the full suite for the integrated commit. Then one commit with the `commit-name` skill, given the issue, the task's ID and why (e.g. `feat(auth): login returns a session (T2)`, with `Refs: #42`).
 
 **Stuck.** There is no retry counter: the subagent iterates until green. When it can't move forward (no new hypothesis, can't reproduce the failure) it runs `diagnosing-bugs`. If that stops too, it reports to the orchestrator what it tried, its ranked hypotheses and what it needs from the human, and Build becomes `needs-you`. The human decides with the orchestrator, which dispatches the task again with the decision in its brief. The `maxTurns` of `wandr:task` is the safety net, and reaching it counts as a stop. The docs guarantee it only for a subagent; for a teammate it is not documented. When a task stops inside a wave, its sibling tasks finish and integrate before the orchestrator stops.
 
 #### Closing the build
 
-1. **Full suite**, once, after every task is ticked: the root `typecheck`, `lint`, `test` and `e2e` scripts of `package.json`, with the services up for `e2e`. If it's red, the orchestrator dispatches a fix subagent: first a test that reproduces the failure (if none does yet), then the fix. Same stuck rule.
-2. **Review**, once per issue, over the whole diff of the branch (`main...HEAD`), in a fresh subagent that didn't write the code. Only the **Standards** axis of Matt Pocock's `pocock-review`[2]; the Spec axis is Verify's job:
+1. **Review**, once per issue, over the whole diff of the branch (`main...HEAD`), in a fresh subagent that didn't write the code. Only the **Standards** axis of Matt Pocock's `pocock-review`[2]; the Spec axis is Verify's job:
    - violations of `knowledge/standards/`, citing the rule;
    - Fowler's baseline smells (the repo's standards win over them; tooling-enforced rules are skipped);
    - simplification opportunities.
-3. **Apply.** The same subagent applies what it found. Behavior-preserving changes (simplify, rename, remove duplication) are applied with the existing tests untouched and green, in `refactor:` commits. A change that needs a test to change isn't a refactor of this step: redesigns and behavior changes go to the inbox as `follow-up` or `weak-spot`.
+2. **Apply.** The same subagent applies what it found. Behavior-preserving changes (simplify, rename, remove duplication) are applied with the existing tests untouched and focused checks green, in `refactor:` commits. A change that needs a test to change isn't a refactor of this step: redesigns and behavior changes go to the inbox as `follow-up` or `weak-spot`.
+3. **Full suite.** On the clean final integrated commit, use [local test evidence](../.claude/skills/wandr/reference/test-evidence.md). Run the suite only when there is no matching receipt. If a check exposes a code failure, dispatch a fix subagent and repeat on the resulting commit. Missing prerequisites or evidence errors block the gate; they are not code failures.
 4. **Stop.** Status `ready`, name the next step, `/wandr:verify`, and end the turn.
 
 #### The one-shot path
 
-With `verification-report.md` in `fixes-needed`, Build first appends the report's findings to `todo.md` as `F1…Fn` lines and sets the status back to `building`. Each finding is a task, run **sequentially** in the job's worktree, with no waves: a test that reproduces it, then the fix, then its commit (citing the finding, e.g. `(F1)`), then its line is ticked. Then the full suite and a review of **only the fixes' diff**, from the commit before the first one that cites a finding. The verification budget is spent, so it ends `ready` and names `/wandr:ship`. The path is done when every F-line is ticked and the status is `ready`: a later `/wandr:build` reports it and runs nothing.
+With `verification-report.md` in `fixes-needed`, Build first appends the report's findings to `todo.md` as `F1…Fn` lines and sets the status back to `building`. Each finding is a task, run **sequentially** in the job's worktree, with no waves: a test that reproduces it, then the fix, then its commit (citing the finding, e.g. `(F1)`), then its line is ticked. Review **only the fixes' diff**, from the commit before the first one that cites a finding, then ensure full-suite evidence for the final commit. The verification budget is spent, so it ends `ready` and names `/wandr:ship`. A later `/wandr:build` reuses matching evidence before reporting `ready`.
 
 #### Status
 
@@ -472,7 +472,7 @@ The verifier returns the report's verdicts and findings, and its inbox entries. 
 
 #### Evidence
 
-Verify **runs no tests**: Build left the full suite green, and CI runs it again in Ship. It does **no manual QA**: that's the human's review of the pull request.
+The verifier **runs no tests**. The orchestrator checks Build's local evidence for the exact commit before dispatch and before closing the report. Only on a miss may the orchestrator run the local automated suite to produce evidence. CI in Ship is unchanged. Verify does **no manual QA**: that's the human's review of the pull request.
 
 For each AC, edge case and decision, the verifier reads the diff and looks for the test that asserts the behavior at the seam named in the spec's Testing decisions:
 
@@ -544,7 +544,7 @@ The status lives in the first line of `verification-report.md`.
 **One verify per job.** The verification budget is 1/1: after the one-shot path, Build hands the work straight to Ship.
 
 #### Not in scope (deliberately left out)
-Running tests, manual QA, verifying again after the one-shot path, and judging against the plan.
+Test execution by the verifier, manual QA, verifying again after the one-shot path, and judging against the plan.
 
 ### 05 – Ship
 Deliver the verified work as a pull request and see it through CI and the human's review, without ever merging it. It is the `wandr:ship` skill of the local plugin.
