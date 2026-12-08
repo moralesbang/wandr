@@ -21,9 +21,7 @@ export const MapEditor = ({
   draft,
   openFindId,
   initialViewState,
-  onMoveEnd,
   onEdit,
-  onGesture,
   children,
 }: MapEditorProps) => {
   const [drag, setDrag] = useState<Drag | null>(null)
@@ -34,7 +32,6 @@ export const MapEditor = ({
 
   const resolve = (target: GestureTarget, gesture: Gesture) => {
     const action = resolveGesture(tool, target, gesture)
-    onGesture?.(tool, target, gesture, action)
     return action
   }
 
@@ -101,7 +98,6 @@ export const MapEditor = ({
   return (
     <BaseMap
       initialViewState={initialViewState}
-      onMoveEnd={onMoveEnd}
       onClick={onMapClick}
       doubleClickZoom={tool === 'view'}
       cursor={tool === 'view' ? 'grab' : 'crosshair'}

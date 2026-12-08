@@ -7,8 +7,7 @@
     ".": "./src/index.ts"
   },
   "scripts": {
-    "typecheck": "tsc -p .",
-    "test": "bun test"
+    "typecheck": "tsc -p ."
   },
   "devDependencies": {
     "@types/bun": "catalog:",
