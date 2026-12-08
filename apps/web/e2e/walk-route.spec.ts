@@ -1,6 +1,6 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Locator, type Page } from '@playwright/test'
 import { signUp } from './support/accounts'
-import { createWalk, saveRouteOnServer } from './support/walks'
+import { createWalk, routeOnServer, saveRouteOnServer } from './support/walks'
 
 const MAP_LOADS = 30_000
 
@@ -27,9 +27,46 @@ async function openSeededWalk(page: Page) {
   await signUp(page)
   const walkId = await createWalk(page)
   await saveRouteOnServer(page, walkId, SEEDED_FAR_APART)
+  await openWalk(page, walkId)
+  return walkId
+}
+
+async function openWalk(page: Page, walkId: string) {
   await page.goto(`/walks/${walkId}`)
-  await expect(point(page, 1)).toBeVisible({ timeout: MAP_LOADS })
+  await expect(page.locator('.maplibregl-canvas')).toBeVisible({ timeout: MAP_LOADS })
   await pickTool(page, 'Route')
+}
+
+type Pixel = { x: number; y: number }
+
+async function centerOf(locator: Locator): Promise<Pixel> {
+  const box = (await locator.boundingBox())!
+  return { x: box.x + box.width / 2, y: box.y + box.height / 2 }
+}
+
+async function emptySpot(page: Page): Promise<Pixel> {
+  const box = (await page.locator('.maplibregl-canvas').boundingBox())!
+  return { x: box.x + box.width * 0.15, y: box.y + box.height * 0.85 }
+}
+
+async function dragFromTo(page: Page, from: Pixel, to: Pixel) {
+  await page.mouse.move(from.x, from.y)
+  await page.mouse.down()
+  await page.mouse.move((from.x + to.x) / 2, (from.y + to.y) / 2, { steps: 5 })
+  await page.mouse.move(to.x, to.y, { steps: 5 })
+  await page.mouse.up()
+}
+
+const saveRequests = (page: Page) => {
+  const saves: string[] = []
+  page.on('request', (request) => {
+    if (request.method() === 'PUT') saves.push(request.url())
+  })
+  return saves
+}
+
+async function waitForSaved(page: Page, walkId: string, count: number) {
+  await expect.poll(async () => (await routeOnServer(page, walkId)).length).toBe(count)
 }
 
 test.describe('selecting a route point', () => {
@@ -74,5 +111,112 @@ test.describe('selecting a route point', () => {
     await page.keyboard.press('Escape')
 
     await expect(deletePointButton(page)).toHaveCount(0)
+  })
+})
+
+test.describe('saving the route', () => {
+  test('AC1/E5: each gesture is on the server after a reload, down to an empty route', async ({
+    page,
+  }) => {
+    const walkId = await openSeededWalk(page)
+
+    const spot = await emptySpot(page)
+    await page.mouse.click(spot.x, spot.y)
+    await waitForSaved(page, walkId, 4)
+    await page.reload()
+    await expect(point(page, 4)).toBeVisible({ timeout: MAP_LOADS })
+    const afterAppend = await routeOnServer(page, walkId)
+    expect(afterAppend.slice(0, 3).map(({ lat, lng }) => ({ lat, lng }))).toEqual(
+      SEEDED_FAR_APART,
+    )
+
+    await pickTool(page, 'Route')
+    const from = await centerOf(point(page, 2))
+    await dragFromTo(page, from, { x: from.x + 60, y: from.y + 60 })
+    await expect
+      .poll(async () => (await routeOnServer(page, walkId))[1]!.lng)
+      .not.toBe(SEEDED_FAR_APART[1]!.lng)
+    const moved = await routeOnServer(page, walkId)
+    expect(moved.map(({ id }) => id)).toEqual(afterAppend.map(({ id }) => id))
+
+    const handle = page.getByRole('button', { name: 'Insert a point here' }).first()
+    const handleAt = await centerOf(handle)
+    await dragFromTo(page, handleAt, { x: handleAt.x + 40, y: handleAt.y - 40 })
+    await waitForSaved(page, walkId, 5)
+    await page.reload()
+    await expect(point(page, 5)).toBeVisible({ timeout: MAP_LOADS })
+    const inserted = await routeOnServer(page, walkId)
+    expect(inserted[0]!.id).toBe(moved[0]!.id)
+    expect(inserted[2]!.id).toBe(moved[1]!.id)
+
+    await pickTool(page, 'Route')
+    await point(page, 2).click()
+    await deletePointButton(page).click()
+    await waitForSaved(page, walkId, 4)
+
+    await point(page, 1).focus()
+    await page.keyboard.press('Delete')
+    await waitForSaved(page, walkId, 3)
+
+    for (let left = 3; left > 1; left--) {
+      await point(page, 1).click()
+      await deletePointButton(page).click()
+      await waitForSaved(page, walkId, left - 1)
+    }
+    await point(page, 1).click()
+    await deletePointButton(page).click()
+    await waitForSaved(page, walkId, 0)
+    await page.reload()
+    await expect(page.locator('.maplibregl-canvas')).toBeVisible({ timeout: MAP_LOADS })
+    expect(await routeOnServer(page, walkId)).toEqual([])
+  })
+
+  test('AC2: dragging the empty map and the wheel send no save', async ({ page }) => {
+    const walkId = await openSeededWalk(page)
+    const saves = saveRequests(page)
+    const before = await routeOnServer(page, walkId)
+    const spot = await emptySpot(page)
+
+    await dragFromTo(page, spot, { x: spot.x + 50, y: spot.y - 30 })
+    await page.mouse.wheel(0, -200)
+    await page.waitForTimeout(500)
+
+    expect(saves).toEqual([])
+    expect(await routeOnServer(page, walkId)).toEqual(before)
+  })
+
+  test('E1/E2: edits made while saves are held all land, in order, under their ids', async ({
+    page,
+  }) => {
+    const walkId = await openSeededWalk(page)
+    const bodies: { id?: string }[][] = []
+    const statuses: number[] = []
+    const gate = { open: false }
+    await page.route(`**/api/walks/${walkId}/route`, async (route) => {
+      if (route.request().method() !== 'PUT') return route.continue()
+      bodies.push(route.request().postDataJSON())
+      await expect.poll(() => gate.open, { timeout: 60_000 }).toBe(true)
+      const response = await route.fetch()
+      statuses.push(response.status())
+      return route.fulfill({ response })
+    })
+
+    const spot = await emptySpot(page)
+    await page.mouse.click(spot.x, spot.y)
+    await expect(point(page, 4)).toBeVisible()
+    const from = await centerOf(point(page, 4))
+    await dragFromTo(page, from, { x: from.x + 30, y: from.y - 80 })
+    await point(page, 4).click()
+    await deletePointButton(page).click()
+    await expect(point(page, 4)).toHaveCount(0)
+    await expect.poll(() => bodies.length).toBe(1)
+
+    gate.open = true
+    await expect.poll(() => statuses.length).toBe(3)
+    expect(bodies.map((body) => body.length)).toEqual([4, 4, 3])
+    expect(statuses).toEqual([200, 200, 200])
+    const onServer = await routeOnServer(page, walkId)
+    expect(onServer.map(({ id }) => id)).toEqual(bodies[2]!.map(({ id }) => id))
+    expect(onServer).toHaveLength(3)
   })
 })

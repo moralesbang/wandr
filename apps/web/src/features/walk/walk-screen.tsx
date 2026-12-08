@@ -4,6 +4,7 @@ import type { LngLat } from '@/components/map/map.types'
 import { FlyTo } from '@/components/map/fly-to'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
+import { useSaveRoute } from '@/api/walks/use-save-route'
 import { useWalk } from '@/api/walks/use-walk'
 import { usePageTitle } from '@/lib/hooks/use-page-title'
 import { DeleteWalkDialog } from './delete-walk-dialog'
@@ -13,6 +14,7 @@ import { FindsList } from './finds-list'
 import { LocationAsk } from './location-ask'
 import { NewFindForm } from './new-find-form'
 import { OpenFind } from './open-find'
+import { SaveFailedAlert } from './save-failed-alert'
 import { useRouteEditor } from './use-route-editor'
 import { useWalkEditor } from './use-walk-editor'
 import { useWalkOpening } from './use-walk-opening'
@@ -24,7 +26,8 @@ export const WalkScreen = () => {
   const { walkId } = useParams({ from: '/_journal/walks/$walkId' })
   const walk = useWalk(walkId)
   usePageTitle(walk.title)
-  const routeEditor = useRouteEditor({ route: walk.route })
+  const { saveRoute, error: saveError } = useSaveRoute(walkId)
+  const routeEditor = useRouteEditor({ route: walk.route, onCommit: (route) => saveRoute(route) })
   const editor = useWalkEditor(routeEditor.clearSelection)
   const opening = useWalkOpening(walkId)
   const [answered, setAnswered] = useState(false)
@@ -48,6 +51,11 @@ export const WalkScreen = () => {
             if (edit.type === 'move-find')
               setMove((last) => ({ id: (last?.id ?? 0) + 1, findId: edit.findId, at: edit.at }))
             else if (edit.type === 'select-point') routeEditor.toggleSelect(edit.pointId)
+            else if (edit.type === 'append-point') routeEditor.append(edit.at)
+            else if (edit.type === 'move-point') routeEditor.move(edit.pointId, edit.at)
+            else if (edit.type === 'insert-point')
+              routeEditor.insertAfter(edit.afterPointId, edit.at)
+            else if (edit.type === 'delete-point') routeEditor.remove(edit.pointId)
             else editor.onEdit(edit)
           }}
         >
@@ -63,6 +71,7 @@ export const WalkScreen = () => {
             Delete point
           </Button>
         )}
+        {saveError && <SaveFailedAlert onRetry={() => saveRoute(routeEditor.route)} />}
         {opening.asks && !answered && (
           <LocationAsk onLocated={setHere} onDone={() => setAnswered(true)} />
         )}
