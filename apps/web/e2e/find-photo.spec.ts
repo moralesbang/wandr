@@ -51,6 +51,7 @@ test('a photo-only find shows the display photo and can replace or remove it aft
   await expect(page.getByRole('heading', { name: 'Photo', exact: true })).toBeVisible()
   await expect(image(page)).toHaveAttribute('src', /^\/api\/photos\/[\da-f-]+\?size=display$/)
   await expect(image(page)).toHaveJSProperty('naturalWidth', 1)
+  await expect(image(page)).toHaveCSS('object-fit', 'contain')
   await expect(button(page, 'Remove')).toBeDisabled()
   await expect(page.getByText('A find needs a note or a photo.')).toBeVisible()
 
@@ -58,6 +59,7 @@ test('a photo-only find shows the display photo and can replace or remove it aft
   await choosePhoto(page, 'Replace')
   await expect(image(page)).toBeVisible()
   await expect(image(page)).not.toHaveAttribute('src', firstAddress ?? '')
+  await expect(image(page)).toHaveAttribute('src', /^\/api\/photos\/[\da-f-]+\?size=display$/)
   await expect(image(page)).toHaveJSProperty('naturalWidth', 1)
 
   await button(page, 'Edit').click()
@@ -67,6 +69,7 @@ test('a photo-only find shows the display photo and can replace or remove it aft
   await button(page, 'Edit').click()
   await note(page).fill('   ')
   await expect(button(page, 'Remove')).toBeDisabled()
+  await expect(page.getByText('A find needs a note or a photo.')).toBeVisible()
   await button(page, 'Cancel').click()
 
   await button(page, 'Remove').click()
