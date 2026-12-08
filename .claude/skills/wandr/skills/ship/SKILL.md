@@ -6,7 +6,7 @@ disable-model-invocation: true
 
 Ship delivers the work Verify judged as a draft pull request, takes it through CI to *ready for review*, and handles the human's technical review comments. It never merges: the merge is always the human's, so never call `mcp__ccd_pr__set_auto_merge` or `gh pr merge`. Ship writes no artifact; the pull request is its record. Its review is the human's: Build already reviewed the code and Verify judged it. The job's layout, the stage conventions and the inbox format are in `.claude/skills/wandr/reference/job.md`.
 
-Run from the job's worktree. Commit only through `wandr:commit-name`, passing the job's worktree path. Nothing Ship writes to GitHub (title, body, replies) carries an attribution line.
+Run from the job's worktree. A headless run (`claude -p`) has nobody to watch the pull request with: the human's message is the text that follows `/wandr:ship` in the prompt, and a run that stops on `needs-you` ends its reply with the decision it needs as one question. Commit only through `wandr:commit-name`, passing the job's worktree path. Nothing Ship writes to GitHub (title, body, replies) carries an attribution line.
 
 1. **Locate.** Run `python3 .claude/skills/wandr/scripts/job.py`, then:
 
@@ -50,7 +50,7 @@ Run from the job's worktree. Commit only through `wandr:commit-name`, passing th
 
 5. **Record.** Run `python3 .claude/skills/wandr/skills/ship/scripts/ship.py record <job-folder> <pr>`. Done when it ends on `ok`.
 
-6. **Watch.** Read `mcp__ccd_pr__get_status`; when it doesn't report this pull request, bind it with `mcp__ccd_pr__bind_pr` (its URL). Then turn on Auto-fix with `mcp__ccd_pr__set_monitor` (`auto_fix: true`, the URL), which wakes this session on a red CI, a conflict or a review comment. Outside the desktop app, or when either call is refused, ask the human to type `/steward` in this session instead. Done when Auto-fix is on, or the human was asked for `/steward`.
+6. **Watch.** Read `mcp__ccd_pr__get_status`; when it doesn't report this pull request, bind it with `mcp__ccd_pr__bind_pr` (its URL). Then turn on Auto-fix with `mcp__ccd_pr__set_monitor` (`auto_fix: true`, the URL), which wakes this session on a red CI, a conflict or a review comment. Outside the desktop app, or when either call is refused, ask the human to type `/steward` in this session instead. In a headless run, skip this step: there is no session to wake, and whoever runs it starts `/wandr:ship` again on a red CI, a conflict or a review comment. Done when Auto-fix is on, the human was asked for `/steward`, or the run is headless.
 
 7. **Ready.** An ADR number can clash with `<base>` after the pull request opens, and git never flags it. So first run `git fetch origin <base>` and `python3 .claude/skills/wandr/skills/ship/scripts/ship.py adrs <job-folder>`; with `clashes:` above 0, commit the renames as in step 3 and `git push`. Then read the pull request with `mcp__ccd_pr__get_status` (outside the app: `gh pr checks <pr>` and `gh pr view <pr> --comments`, each read once). Never wait on CI with a loop, `gh pr checks --watch`, a wakeup or `/loop`.
 
