@@ -1,7 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { api, unwrap } from '../client'
-import { walkQueries } from '../walks/queries'
-import { cacheWalkWhileSignedIn, walkMutationScope } from '../walks/walk-cache.utils'
+import { walkMutationScope, writeFindMutationWalk } from '../walks/walk-cache.utils'
 import type { FindPhotoChange } from './use-change-find-photo.types'
 
 export const useChangeFindPhoto = (walkId: string, findId: string) => {
@@ -26,10 +25,8 @@ export const useChangeFindPhoto = (walkId: string, findId: string) => {
         }),
       )
     },
-    onSuccess: async (walk) => {
-      await queryClient.cancelQueries({ queryKey: walkQueries.detail(walkId).queryKey })
-      cacheWalkWhileSignedIn(queryClient, walk)
-      return queryClient.invalidateQueries({ queryKey: walkQueries.list().queryKey })
+    onSuccess: (walk) => {
+      return writeFindMutationWalk(queryClient, walk)
     },
   })
   return { changePhoto: mutate, status, change: variables, resetChange: reset }
