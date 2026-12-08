@@ -46,6 +46,6 @@ Run from the job's worktree.
 
    Set the status to `needs-approval` and show the human, in this order: Assumptions, Plan decisions, the inbox entries Plan appended ("2 entries sent to the inbox"), ADR candidates, and the `parallel:` pairs. End the turn. Done when the script ends on `ok` and all three hold.
 
-7. **Approve.** Only an explicit approval in chat ("aprobado") counts. Write each ADR candidate the human didn't exclude with the `wandr:adr` skill in the worktree; it commits each one. Then, last, set the status to `ready`. From here `plan.md` is read-only: `todo.md` is the only thing that moves. Done when every approved candidate is committed and the status is `ready`.
+7. **Approve.** Only an explicit approval in the human's message ("aprobado"), in chat or after `/wandr:plan` in the prompt, counts. Write each ADR candidate the human didn't exclude with the `wandr:adr` skill in the worktree; it commits each one. Then, last, set the status to `ready`. From here `plan.md` is read-only: `todo.md` is the only thing that moves. Done when every approved candidate is committed and the status is `ready`.
 
 8. **Stop.** End the turn naming the next step: `/wandr:build`.

@@ -8,6 +8,8 @@ Spec measures twice before Build cuts: it turns the issue into the *decisions* b
 
 Run from the job's worktree.
 
+The human's message is what they write in chat, or the text that follows `/wandr:spec` in the prompt. A headless run (`claude -p`) is a fresh session for every answer, so the answers and the approval arrive there, with nobody to ask.
+
 1. **Locate.** Run:
 
    ```bash
@@ -45,7 +47,7 @@ Run from the job's worktree.
 
 5. **Draft.** Fill `template.md` (in this skill's folder) into `spec.md`. Choose reasonable defaults and record them in Assumptions instead of asking. Mark `[NEEDS CLARIFICATION: <question>]` inline only where scope, security, privacy or UX hinge on the answer. Use the vocabulary of `docs/` and respect the ADRs in the area. Done when every AC and every edge case has a seam in Testing decisions.
 
-6. **Clarify.** With markers open, set the status to `needs-answers` and ask with `AskUserQuestion`: up to 4 questions a round, most consequential first, the recommended answer as the first option. Log each answer in Clarifications (Q → A) and write it into the section it affects, replacing the marker. A new AC is added only when the human approves it here, under Added acceptance criteria. Done when no marker is left.
+6. **Clarify.** With markers open, set the status to `needs-answers`. Take the answers the human's message gives to open markers. For the markers left, ask with `AskUserQuestion`: up to 4 questions a round, most consequential first, the recommended answer as the first option. When nobody can answer (`AskUserQuestion` is unavailable or gets no reply, as in a headless run), keep the markers and the status, end your reply with the round's questions, numbered, each with its recommended answer, and end the turn. Log each answer in Clarifications (Q → A) and write it into the section it affects, replacing the marker. A new AC is added only when the human approves it here, under Added acceptance criteria. Done when no marker is left, or the turn ended on the round's questions.
 
 7. **Self-check.** Before every request for approval, including after hand edits:
 
@@ -57,6 +59,6 @@ Run from the job's worktree.
 
    Fix what fails. Then set the status to `needs-approval`, show the human the decisions, the ADR candidates and the assumptions, and end the turn. Done when all five hold.
 
-8. **Approve.** Only an explicit approval in chat ("aprobado") counts. Write each ADR candidate the human didn't exclude with the `wandr:adr` skill in the worktree; it commits each one. Then, last, set the status to `ready`, so a cut turn never leaves `ready` with ADRs missing. `spec.md` lives in the job folder and is never committed. Done when every approved candidate is committed and the status is `ready`.
+8. **Approve.** Only an explicit approval in the human's message ("aprobado") counts. Write each ADR candidate the human didn't exclude with the `wandr:adr` skill in the worktree; it commits each one. Then, last, set the status to `ready`, so a cut turn never leaves `ready` with ADRs missing. `spec.md` lives in the job folder and is never committed. Done when every approved candidate is committed and the status is `ready`.
 
 9. **Stop.** End the turn naming the next step: `/wandr:plan`.
