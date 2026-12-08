@@ -4,6 +4,9 @@ import { createWalk, routeOnServer, saveRouteOnServer } from './support/walks'
 
 const MAP_LOADS = 30_000
 
+const IPHONE_15_SCREEN = { width: 393, height: 852 }
+test.use({ viewport: IPHONE_15_SCREEN })
+
 const SEEDED_FAR_APART = [
   { lat: 10, lng: -30 },
   { lat: 20, lng: 0 },
@@ -55,6 +58,14 @@ async function dragFromTo(page: Page, from: Pixel, to: Pixel) {
   await page.mouse.move((from.x + to.x) / 2, (from.y + to.y) / 2, { steps: 5 })
   await page.mouse.move(to.x, to.y, { steps: 5 })
   await page.mouse.up()
+}
+
+async function wheelZoomWhereMobileWebKitHasNoWheel(page: Page) {
+  if (test.info().project.name === 'webkit') {
+    await page.locator('.maplibregl-canvas').dispatchEvent('wheel', { deltaY: -200 })
+    return
+  }
+  await page.mouse.wheel(0, -200)
 }
 
 const saveRequests = (page: Page) => {
@@ -178,7 +189,7 @@ test.describe('saving the route', () => {
     const spot = await emptySpot(page)
 
     await dragFromTo(page, spot, { x: spot.x + 50, y: spot.y - 30 })
-    await page.mouse.wheel(0, -200)
+    await wheelZoomWhereMobileWebKitHasNoWheel(page)
     await page.waitForTimeout(500)
 
     expect(saves).toEqual([])

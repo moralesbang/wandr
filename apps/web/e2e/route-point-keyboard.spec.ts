@@ -4,6 +4,9 @@ import { createWalk, saveRouteOnServer } from './support/walks'
 
 const MAP_LOADS = 30_000
 
+const IPHONE_15_SCREEN = { width: 393, height: 852 }
+test.use({ viewport: IPHONE_15_SCREEN })
+
 type Tool = 'View' | 'Add find' | 'Route'
 type Key = 'Delete' | 'Backspace'
 const KEYS: Key[] = ['Delete', 'Backspace']
