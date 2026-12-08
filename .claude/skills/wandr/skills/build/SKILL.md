@@ -8,6 +8,8 @@ Build turns the plan into commits on the job's branch, one task at a time, test 
 
 Run from the job's worktree. `build.py` below is `python3 .claude/skills/wandr/skills/build/scripts/build.py`.
 
+The human's message is what they write in chat, or the text that follows `/wandr:build` in the prompt. A headless run (`claude -p`) is a fresh session for every answer, so a decision on a `needs-you` arrives there, with nobody to ask.
+
 1. **Locate.** Run `python3 .claude/skills/wandr/scripts/job.py`. Done when it ends on `ok`: you hold the job folder and the issue number. On `refused:`, report the line and stop.
 
 2. **Route.** Run `build.py route <job-folder>`. A `verification-report.md` in `fixes-needed` wins over the plan: the plan was already built.
@@ -29,7 +31,7 @@ Run from the job's worktree. `build.py` below is `python3 .claude/skills/wandr/s
 
    - `git merge --no-ff <task-branch>` with git's default message, then the task's checks (root `typecheck`, `lint` and its tests). A conflict comes from a side file (lockfile, barrel, generated route): resolve it and run the tests of both tasks. Green, go on; red, treat the task as stuck. Either way append a `weak-spot` to the inbox: the conflict shows a gap in the plan.
    - Append the report's inbox entries, run `build.py tick <job-folder> <id>`, then `build.py worktree remove <job-folder> <id>`.
-   - A task that reports `stuck`: remove its worktree, let its siblings integrate, then run `build.py status <job-folder> needs-you`, show the human what it tried, its ranked hypotheses and what it needs, and end the turn.
+   - A task that reports `stuck`: remove its worktree, let its siblings integrate, then run `build.py status <job-folder> needs-you`, show the human what it tried, its ranked hypotheses and what it needs, end your reply with the decision you need from them as one question, and end the turn.
 
    Done when every task of the wave is ticked; then go back to 5.
 
