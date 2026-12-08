@@ -11,7 +11,7 @@ type Owned = { walkId: string; findId: string; photoId: string }
 type Fixture = {
   params?: (owned: Owned) => Record<string, string>
   body?: unknown
-  photo?: true
+  photo?: Record<string, string>
 }
 
 const FIXTURES: Record<string, Fixture> = {
@@ -28,6 +28,10 @@ const FIXTURES: Record<string, Fixture> = {
     params: ({ walkId }) => ({ walkId }),
     body: { lat: 51.5, lng: -0.1, note: 'Slipped in' },
   },
+  'POST /api/walks/{walkId}/finds/photo': {
+    params: ({ walkId }) => ({ walkId }),
+    photo: { lat: '51.5', lng: '-0.1' },
+  },
   'PATCH /api/walks/{walkId}/finds/{findId}': {
     params: ({ walkId, findId }) => ({ walkId, findId }),
     body: { lat: 10, lng: 10, note: 'Taken over' },
@@ -37,7 +41,7 @@ const FIXTURES: Record<string, Fixture> = {
   },
   'PUT /api/walks/{walkId}/finds/{findId}/photo': {
     params: ({ walkId, findId }) => ({ walkId, findId }),
-    photo: true,
+    photo: {},
   },
   'DELETE /api/walks/{walkId}/finds/{findId}/photo': {
     params: ({ walkId, findId }) => ({ walkId, findId }),
@@ -76,6 +80,10 @@ const toUrl = (path: string, params: Record<string, string> = {}) =>
 const send = async (operation: string, params?: Record<string, string>, cookie?: string) => {
   const [method, path] = operation.split(' ') as [string, string]
   const { body, photo } = fixtureOf(operation)
+  const form = photo && upload(await plainPng())
+  if (form && photo) {
+    for (const [key, value] of Object.entries(photo)) form.set(key, value)
+  }
   return app.request(toUrl(path, params), {
     method,
     headers: {
@@ -84,7 +92,7 @@ const send = async (operation: string, params?: Record<string, string>, cookie?:
       ...(cookie && { Cookie: cookie }),
     },
     ...(body !== undefined && { body: JSON.stringify(body) }),
-    ...(photo && { body: upload(await plainPng()) }),
+    ...(form && { body: form }),
   })
 }
 

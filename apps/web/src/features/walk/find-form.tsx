@@ -14,6 +14,10 @@ export const FindForm = ({
   initialNote = '',
   isSaving,
   failed,
+  allowEmpty = false,
+  saveBlocked = false,
+  children,
+  onNoteChange,
   onSave,
   onCancel,
 }: FindFormProps) => {
@@ -25,9 +29,10 @@ export const FindForm = ({
   const form = useForm({
     defaultValues: { note: initialNote },
     onSubmit: ({ value }) => {
-      if (sending.current || value.note.trim() === '') return
+      const note = value.note.trim()
+      if (sending.current || saveBlocked || (!allowEmpty && note === '')) return
       sending.current = true
-      onSave(value.note.trim())
+      onSave(note)
     },
   })
 
@@ -75,7 +80,11 @@ export const FindForm = ({
                   name="note"
                   value={field.state.value}
                   onBlur={field.handleBlur}
-                  onChange={(event) => field.handleChange(event.target.value)}
+                  onChange={(event) => {
+                    const note = event.target.value
+                    field.handleChange(note)
+                    onNoteChange?.(note)
+                  }}
                   aria-invalid={invalid}
                   aria-describedby={invalid ? 'note-error' : undefined}
                 />
@@ -84,17 +93,22 @@ export const FindForm = ({
             )
           }}
         </form.Field>
+        {children}
         <form.Subscribe selector={(state) => state.values.note.trim() === ''}>
           {(empty) => (
             <div className="flex flex-wrap items-center gap-3">
-              <Button type="submit" disabled={empty || isSaving} aria-busy={isSaving}>
+              <Button
+                type="submit"
+                disabled={(empty && !allowEmpty) || isSaving || saveBlocked}
+                aria-busy={isSaving}
+              >
                 {isSaving && <Spinner aria-hidden className="size-5" />}
                 Save
               </Button>
               <Button type="button" variant="outline" onClick={onCancel}>
                 Cancel
               </Button>
-              {empty && <FieldDescription>{noteHint}</FieldDescription>}
+              {empty && !allowEmpty && <FieldDescription>{noteHint}</FieldDescription>}
             </div>
           )}
         </form.Subscribe>

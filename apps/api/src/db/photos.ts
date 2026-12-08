@@ -62,15 +62,19 @@ export const trackedPhotoIds = async (photoIds: string[]) => {
 
 export class ExpiredPhotoClaim extends Error {}
 
+type PhotoTransaction = Parameters<Parameters<typeof db.transaction>[0]>[0]
+
+export const claimPhoto = async (tx: PhotoTransaction, photoId: string) => {
+  const claimed = await tx
+    .delete(photoDeletions)
+    .where(and(eq(photoDeletions.photoId, photoId), gt(photoDeletions.claimableUntil, sql`now()`)))
+    .returning({ photoId: photoDeletions.photoId })
+  if (claimed.length === 0) throw new ExpiredPhotoClaim(`The claim on photo ${photoId} ran out`)
+}
+
 export const swapPhoto = (userId: string, walkId: string, findId: string, photoId: string) =>
   db.transaction(async (tx) => {
-    const claimed = await tx
-      .delete(photoDeletions)
-      .where(
-        and(eq(photoDeletions.photoId, photoId), gt(photoDeletions.claimableUntil, sql`now()`)),
-      )
-      .returning({ photoId: photoDeletions.photoId })
-    if (claimed.length === 0) throw new ExpiredPhotoClaim(`The claim on photo ${photoId} ran out`)
+    await claimPhoto(tx, photoId)
     const swapped = await tx
       .update(finds)
       .set({ photoId })

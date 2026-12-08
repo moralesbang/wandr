@@ -540,6 +540,84 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/walks/{walkId}/finds/photo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add a find with a photo to a walk */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    walkId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "multipart/form-data": components["schemas"]["NewPhotoFind"];
+                };
+            };
+            responses: {
+                /** @description The walk and the ID of its new find */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CreatedPhotoFind"];
+                    };
+                };
+                /** @description Invalid fields or photo */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorBody"];
+                    };
+                };
+                /** @description No valid session */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorBody"];
+                    };
+                };
+                /** @description No such walk among yours */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorBody"];
+                    };
+                };
+                /** @description Too many photos are being processed; try again shortly */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorBody"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/walks/{walkId}/finds/{findId}": {
         parameters: {
             query?: never;
@@ -1001,6 +1079,18 @@ export interface components {
             lat: number;
             lng: number;
             note: string;
+        };
+        CreatedPhotoFind: {
+            walk: components["schemas"]["Walk"];
+            /** Format: uuid */
+            findId: string;
+        };
+        NewPhotoFind: {
+            /** Format: binary */
+            photo: string;
+            lat: string;
+            lng: string;
+            note?: string;
         };
         FindChanges: {
             lat?: number;

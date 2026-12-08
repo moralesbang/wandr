@@ -1,5 +1,8 @@
+import type { Find } from '@wandr/contract'
+
 export type OpenFindProps = {
   walkId: string
-  find: { id: string; title: string; note: string | null }
+  find: Pick<Find, 'id' | 'note' | 'photoId'> & { title: string }
+  draftNote?: string
   onClose: () => void
 }

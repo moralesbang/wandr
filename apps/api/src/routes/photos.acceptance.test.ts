@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { PhotoMessage, type ErrorBody, type Walk } from '@wandr/contract'
+import { CreatedPhotoFind, PhotoMessage, Walk, type ErrorBody } from '@wandr/contract'
 import { eq } from 'drizzle-orm'
 import sharp from 'sharp'
 import { app } from '../app.ts'
@@ -53,6 +53,82 @@ const oversize = (extra: number) => {
 }
 
 const pendingDeletions = async () => (await db.select().from(photoDeletions)).map((r) => r.photoId)
+
+const photoFindPath = (walkId: string) => `/api/walks/${walkId}/finds/photo`
+const photoFind = async (bytes: Uint8Array, note?: string) => {
+  const form = upload(bytes, 'photo.png', 'image/png')
+  form.set('lat', '4.65')
+  form.set('lng', '-74.08')
+  if (note !== undefined) form.set('note', note)
+  return form
+}
+
+describe('#43 AC3: a new find can be saved with a photo and no note', () => {
+  test.each([
+    [undefined, null],
+    ['  Blue door  ', 'Blue door'],
+  ])('saves the photo with note %s and serves it to its owner', async (note, expectedNote) => {
+    const { userId, cookie } = await signInAs()
+    const walk = await insertWalk(userId)
+    const response = await request(
+      cookie,
+      'POST',
+      photoFindPath(walk.id),
+      await photoFind(await plainPng(), note),
+    )
+
+    expect(response.status).toBe(201)
+    const created = CreatedPhotoFind.parse(await response.json())
+    expect(created.walk.finds).toEqual([
+      {
+        id: created.findId,
+        lat: 4.65,
+        lng: -74.08,
+        note: expectedNote,
+        photoId: expect.any(String),
+      },
+    ])
+    const photoId = created.walk.finds[0]?.photoId
+    expect(photoId).toBeTruthy()
+    expect(await pendingDeletions()).toEqual([])
+    const photo = await request(cookie, 'GET', `/api/photos/${photoId}?size=display`)
+    expect(photo.status).toBe(200)
+    expect(photo.headers.get('Content-Type')).toBe('image/webp')
+  })
+
+  test('a rejected image does not leave any find on the walk', async () => {
+    const { userId, cookie } = await signInAs()
+    const walk = await insertWalk(userId)
+    const response = await request(
+      cookie,
+      'POST',
+      photoFindPath(walk.id),
+      await photoFind(await plainGif(), 'Blue door'),
+    )
+
+    expect(response.status).toBe(400)
+    const current = await request(cookie, 'GET', `/api/walks/${walk.id}`)
+    expect(Walk.parse(await current.json()).finds).toEqual([])
+    expect(await pendingDeletions()).toEqual([])
+  })
+
+  test('another account cannot add a photo-backed find', async () => {
+    const { userId, cookie } = await signInAs()
+    const walk = await insertWalk(userId)
+    const other = await signInAs()
+    const response = await request(
+      other.cookie,
+      'POST',
+      photoFindPath(walk.id),
+      await photoFind(await plainPng()),
+    )
+
+    expect(response.status).toBe(404)
+    expect(await response.json()).toEqual(NOT_FOUND)
+    const current = await request(cookie, 'GET', `/api/walks/${walk.id}`)
+    expect(Walk.parse(await current.json()).finds).toEqual([])
+  })
+})
 
 describe('#42 AC1: an upload is checked by its first bytes and its size', () => {
   test.each([

@@ -10,6 +10,12 @@ export const isUuid = (id: string) => UUID.test(id)
 export const ownWalk = (userId: string, walkId: string) =>
   and(eq(walks.id, walkId), eq(walks.userId, userId))
 
+export const ownsWalk = async (userId: string, walkId: string) => {
+  if (!isUuid(walkId)) return false
+  const [walk] = await db.select({ id: walks.id }).from(walks).where(ownWalk(userId, walkId))
+  return walk !== undefined
+}
+
 export const findWalk = async (userId: string, walkId: string): Promise<Walk | null> => {
   if (!isUuid(walkId)) return null
   const walk = await db.query.walks.findFirst({
