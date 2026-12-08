@@ -7,6 +7,13 @@ const png = Buffer.from(
   'base64',
 )
 
+const heic = Buffer.concat([
+  Buffer.from([0, 0, 0, 24]),
+  Buffer.from('ftypheic'),
+  Buffer.from([0, 0, 0, 0]),
+  Buffer.from('mif1heic'),
+])
+
 const photo = { name: 'blue-door.png', mimeType: 'image/png', buffer: png }
 const note = (page: Page) => page.getByRole('textbox', { name: 'Note' })
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true })
@@ -127,4 +134,30 @@ test('a failed upload can be retried and note edits made during upload survive',
   await expect(
     page.getByRole('heading', { name: 'Blue door with number 42', exact: true }),
   ).toBeVisible()
+})
+
+test('the picker accepts only JPEG, PNG or WebP', async ({ page }) => {
+  await startDraft(page)
+  await expect(page.getByLabel('Photo', { exact: true })).toHaveAttribute(
+    'accept',
+    'image/jpeg,image/png,image/webp',
+  )
+})
+
+test('a HEIC photo this browser cannot decode shows the type message and sends no request', async ({
+  page,
+}) => {
+  const walkId = await startDraft(page)
+  const uploads: string[] = []
+  page.on('request', (request) => {
+    if (new URL(request.url()).pathname === `/api/walks/${walkId}/finds/photo`)
+      uploads.push(request.url())
+  })
+  await note(page).fill('Blue door')
+  await choosePhoto(page, 'Add photo', { name: 'door.heic', mimeType: 'image/heic', buffer: heic })
+
+  await expect(page.getByRole('alert')).toContainText('Use a JPEG, PNG or WebP photo.')
+  await expect(page.getByText('Preparing photo…')).toHaveCount(0)
+  await expect(note(page)).toHaveValue('Blue door')
+  expect(uploads).toHaveLength(0)
 })
