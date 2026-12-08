@@ -31,9 +31,7 @@ export const useCreateFind = (walkId: string) => {
         }),
       )
     },
-    onSuccess: ({ walk }) => {
-      return writeFindMutationWalk(queryClient, walk)
-    },
+    onSuccess: ({ walk }) => writeFindMutationWalk(queryClient, walk),
   })
   return { createFind: mutate, isCreating: isPending, error, resetCreate: reset, input: variables }
 }
