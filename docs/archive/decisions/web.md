@@ -94,12 +94,6 @@ Finds, route points and handles have 44 × 44 px hit areas that overlap where th
 
 The handles sit at the midpoints of the route. While a handle is dragged, the route on screen already holds the point it inserts, and midpoints taken from it would move the handles around it, the dragged one included. They are taken from the route as it was until the drag ends.
 
-### DEC-WEB-016 — The spike's IDs come from a counter
-
-`apps/web/src/features/walk/spike/route-editor-spike.effects.ts`
-
-`crypto.randomUUID()` exists only in secure contexts, and a phone reaches the dev server over plain http on the local network. The IDs only need to be unique on the spike's page, so a counter is enough.
-
 ### DEC-WEB-017 — Offline is judged when the failure arrives
 
 `apps/web/src/lib/hooks/use-failed-offline.ts`
