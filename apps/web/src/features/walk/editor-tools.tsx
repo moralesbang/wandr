@@ -6,7 +6,7 @@ import { returnsToView } from './editor-tools.utils'
 import { tools } from './tools.constants'
 import { isTool } from './tools.utils'
 
-export const EditorTools = ({ tool, onChange, routeDisabled = false }: EditorToolsProps) => {
+export const EditorTools = ({ tool, onChange }: EditorToolsProps) => {
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       const inFieldOrDialog =
@@ -34,7 +34,6 @@ export const EditorTools = ({ tool, onChange, routeDisabled = false }: EditorToo
         <ToggleGroupItem
           key={value}
           value={value}
-          disabled={value === 'route' && routeDisabled}
           className="h-auto flex-col gap-0.5 py-1 md:flex-row md:gap-2"
         >
           <Icon aria-hidden />
