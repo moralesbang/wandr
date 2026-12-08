@@ -283,6 +283,32 @@ test.describe('a save that fails', () => {
     await expect(alert).toHaveCount(0)
   })
 
+  test('D5/E3: the alert stays while a later save is in flight, and goes when it succeeds', async ({
+    page,
+  }) => {
+    const walkId = await openSeededWalk(page)
+    const gate = { failing: true, release: () => {} }
+    await page.route(`**/api/walks/${walkId}/route`, async (route) => {
+      if (route.request().method() !== 'PUT') return route.continue()
+      if (gate.failing) return route.fulfill({ status: 500, json: { error: 'boom' } })
+      await new Promise<void>((resolve) => (gate.release = resolve))
+      return route.continue()
+    })
+    const alert = page.getByText("Couldn't save. Your changes are still here.")
+
+    await clickSpot(page, 0)
+    await expect(alert).toHaveCount(1)
+
+    gate.failing = false
+    await clickSpot(page, 120)
+    await expect(point(page, 5)).toBeVisible()
+    await expect(alert).toHaveCount(1)
+
+    gate.release()
+    await waitForSaved(page, walkId, 5)
+    await expect(alert).toHaveCount(0)
+  })
+
   test('E8: a 404 shows the walk not-found screen', async ({ page }) => {
     const walkId = await openSeededWalk(page)
     await page.route(`**/api/walks/${walkId}/route`, (route) => {
