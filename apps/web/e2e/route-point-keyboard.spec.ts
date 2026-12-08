@@ -1,6 +1,6 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
 import { signUp } from './support/accounts'
-import { createWalk, saveRouteOnServer } from './support/walks'
+import { createFind, createWalk, saveRouteOnServer } from './support/walks'
 
 const MAP_LOADS = 30_000
 
@@ -142,6 +142,49 @@ test.describe('deleting a route point with the keyboard', () => {
       await clearRoute(page).focus()
       await expect(clearRoute(page)).toBeFocused()
       await keepPageOnBackspace(page)
+      await page.keyboard.press(key)
+
+      await expect(points(page)).toHaveCount(10)
+    })
+  }
+
+  for (const key of KEYS) {
+    test(`E9: ${key} after a click on a midpoint handle removes nothing`, async ({ page }) => {
+      await drawSampleRoute(page)
+      const handles = page.getByRole('button', { name: 'Insert a point here' })
+      await expect(handles).toHaveCount(9)
+      await handles.nth(3).click()
+      await keepPageOnBackspace(page)
+
+      await page.keyboard.press(key)
+
+      await expect(points(page)).toHaveCount(10)
+      await expect(handles).toHaveCount(9)
+    })
+
+    test(`E9: ${key} after a click on a find removes nothing`, async ({ page }) => {
+      const walkId = await drawSampleRoute(page)
+      await createFind(page, walkId, { lat: 45, lng: -30, note: 'Iron gate' })
+      await page.reload()
+      await expect(page.locator('.maplibregl-canvas')).toBeVisible({ timeout: MAP_LOADS })
+      await pickTool(page, 'Route')
+      await expect(points(page)).toHaveCount(10)
+      await page.getByRole('button', { name: 'Iron gate' }).first().click()
+      await keepPageOnBackspace(page)
+
+      await page.keyboard.press(key)
+
+      await expect(points(page)).toHaveCount(10)
+      await expect(page.getByRole('button', { name: 'Iron gate' }).first()).toBeVisible()
+    })
+
+    test(`E9: ${key} after a click on the empty map removes nothing`, async ({ page }) => {
+      await drawSampleRoute(page)
+      await pickTool(page, 'View')
+      const box = (await page.locator('.maplibregl-canvas').boundingBox())!
+      await page.mouse.click(box.x + box.width * 0.15, box.y + box.height * 0.85)
+      await keepPageOnBackspace(page)
+
       await page.keyboard.press(key)
 
       await expect(points(page)).toHaveCount(10)
