@@ -33,10 +33,9 @@ export const saveRoute = async (
         : [],
     )
     if (foreign.length > 0) throw new InvalidFields(foreign)
-    const kept = points.flatMap(({ id }) => (id === undefined ? [] : [id]))
     await tx
       .delete(routePoints)
-      .where(and(eq(routePoints.walkId, walkId), notInArray(routePoints.id, kept)))
+      .where(and(eq(routePoints.walkId, walkId), notInArray(routePoints.id, sent)))
     if (points.length > 0) {
       await tx
         .insert(routePoints)
