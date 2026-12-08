@@ -107,7 +107,7 @@ The hard parts of the MVP's experience. Each one names the Must it serves in [`0
 
 **Problem.** On a map, the same drag or tap can mean "move the map" or "change the route". On a phone the map fills the screen and a finger hides the point it touches, so the two are easy to confuse.
 
-**Solved when** panning and zooming never move or add a point, with a mouse or a finger; adding, inserting, dragging and deleting a point each work on the first try; and a typical neighborhood route takes under 2 minutes to draw. It's validated on a real phone in the route editor spike.
+**Solved when** panning and zooming never move or add a point, with a mouse or a finger; adding, inserting, dragging and deleting a point each work on the first try; and a typical neighborhood route takes under 2 minutes to draw. It's validated on a real phone, in the Route tool on the Walk screen.
 
 ### U2 — A find in under 30 seconds (M2)
 
