@@ -147,6 +147,13 @@ test('the picker accepts only JPEG, PNG or WebP', async ({ page }) => {
 test('a HEIC photo this browser cannot decode shows the type message and sends no request', async ({
   page,
 }) => {
+  await page.addInitScript(() => {
+    const w = window as unknown as { sawLoading: boolean }
+    w.sawLoading = false
+    new MutationObserver(() => {
+      if (document.querySelector('[role="status"][aria-label="Loading"]')) w.sawLoading = true
+    }).observe(document, { childList: true, subtree: true, attributes: true })
+  })
   const walkId = await startDraft(page)
   const uploads: string[] = []
   page.on('request', (request) => {
@@ -158,6 +165,10 @@ test('a HEIC photo this browser cannot decode shows the type message and sends n
 
   await expect(page.getByRole('alert')).toContainText('Use a JPEG, PNG or WebP photo.')
   await expect(page.getByText('Preparing photo…')).toHaveCount(0)
+  expect(await page.evaluate(() => (window as unknown as { sawLoading: boolean }).sawLoading)).toBe(
+    true,
+  )
+  await expect(page.getByRole('status', { name: 'Loading' })).toHaveCount(0)
   await expect(note(page)).toHaveValue('Blue door')
   expect(uploads).toHaveLength(0)
 })
