@@ -139,15 +139,15 @@ test.describe('saving the route', () => {
     const moved = await routeOnServer(page, walkId)
     expect(moved.map(({ id }) => id)).toEqual(afterAppend.map(({ id }) => id))
 
-    const handle = page.getByRole('button', { name: 'Insert a point here' }).first()
+    const handle = page.getByRole('button', { name: 'Insert a point here' }).nth(1)
     const handleAt = await centerOf(handle)
-    await dragFromTo(page, handleAt, { x: handleAt.x + 40, y: handleAt.y - 40 })
+    await dragFromTo(page, handleAt, { x: handleAt.x - 40, y: handleAt.y - 40 })
     await waitForSaved(page, walkId, 5)
     await page.reload()
     await expect(point(page, 5)).toBeVisible({ timeout: MAP_LOADS })
     const inserted = await routeOnServer(page, walkId)
-    expect(inserted[0]!.id).toBe(moved[0]!.id)
-    expect(inserted[2]!.id).toBe(moved[1]!.id)
+    expect(inserted.slice(0, 2).map(({ id }) => id)).toEqual(moved.slice(0, 2).map(({ id }) => id))
+    expect(inserted[3]!.id).toBe(moved[2]!.id)
 
     await pickTool(page, 'Route')
     await point(page, 2).click()
@@ -282,5 +282,43 @@ test.describe('a save that fails', () => {
     await clickSpot(page, 0)
 
     await expect(page.getByRole('heading', { name: "This walk isn't here." })).toBeVisible()
+  })
+})
+
+test.describe('clearing the route', () => {
+  test('AC3/E7: Cancel keeps the route, confirming saves an empty one', async ({ page }) => {
+    const walkId = await openSeededWalk(page)
+    const saves = saveRequests(page)
+    const clear = page.getByRole('button', { name: 'Clear route', exact: true })
+    const dialog = page.getByRole('alertdialog')
+
+    await clear.click()
+    await expect(dialog).toContainText("Clear the route?")
+    await expect(dialog).toContainText("Its points can't be brought back.")
+    const buttons = dialog.getByRole('button')
+    await expect(buttons).toHaveText(['Cancel', 'Clear route'])
+    await dialog.getByRole('button', { name: 'Cancel', exact: true }).click()
+    await expect(dialog).toHaveCount(0)
+    await expect(point(page, 3)).toBeVisible()
+    expect(saves).toHaveLength(0)
+    expect(await routeOnServer(page, walkId)).toHaveLength(3)
+
+    await clear.click()
+    await dialog.getByRole('button', { name: 'Clear route', exact: true }).click()
+    await expect(dialog).toHaveCount(0)
+    await expect(point(page, 1)).toHaveCount(0)
+    await expect(clear).toBeDisabled()
+    await waitForSaved(page, walkId, 0)
+  })
+
+  test('AC3: a one-point route shows one Point 1 and no midpoint handle', async ({ page }) => {
+    await signUp(page)
+    const walkId = await createWalk(page)
+    await saveRouteOnServer(page, walkId, [{ lat: 10, lng: -30 }])
+    await openWalk(page, walkId)
+
+    await expect(point(page, 1)).toBeVisible()
+    await expect(point(page, 2)).toHaveCount(0)
+    await expect(page.getByRole('button', { name: 'Insert a point here' })).toHaveCount(0)
   })
 })

@@ -7,6 +7,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { useSaveRoute } from '@/api/walks/use-save-route'
 import { useWalk } from '@/api/walks/use-walk'
 import { usePageTitle } from '@/lib/hooks/use-page-title'
+import { ClearRouteDialog } from './clear-route-dialog'
 import { DeleteWalkDialog } from './delete-walk-dialog'
 import type { FindMove } from './find-move.types'
 import { FindMover } from './find-mover'
@@ -71,6 +72,12 @@ export const WalkScreen = () => {
           >
             Delete point
           </Button>
+        )}
+        {editor.tool === 'route' && (
+          <ClearRouteDialog
+            disabled={routeEditor.route.length === 0}
+            onClear={routeEditor.clear}
+          />
         )}
         {saveError && <SaveFailedAlert onRetry={() => saveRoute(routeEditor.route)} />}
         {opening.asks && !answered && (
