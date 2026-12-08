@@ -226,3 +226,57 @@ test('a HEIC photo this browser cannot decode shows the type message and sends n
   await expect(note(page)).toHaveValue('Blue door')
   expect(uploads).toHaveLength(0)
 })
+
+test('a closed file chooser changes nothing and sends no request', async ({ page }) => {
+  const walkId = await startDraft(page)
+  const uploads: string[] = []
+  page.on('request', (request) => {
+    if (new URL(request.url()).pathname === `/api/walks/${walkId}/finds/photo`)
+      uploads.push(request.url())
+  })
+  await note(page).fill('Blue door')
+  const picker = page.waitForEvent('filechooser')
+  await button(page, 'Add photo').click()
+  await (await picker).setFiles([])
+
+  await expect(page.getByRole('alert')).toHaveCount(0)
+  await expect(page.getByRole('img', { name: 'Selected photo' })).toHaveCount(0)
+  await expect(button(page, 'Add photo')).toBeVisible()
+  await expect(note(page)).toHaveValue('Blue door')
+  expect(uploads).toHaveLength(0)
+})
+
+test('closing the find form with a photo picked uploads nothing and creates no find', async ({
+  page,
+}) => {
+  const walkId = await startDraft(page)
+  const requests: string[] = []
+  page.on('request', (request) => {
+    const { pathname } = new URL(request.url())
+    if (request.method() !== 'GET' && pathname.startsWith(`/api/walks/${walkId}/finds`))
+      requests.push(`${request.method()} ${pathname}`)
+  })
+  await choosePhoto(page)
+  await expect(page.getByRole('img', { name: 'Selected photo' })).toBeVisible()
+  await button(page, 'Cancel').click()
+
+  await expect(note(page)).toHaveCount(0)
+  await expect(page.getByRole('list').getByRole('button', { name: 'Photo' })).toHaveCount(0)
+  expect(requests).toHaveLength(0)
+})
+
+test('a server 400 on the photo shows the upload-failed state and keeps the note', async ({
+  page,
+}) => {
+  const walkId = await startDraft(page)
+  await page.route(`**/api/walks/${walkId}/finds/photo`, (route) =>
+    route.fulfill({ status: 400, contentType: 'application/json', body: '{}' }),
+  )
+  await note(page).fill('Blue door')
+  await choosePhoto(page)
+  await button(page, 'Save').click()
+
+  await expect(page.getByRole('alert')).toContainText("The photo didn't upload.")
+  await expect(button(page, 'Try again')).toBeVisible()
+  await expect(note(page)).toHaveValue('Blue door')
+})
