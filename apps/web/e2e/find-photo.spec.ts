@@ -136,6 +136,32 @@ test('a failed upload can be retried and note edits made during upload survive',
   ).toBeVisible()
 })
 
+test('a failed remove keeps the photo and Try again repeats the remove', async ({ page }) => {
+  await startDraft(page)
+  await note(page).fill('Blue door')
+  await choosePhoto(page)
+  await button(page, 'Save').click()
+  await expect(image(page)).toHaveJSProperty('naturalWidth', 1)
+
+  let failNext = true
+  await page.route('**/api/walks/*/finds/*/photo', (route) => {
+    if (route.request().method() !== 'DELETE') return route.continue()
+    if (failNext) {
+      failNext = false
+      return route.fulfill({ status: 500 })
+    }
+    return route.continue()
+  })
+  await button(page, 'Remove').click()
+
+  await expect(page.getByRole('alert')).toContainText("Couldn't save. Your changes are still here.")
+  await expect(image(page)).toBeVisible()
+  await button(page, 'Try again').click()
+
+  await expect(image(page)).toHaveCount(0)
+  await expect(page.getByRole('alert')).toHaveCount(0)
+})
+
 test('the picker accepts only JPEG, PNG or WebP', async ({ page }) => {
   await startDraft(page)
   await expect(page.getByLabel('Photo', { exact: true })).toHaveAttribute(

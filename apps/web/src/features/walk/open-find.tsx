@@ -3,13 +3,13 @@ import { ownerPhotoUrl } from "@/api/finds/owner-photo-url.utils";
 import { useRemoveFindPhoto } from "@/api/finds/use-remove-find-photo";
 import { useUpdateFind } from "@/api/finds/use-update-find";
 import { useUploadFindPhoto } from "@/api/finds/use-upload-find-photo";
-import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { DeleteFindDialog } from "./delete-find-dialog";
 import { FindForm } from "./find-form";
 import { FindPhoto } from "./find-photo";
 import type { FindPhotoState } from "./photo-selection.types";
 import type { OpenFindProps } from "./open-find.types";
+import { SaveFailedAlert } from "./save-failed-alert";
 import { useOpener } from "./use-opener";
 import { usePhotoSelection } from "./use-photo-selection";
 
@@ -54,6 +54,11 @@ export const OpenFind = ({
     resetRemove();
     setLastAction({ kind: "upload", photo });
     uploadFindPhoto(photo, { onSuccess: clear });
+  };
+  const removePhoto = () => {
+    resetUpload();
+    setLastAction({ kind: "remove" });
+    removeFindPhoto(undefined, { onSuccess: clear });
   };
   const hasNote = Boolean(find.note?.trim());
   const hasPhoto = find.photoId !== null;
@@ -141,22 +146,14 @@ export const OpenFind = ({
             ? hasNote && !noteEditor?.blank
               ? {
                   kind: "allowed",
-                  onRemove: () => {
-                    resetUpload();
-                    setLastAction({ kind: "remove" });
-                    removeFindPhoto(undefined, { onSuccess: clear });
-                  },
+                  onRemove: removePhoto,
                 }
               : { kind: "blocked" }
             : undefined
         }
       />
       {lastAction?.kind === "remove" && removeError && (
-        <Alert variant="destructive">
-          <AlertDescription className="text-current">
-            Couldn't remove the photo.
-          </AlertDescription>
-        </Alert>
+        <SaveFailedAlert onRetry={removePhoto} />
       )}
       {!editing && (
         <div className="flex gap-2">
