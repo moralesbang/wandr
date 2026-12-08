@@ -8,7 +8,7 @@ import { cacheWalkWhileSignedIn, walkMutationScope } from './walk-cache.utils'
 export const useSaveRoute = (walkId: string) => {
   const queryClient = useQueryClient()
   const [error, setError] = useState<Error | null>(null)
-  const { mutate, isPending, reset } = useMutation({
+  const { mutate, isPending } = useMutation({
     scope: walkMutationScope(walkId),
     mutationFn: (route: NewRoute) =>
       unwrap(api.PUT('/api/walks/{walkId}/route', { params: { path: { walkId } }, body: route })),
@@ -19,13 +19,5 @@ export const useSaveRoute = (walkId: string) => {
       return queryClient.invalidateQueries({ queryKey: walkQueries.list().queryKey })
     },
   })
-  return {
-    saveRoute: mutate,
-    isSaving: isPending,
-    error,
-    resetSave: () => {
-      setError(null)
-      reset()
-    },
-  }
+  return { saveRoute: mutate, isSaving: isPending, error }
 }
