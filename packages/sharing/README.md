@@ -1,3 +1,5 @@
 # @wandr/sharing
 
-The types both apps share, as pure code. Pure means no I/O, no database, no React, no time or randomness ([workspace WS-003](../../knowledge/standards/workspace.md#ws-003--packagessharing-stays-pure)).
+The types both apps share and the stretch rules of [`docs/05-architecture.md` §5.3](../../docs/05-architecture.md#53-the-stretch-rules-are-written-once), as pure code: `pointsInStretch(route, ends)`. Pure means no I/O, no database, no React, no time or randomness ([workspace WS-003](../../knowledge/standards/workspace.md#ws-003--packagessharing-stays-pure)).
+
+The rules are tested one case per row ([testing T-003](../../knowledge/standards/testing.md#t-003--one-case-per-row)).

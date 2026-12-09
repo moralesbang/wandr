@@ -983,6 +983,75 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/walks/{walkId}/share-preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** What a selection of a walk would share, without saving it */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    walkId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["Selection"];
+                };
+            };
+            responses: {
+                /** @description The walk as the selection would share it */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PublicWalk"];
+                    };
+                };
+                /** @description Invalid selection */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorBody"];
+                    };
+                };
+                /** @description No valid session */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorBody"];
+                    };
+                };
+                /** @description No such walk among yours */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorBody"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1107,6 +1176,30 @@ export interface components {
             lat: number;
             lng: number;
         }[];
+        PublicWalk: {
+            title: string;
+            /** Format: date */
+            date: string;
+            finds: {
+                lat: number;
+                lng: number;
+                note: string | null;
+                photo: string | null;
+            }[];
+            route: {
+                lat: number;
+                lng: number;
+            }[];
+        };
+        Selection: {
+            findIds: string[];
+            stretch: {
+                /** Format: uuid */
+                startId: string;
+                /** Format: uuid */
+                endId: string;
+            } | null;
+        };
     };
     responses: never;
     parameters: never;

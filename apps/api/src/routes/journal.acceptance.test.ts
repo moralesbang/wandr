@@ -54,6 +54,10 @@ const FIXTURES: Record<string, Fixture> = {
       { id: crypto.randomUUID(), lat: 20, lng: 20 },
     ],
   },
+  'POST /api/walks/{walkId}/share-preview': {
+    params: ({ walkId }) => ({ walkId }),
+    body: { findIds: [crypto.randomUUID()], stretch: null },
+  },
 }
 
 type Operation = { security?: Record<string, unknown>[] }

@@ -64,6 +64,8 @@ Routes under `/api/shared/` and `share-preview` MUST build their response with `
 
 A shared response MUST NOT carry a walk, find, photo, point, link or user ID. Shared photos are addressed by the find's position on the link: `/api/shared/:token/finds/:index/photo`.
 
+The one exception is `share-preview`, which only the walk's owner can call: a find's photo address is the owner's photo route, `/api/photos/:photoId?size=display`, so it carries the photo ID. No other field of the preview carries an ID, and a link's responses carry none.
+
 ### API-007 — The stretch comes from `packages/sharing`
 
 The projection and the route save MUST compute the stretch with `pointsInStretch` and `resolveStretch` from `packages/sharing`.

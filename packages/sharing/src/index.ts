@@ -1,1 +1,1 @@
-export type { RoutePoint } from './route-point.ts'
+export { pointsInStretch, type RoutePoint, type StretchEnds } from './stretch.ts'

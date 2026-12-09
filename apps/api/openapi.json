@@ -487,6 +487,110 @@
             "lng"
           ]
         }
+      },
+      "PublicWalk": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string"
+          },
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "finds": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "lat": {
+                  "type": "number"
+                },
+                "lng": {
+                  "type": "number"
+                },
+                "note": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "photo": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              },
+              "required": [
+                "lat",
+                "lng",
+                "note",
+                "photo"
+              ]
+            }
+          },
+          "route": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "lat": {
+                  "type": "number"
+                },
+                "lng": {
+                  "type": "number"
+                }
+              },
+              "required": [
+                "lat",
+                "lng"
+              ]
+            }
+          }
+        },
+        "required": [
+          "title",
+          "date",
+          "finds",
+          "route"
+        ]
+      },
+      "Selection": {
+        "type": "object",
+        "properties": {
+          "findIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "stretch": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "startId": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "endId": {
+                "type": "string",
+                "format": "uuid"
+              }
+            },
+            "required": [
+              "startId",
+              "endId"
+            ]
+          }
+        },
+        "required": [
+          "findIds",
+          "stretch"
+        ]
       }
     },
     "parameters": {}
@@ -1453,6 +1557,78 @@
           },
           "400": {
             "description": "Invalid points, or a point that is not on this walk",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such walk among yours",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/walks/{walkId}/share-preview": {
+      "post": {
+        "summary": "What a selection of a walk would share, without saving it",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "walkId",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Selection"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The walk as the selection would share it",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicWalk"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid selection",
             "content": {
               "application/json": {
                 "schema": {
