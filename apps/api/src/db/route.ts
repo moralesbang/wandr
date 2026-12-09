@@ -1,5 +1,5 @@
 import { type NewRoute, NotOnWalkMessage, type Walk } from '@wandr/contract'
-import { and, eq, notInArray, sql } from 'drizzle-orm'
+import { and, eq, inArray, notInArray, sql } from 'drizzle-orm'
 import { InvalidFields } from '../http/errors.ts'
 import { db } from './client.ts'
 import { routePoints, walks } from './schema.ts'
@@ -18,21 +18,24 @@ export const saveRoute = async (
       .where(ownWalk(userId, walkId))
       .for('update')
     if (!walk) return false
-    const current = await tx
-      .select({ id: routePoints.id })
-      .from(routePoints)
-      .where(eq(routePoints.walkId, walkId))
-    const onWalk = new Set(current.map(({ id }) => id))
-    const foreign = points.flatMap(({ id }, index) =>
-      id === undefined || onWalk.has(id)
+    const sent = points.flatMap(({ id }) => (id === undefined ? [] : [id]))
+    const taken =
+      sent.length === 0
         ? []
-        : [{ path: [index, 'id'], message: NotOnWalkMessage }],
+        : await tx
+            .select({ id: routePoints.id, walkId: routePoints.walkId })
+            .from(routePoints)
+            .where(inArray(routePoints.id, sent))
+    const elsewhere = new Set(taken.filter((point) => point.walkId !== walkId).map(({ id }) => id))
+    const foreign = points.flatMap(({ id }, index) =>
+      id !== undefined && elsewhere.has(id)
+        ? [{ path: [index, 'id'], message: NotOnWalkMessage }]
+        : [],
     )
     if (foreign.length > 0) throw new InvalidFields(foreign)
-    const kept = points.flatMap(({ id }) => (id === undefined ? [] : [id]))
     await tx
       .delete(routePoints)
-      .where(and(eq(routePoints.walkId, walkId), notInArray(routePoints.id, kept)))
+      .where(and(eq(routePoints.walkId, walkId), notInArray(routePoints.id, sent)))
     if (points.length > 0) {
       await tx
         .insert(routePoints)

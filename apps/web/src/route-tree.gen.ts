@@ -14,7 +14,6 @@ import { Route as SignInRouteImport } from './routes/sign-in'
 import { Route as SignUpRouteImport } from './routes/sign-up'
 import { Route as StatusRouteImport } from './routes/status'
 import { Route as JournalIndexRouteImport } from './routes/_journal/index'
-import { Route as SpikeRouteEditorRouteImport } from './routes/spike/route-editor'
 import { Route as JournalWalksWalkIdRouteImport } from './routes/_journal/walks/$walkId'
 import { Route as JournalWalksNewRouteImport } from './routes/_journal/walks/new'
 
@@ -42,11 +41,6 @@ const JournalIndexRoute = JournalIndexRouteImport.update({
   path: '/',
   getParentRoute: () => JournalRoute,
 } as any)
-const SpikeRouteEditorRoute = SpikeRouteEditorRouteImport.update({
-  id: '/spike/route-editor',
-  path: '/spike/route-editor',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const JournalWalksWalkIdRoute = JournalWalksWalkIdRouteImport.update({
   id: '/walks/$walkId',
   path: '/walks/$walkId',
@@ -63,7 +57,6 @@ export interface FileRoutesByFullPath {
   '/sign-in': typeof SignInRoute
   '/sign-up': typeof SignUpRoute
   '/status': typeof StatusRoute
-  '/spike/route-editor': typeof SpikeRouteEditorRoute
   '/walks/$walkId': typeof JournalWalksWalkIdRoute
   '/walks/new': typeof JournalWalksNewRoute
 }
@@ -71,7 +64,6 @@ export interface FileRoutesByTo {
   '/sign-in': typeof SignInRoute
   '/sign-up': typeof SignUpRoute
   '/status': typeof StatusRoute
-  '/spike/route-editor': typeof SpikeRouteEditorRoute
   '/': typeof JournalIndexRoute
   '/walks/$walkId': typeof JournalWalksWalkIdRoute
   '/walks/new': typeof JournalWalksNewRoute
@@ -82,7 +74,6 @@ export interface FileRoutesById {
   '/sign-in': typeof SignInRoute
   '/sign-up': typeof SignUpRoute
   '/status': typeof StatusRoute
-  '/spike/route-editor': typeof SpikeRouteEditorRoute
   '/_journal/': typeof JournalIndexRoute
   '/_journal/walks/$walkId': typeof JournalWalksWalkIdRoute
   '/_journal/walks/new': typeof JournalWalksNewRoute
@@ -90,29 +81,16 @@ export interface FileRoutesById {
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
-    | '/'
-    | '/sign-in'
-    | '/sign-up'
-    | '/status'
-    | '/spike/route-editor'
-    | '/walks/$walkId'
-    | '/walks/new'
+    '/' | '/sign-in' | '/sign-up' | '/status' | '/walks/$walkId' | '/walks/new'
   fileRoutesByTo: FileRoutesByTo
   to:
-    | '/sign-in'
-    | '/sign-up'
-    | '/status'
-    | '/spike/route-editor'
-    | '/'
-    | '/walks/$walkId'
-    | '/walks/new'
+    '/sign-in' | '/sign-up' | '/status' | '/' | '/walks/$walkId' | '/walks/new'
   id:
     | '__root__'
     | '/_journal'
     | '/sign-in'
     | '/sign-up'
     | '/status'
-    | '/spike/route-editor'
     | '/_journal/'
     | '/_journal/walks/$walkId'
     | '/_journal/walks/new'
@@ -123,7 +101,6 @@ export interface RootRouteChildren {
   SignInRoute: typeof SignInRoute
   SignUpRoute: typeof SignUpRoute
   StatusRoute: typeof StatusRoute
-  SpikeRouteEditorRoute: typeof SpikeRouteEditorRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -163,13 +140,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof JournalIndexRouteImport
       parentRoute: typeof JournalRoute
     }
-    '/spike/route-editor': {
-      id: '/spike/route-editor'
-      path: '/spike/route-editor'
-      fullPath: '/spike/route-editor'
-      preLoaderRoute: typeof SpikeRouteEditorRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/_journal/walks/$walkId': {
       id: '/_journal/walks/$walkId'
       path: '/walks/$walkId'
@@ -207,7 +177,6 @@ const rootRouteChildren: RootRouteChildren = {
   SignInRoute: SignInRoute,
   SignUpRoute: SignUpRoute,
   StatusRoute: StatusRoute,
-  SpikeRouteEditorRoute: SpikeRouteEditorRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

@@ -3,18 +3,10 @@ import { useMapTokens } from './use-map-tokens'
 import type { RouteLineProps } from './route-line.types'
 import { line } from './route-line.utils'
 
-export const RouteLine = ({ points, stretch = [] }: RouteLineProps) => {
+export const RouteLine = ({ points }: RouteLineProps) => {
   const tokens = useMapTokens()
   return (
     <>
-      <Source id="stretch" type="geojson" data={line(stretch)}>
-        <Layer
-          id="stretch-band"
-          type="line"
-          layout={{ 'line-cap': 'round', 'line-join': 'round' }}
-          paint={{ 'line-color': tokens['link-band'], 'line-width': 18 }}
-        />
-      </Source>
       <Source id="route" type="geojson" data={line(points)}>
         <Layer
           id="route-casing"

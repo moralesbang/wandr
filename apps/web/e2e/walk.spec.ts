@@ -173,7 +173,7 @@ test.describe('AC1: a new walk opens with the day of the walker', () => {
     ).toBeVisible()
     await expect(page).toHaveURL(/\/walks\/[0-9a-f-]{36}$/)
     await expect(tool(page, 'Add find')).toBeChecked()
-    await expect(tool(page, 'Route')).toBeDisabled()
+    await expect(tool(page, 'Route')).toBeEnabled()
     expect(posts).toHaveLength(1)
 
     await page.goBack()
@@ -358,14 +358,14 @@ test.describe('AC5: the Walk screen shows the walk beside its map', () => {
 })
 
 test.describe('the tools of the Walk screen', () => {
-  test('a walk opens in View with Route disabled, and Escape leaves Add find', async ({ page }) => {
+  test('a walk opens in View with Route enabled, and Escape leaves Add find', async ({ page }) => {
     await signUp(page)
     const walkId = await createWalk(page)
 
     await page.goto(`/walks/${walkId}`)
 
     await expect(tool(page, 'View')).toBeChecked({ timeout: 20_000 })
-    await expect(tool(page, 'Route')).toBeDisabled()
+    await expect(tool(page, 'Route')).toBeEnabled()
 
     await tool(page, 'Add find').click()
     await expect(tool(page, 'Add find')).toBeChecked()

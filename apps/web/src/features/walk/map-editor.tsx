@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { MapLayerMouseEvent } from 'react-map-gl/maplibre'
 import { BaseMap } from '@/components/map/base-map'
 import { FindMarker } from '@/components/map/find-marker'
@@ -21,19 +21,17 @@ export const MapEditor = ({
   draft,
   openFindId,
   initialViewState,
-  onMoveEnd,
   onEdit,
-  onGesture,
   children,
 }: MapEditorProps) => {
   const [drag, setDrag] = useState<Drag | null>(null)
   const dragAction = useRef<DragAction | null>(null)
+  const focusAfterKeyDelete = useRef<number | null>(null)
   const shownRoute = routeWithDrag(route, drag)
   const layer = layers(tool)
 
   const resolve = (target: GestureTarget, gesture: Gesture) => {
     const action = resolveGesture(tool, target, gesture)
-    onGesture?.(tool, target, gesture, action)
     return action
   }
 
@@ -58,6 +56,8 @@ export const MapEditor = ({
     onDeleteKey: () => {
       const action = resolve(target, 'delete-key')
       if (action.type !== 'delete-point') return false
+      const index = route.findIndex(({ id }) => id === action.pointId)
+      focusAfterKeyDelete.current = Math.min(index, route.length - 2)
       onEdit(action)
       return true
     },
@@ -76,6 +76,19 @@ export const MapEditor = ({
     },
   })
 
+  useEffect(() => {
+    const index = focusAfterKeyDelete.current
+    if (index === null) return
+    focusAfterKeyDelete.current = null
+    const target =
+      index >= 0
+        ? document.querySelector<HTMLElement>(`button[aria-label="Point ${index + 1}"]`)
+        : document.querySelector<HTMLElement>(
+            '[role="radiogroup"][aria-label="Map tools"] [role="radio"][aria-checked="true"]',
+          )
+    target?.focus()
+  })
+
   const onMapClick = (event: MapLayerMouseEvent) => {
     applyTap(resolve({ kind: 'map' }, 'tap'), { lng: event.lngLat.lng, lat: event.lngLat.lat })
   }
@@ -85,7 +98,6 @@ export const MapEditor = ({
   return (
     <BaseMap
       initialViewState={initialViewState}
-      onMoveEnd={onMoveEnd}
       onClick={onMapClick}
       doubleClickZoom={tool === 'view'}
       cursor={tool === 'view' ? 'grab' : 'crosshair'}

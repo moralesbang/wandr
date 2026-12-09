@@ -8,6 +8,7 @@ import type { Tool } from './gesture.types'
 export type WalkMapProps = {
   finds: readonly MapFind[]
   route: Walk['route']
+  selectedPointId?: string | null
   draft: LngLat | null
   openFindId: string | null
   tool: Tool

@@ -127,7 +127,7 @@ The API uses them in the projection and when it saves a route. The SPA uses them
 | `link_finds` | `link_id`, `find_id` | The finds a link shows. |
 
 - **Deletions follow the sharing rules.** Deleting a walk cascades to its finds, route, link and selection, which revokes its link. Deleting a find cascades to `link_finds`, which removes it from the link.
-- **A route is saved whole.** `PUT /route` sends the ordered list of points; points that carry an ID keep it, new ones get one, and `seq` is rewritten. In the same transaction, `resolveStretch` moves the link's ends.
+- **A route is saved whole.** `PUT /route` sends the ordered list of points; points that carry an ID keep it (an ID the server has not seen is stored as a new point; one that belongs to another walk is a 400), new ones without an ID get one, and `seq` is rewritten. In the same transaction, `resolveStretch` moves the link's ends.
 - **Photos live in the bucket** under random keys, `photos/<photo_id>/display.webp` and `photos/<photo_id>/thumb.webp`, never derived from a walk or a find.
 
 ## 7. API and URLs
@@ -187,7 +187,7 @@ Built on [Lucia's session recipe](https://lucia-auth.com/sessions/basic):
 
 - **Styles.** Two style JSONs, light and dark, built by hand from the Design System's `map-*` tokens over OpenFreeMap's OpenMapTiles schema. Labels read `name_en`, then `name`. The map follows `prefers-color-scheme` and switches with `setStyle(…, { diff: true })`, keeping the view and the overlays.
 - **Overlays.** The route is map layers; finds, route points, midpoint handles and stretch ends are DOM markers, so each has a 44 × 44 px hit area, CSS-variable colours and keyboard focus.
-- **The editor's rule is a pure function.** `resolveGesture(tool, target, gesture)` returns what a tap or a drag does, row by row from the tools table in the [flows](./04-flows.md#2-the-map-editor). The map component only reports gestures and applies the result. U1 (editing without fighting the map) is then testable without a browser; the route editor spike validates the rest on a real phone.
+- **The editor's rule is a pure function.** `resolveGesture(tool, target, gesture)` returns what a tap or a drag does, row by row from the tools table in the [flows](./04-flows.md#2-the-map-editor). The map component only reports gestures and applies the result. U1 (editing without fighting the map) is then testable without a browser; the Route tool on the Walk screen, checked on a real phone, validates the rest.
 - **Motion.** Every camera move takes a duration of 0 under `prefers-reduced-motion`.
 
 ## 11. Testing
@@ -206,7 +206,7 @@ The privacy tests, part of the definition of done for M1, M3 and M6:
 - **Location.** A fixture photo with GPS is uploaded, and the object read back from the bucket has no location metadata.
 - **Links.** Edits that should reach a link do, a new find doesn't, and after a revoke the page and its photos return 404.
 
-Touch gestures on a real phone are checked by hand in the route editor spike, not by these tests.
+Touch gestures on a real phone are checked by hand in the Route tool on the Walk screen, not by these tests. The PR body carries the drawing time and the fingers-and-pinch result from that check.
 
 ## 12. Delivery
 

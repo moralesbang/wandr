@@ -28,7 +28,7 @@ The **Walk** screen always lists its finds next to the map, each titled by the f
 
 ## 2. The map editor
 
-The rule that tells moving the map apart from editing it. It answers U1 in the design brief, and the route editor spike validates it on a real phone.
+The rule that tells moving the map apart from editing it. It answers U1 in the design brief, and a check of the **Route** tool on the Walk screen, on a real phone, validates it.
 
 ### Tools
 
@@ -48,7 +48,7 @@ The map on the **Walk** screen has three tools. The active tool decides what a t
 - Midpoint handles appear only in the **Route** tool, halfway between each pair of points.
 - A tool stays active until another is picked; **Escape** returns to **View**. A walk opens in **View**; a new walk opens in **Add find**.
 
-**If the spike finds** that dragging a point on a phone still clashes with panning, points and finds move only after a tap selects them. The tools stay.
+**If the phone check finds** that dragging a point on a phone still clashes with panning, points and finds move only after a tap selects them. The tools stay.
 
 ## 3. Flows
 
@@ -253,8 +253,11 @@ The [demo in the scope](./02-mvp-scope.md#2-the-demo-this-scope-must-deliver), s
 | Stops sharing; the page and the photo's address show "not found" | [3.6](#36-share-m6), [3.7](#37-recipient-m6) |
 | Goes back through the journal with the keyboard, in dark mode | [§5](#5-keyboard-path-m7) |
 
-## 7. To validate in the route editor spike
+## 7. To validate on a real phone, in the Route tool on the Walk screen (`/walks/{walkId}`)
 
 - The tools rule in [§2](#2-the-map-editor) works with a finger on a real phone, including drags that start on a point.
 - Midpoint handles can be hit when points sit close together, at the zoom a neighborhood route is drawn at. There, a point and its handle sit about 30 px apart, so their 44 × 44 px touch areas overlap.
 - **Previous point** and **Next point** make choosing a stretch's ends precise enough on a phone (U3).
+- With **Clear route** in the panel, the midpoint handles' 44 × 44 px touch areas overlap on a Pixel 7. Check that this doesn't make a handle hard to hit.
+- Fingers and pinch: panning and pinching never move or add a point, and each edit (add, insert, drag, delete) works on the first try with a finger.
+- Timing: a typical neighborhood route is drawn in under 2 minutes. The PR body records the time.

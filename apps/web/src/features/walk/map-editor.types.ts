@@ -3,7 +3,7 @@ import type { ReactNode } from 'react'
 import type { MapProps } from 'react-map-gl/maplibre'
 import type { LngLat } from '@/components/map/map.types'
 import type { EditorEdit, MapFind } from './editor.types'
-import type { EditorAction, Gesture, GestureTarget, Tool } from './gesture.types'
+import type { EditorAction, Tool } from './gesture.types'
 
 export type MapEditorProps = {
   tool: Tool
@@ -13,9 +13,7 @@ export type MapEditorProps = {
   draft?: LngLat | null
   openFindId?: string | null
   initialViewState: MapProps['initialViewState']
-  onMoveEnd?: MapProps['onMoveEnd']
   onEdit: (edit: EditorEdit) => void
-  onGesture?: (tool: Tool, target: GestureTarget, gesture: Gesture, action: EditorAction) => void
   children?: ReactNode
 }
 
