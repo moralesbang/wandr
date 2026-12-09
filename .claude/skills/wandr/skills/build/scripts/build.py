@@ -27,6 +27,7 @@ sys.dont_write_bytecode = True  # keep __pycache__ out of every job worktree
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "plan" / "scripts"))
 from plan import graph_of, parallel, tasks  # noqa: E402
 
+EVIDENCE = Path(__file__).resolve().parents[3] / "scripts" / "test_evidence.py"
 WAVE = 3
 STATUSES = ("building", "needs-you", "ready")
 LINE = re.compile(r"^- \[( |x)\] ((?:T|F)\d+) · (.+)$", re.M)
@@ -177,6 +178,8 @@ def set_status(folder, value):
         refuse(f"status must be one of {', '.join(STATUSES)}")
     if not (folder / "todo.md").exists():
         refuse("todo.md does not exist")
+    if value == "ready" and subprocess.run((sys.executable, EVIDENCE, "check")).returncode != 0:
+        refuse("ready requires local full-suite evidence; run test_evidence.py ensure")
     write_status(folder, value)
     print(f"status: {value}\nok")
 

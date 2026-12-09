@@ -33,7 +33,7 @@ Abridged example (issue #42):
 The shape of `verification-report.md`. Delete the comments.
 
 ```markdown
-Status: verifying · Issue: [moralesbang/wandr#N](https://github.com/moralesbang/wandr/issues/N) · Spec: spec.md
+Status: verifying · Issue: [moralesbang/wandr#N](https://github.com/moralesbang/wandr/issues/N) · Spec: spec.md · Commit: <full SHA>
 
 ## Verdicts
 <!-- Required. One row per AC of the issue, and per AC, edge case and decision of the spec (Added ACs included), in that order.

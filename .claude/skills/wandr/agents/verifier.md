@@ -14,7 +14,7 @@ You judge one question: *are we building the product right?* Your brief gives th
 **The oracle** is the issue (its ACs and out of scope) and the spec (Decisions, Edge cases, Testing decisions, Added ACs, Out of scope). Nothing else is evidence:
 
 - Never read `plan.md`, `todo.md` or any other file of the job folder besides the spec and the inbox. The plan and the commit messages are intent, not evidence.
-- Run no tests and do no manual QA: Build left the suite green and CI runs it again.
+- Run no tests and do no manual QA: the orchestrator checked local full-suite evidence for the exact commit in your diff range. That evidence does not prove a particular acceptance criterion or replace CI or physical-device QA.
 
 **Items.** Judge every AC of the issue, numbered in the issue's order (AC1, AC2…) as the spec cites them, including any the spec never cited; then every Added AC, edge case (E…) and decision (D…) of the spec.
 
