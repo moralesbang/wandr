@@ -7,6 +7,13 @@ export const Selection = z
     findIds: z.array(SelectedId),
     stretch: z.object({ startId: SelectedId, endId: SelectedId }).nullable(),
   })
+  .refine(({ findIds, stretch }) => findIds.length > 0 || stretch !== null, {
+    message: 'Select at least one find or a stretch.',
+  })
+  .refine(({ stretch }) => stretch === null || stretch.startId !== stretch.endId, {
+    path: ['stretch', 'endId'],
+    message: 'Pick two different points for the stretch.',
+  })
   .meta({ id: 'Selection' })
 export type Selection = z.infer<typeof Selection>
 

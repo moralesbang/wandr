@@ -1,3 +1,4 @@
+import type { ErrorBody } from '@wandr/contract'
 import { describe, expect, test } from 'bun:test'
 import { app } from '../app.ts'
 import { insertFind, insertLink, insertRoute, insertWalk } from '../test/journal-fixtures.ts'
@@ -106,5 +107,106 @@ describe('AC3, AC5: the preview answers with only what the selection shares', ()
         { lat: 20, lng: -20 },
       ],
     })
+  })
+})
+
+const rejected = async (response: Response) => {
+  expect(response.status).toBe(400)
+  const { error } = (await response.json()) as ErrorBody
+  return error.issues
+}
+
+describe('AC4: an invalid selection is rejected', () => {
+  test('nothing selected, before the walk is read', async () => {
+    const { cookie } = await signInAs()
+
+    const response = await preview(cookie, crypto.randomUUID(), { findIds: [], stretch: null })
+
+    expect(await rejected(response)).toEqual([
+      { path: [], message: 'Select at least one find or a stretch.' },
+    ])
+  })
+  test('the same point at both ends, even with finds selected', async () => {
+    const { cookie, walk, noted, points } = await seed()
+    const end = points[1]!.id
+
+    const response = await preview(cookie, walk.id, {
+      findIds: [noted.id],
+      stretch: { startId: end, endId: end.toUpperCase() },
+    })
+
+    expect(await rejected(response)).toEqual([
+      { path: ['stretch', 'endId'], message: 'Pick two different points for the stretch.' },
+    ])
+  })
+  test.each([
+    ['another walk of the same account', async (userId: string) => userId],
+    ['another account', async () => (await signInAs()).userId],
+    ['nowhere', async () => null],
+  ])('finds and points from %s', async (_, ownerOfTheOtherWalk) => {
+    const { userId, cookie, walk, noted, points } = await seed()
+    const owner = await ownerOfTheOtherWalk(userId)
+    let foreign: { findId: string; startId: string } = {
+      findId: crypto.randomUUID(),
+      startId: crypto.randomUUID(),
+    }
+    let foreignEndId: string = crypto.randomUUID()
+    if (owner) {
+      const other = await insertWalk(owner)
+      const find = await insertFind(other.id)
+      const [start, end] = await insertRoute(other.id, [
+        { lat: 1, lng: 1 },
+        { lat: 2, lng: 2 },
+      ])
+      foreign = { findId: find.id, startId: start!.id }
+      foreignEndId = end!.id
+    }
+
+    const finds = await preview(cookie, walk.id, {
+      findIds: [noted.id, foreign.findId],
+      stretch: { startId: foreign.startId, endId: points[0]!.id },
+    })
+    const end = await preview(cookie, walk.id, {
+      findIds: [],
+      stretch: { startId: points[0]!.id, endId: foreignEndId },
+    })
+
+    expect(await rejected(finds)).toEqual([
+      { path: ['findIds', 1], message: 'This find is not on this walk.' },
+      { path: ['stretch', 'startId'], message: 'This point is not on this walk.' },
+    ])
+    expect(await rejected(end)).toEqual([
+      { path: ['stretch', 'endId'], message: 'This point is not on this walk.' },
+    ])
+  })
+  test.each([
+    ['a find ID that is not a UUID', { findIds: ['heron'], stretch: null }, ['findIds', 0]],
+    [
+      'a stretch with a single end',
+      { findIds: [], stretch: { startId: crypto.randomUUID() } },
+      ['stretch', 'endId'],
+    ],
+  ])('%s', async (_, body, path) => {
+    const { cookie, walk } = await seed()
+
+    const response = await preview(cookie, walk.id, body)
+
+    expect((await rejected(response))?.map((issue) => issue.path)).toEqual([path])
+  })
+
+  test("another account gets an unknown walk's 404, even with its real IDs", async () => {
+    const { walk, noted, points } = await seed()
+    const { cookie } = await signInAs()
+    const body = {
+      findIds: [noted.id],
+      stretch: { startId: points[0]!.id, endId: points[1]!.id },
+    }
+
+    const theirs = await preview(cookie, walk.id, body)
+    const unknown = await preview(cookie, crypto.randomUUID(), body)
+
+    expect(theirs.status).toBe(404)
+    expect(unknown.status).toBe(404)
+    expect(await theirs.json()).toEqual(await unknown.json())
   })
 })

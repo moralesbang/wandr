@@ -1,8 +1,8 @@
 import { createRoute, OpenAPIHono, z } from '@hono/zod-openapi'
-import { PublicWalk, Selection } from '@wandr/contract'
+import { NotOnWalkMessage, PublicWalk, Selection, type Walk } from '@wandr/contract'
 import { requireSession, type SessionEnv } from '../auth/require-session.ts'
 import { findWalk } from '../db/walks.ts'
-import { orNotFound } from '../http/errors.ts'
+import { InvalidFields, orNotFound } from '../http/errors.ts'
 import { error, json } from '../http/responses.ts'
 import { projectWalk } from '../projection/project-walk.ts'
 
@@ -26,7 +26,23 @@ const sharePreviewRoute = createRoute({
 
 const ownerPhotoAddress = (photoId: string) => `/api/photos/${photoId}?size=display`
 
+const checkOnWalk = (walk: Walk, { findIds, stretch }: Selection) => {
+  const finds = new Set(walk.finds.map(({ id }) => id))
+  const points = new Set(walk.route.map(({ id }) => id))
+  const issues = findIds.flatMap((id, index) =>
+    finds.has(id) ? [] : [{ path: ['findIds', index], message: 'This find is not on this walk.' }],
+  )
+  for (const end of ['startId', 'endId'] as const) {
+    if (stretch && !points.has(stretch[end])) {
+      issues.push({ path: ['stretch', end], message: NotOnWalkMessage })
+    }
+  }
+  if (issues.length > 0) throw new InvalidFields(issues)
+}
+
 export const links = new OpenAPIHono<SessionEnv>().openapi(sharePreviewRoute, async (c) => {
   const walk = orNotFound(await findWalk(c.var.userId, c.req.valid('param').walkId))
-  return c.json(projectWalk(walk, c.req.valid('json'), ownerPhotoAddress), 200)
+  const selection = c.req.valid('json')
+  checkOnWalk(walk, selection)
+  return c.json(projectWalk(walk, selection, ownerPhotoAddress), 200)
 })
