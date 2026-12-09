@@ -13,7 +13,7 @@ How a Feature issue becomes a merged pull request in Wandr. Six stages, each a s
 Throughout the stages, "the human" is you: the developer who runs the flow and owns the merge.
 
 ## How to use
-One job is one Feature issue. Each stage runs in a **new session**: the artifacts in the [job folder](#job-folder) are the handoff, and no stage needs another stage's conversation. Ship's session is the exception that stays alive: it watches the pull request, and the retro runs there.
+One job is one Feature issue. Each stage runs in a **new session**: the artifacts in the [job folder](#job-folder) are the handoff, and no stage needs another stage's conversation. Ship's session is the exception that stays alive: it watches the pull request. After the merge, retro, inbox and teardown each run in a new session from the main checkout.
 
 ```mermaid
 flowchart TB
@@ -42,11 +42,13 @@ flowchart TB
         Review --> Merge
     end
 
-    subgraph PostShip["🧹 Post-ship · in Ship's session"]
+    subgraph PostShip["🧹 Post-ship · runs on its own after the merge"]
         direction LR
-        Retro["/retro (external skill)"]
+        Retro["/wandr:retro #lt;n#gt;"]
+        Inbox["/wandr:inbox #lt;n#gt;"]
         Teardown["/wandr:teardown #lt;n#gt; --merged"]
-        Retro --> Teardown
+        Retro --> Inbox
+        Inbox --> Teardown
     end
 
     Pipeline -->|"PR ready for review"| Human
@@ -67,7 +69,7 @@ flowchart TB
     class Verify verify
     class Ship ship
     class Review,Merge human
-    class Retro,Teardown post
+    class Retro,Inbox,Teardown post
 
     style Pipeline fill:#f8fafc,stroke:#94a3b8,stroke-width:1px,color:#0f172a
     style Human fill:#fdf2f8,stroke:#f9a8d4,stroke-width:1px,color:#831843
@@ -82,8 +84,9 @@ flowchart TB
     linkStyle 6 stroke:#16a34a,stroke-width:2px
     linkStyle 7 stroke:#db2777,stroke-width:2px
     linkStyle 8 stroke:#64748b,stroke-width:2px
-    linkStyle 9 stroke:#16a34a,stroke-width:2px
-    linkStyle 10 stroke:#db2777,stroke-width:2px
+    linkStyle 9 stroke:#64748b,stroke-width:2px
+    linkStyle 10 stroke:#16a34a,stroke-width:2px
+    linkStyle 11 stroke:#db2777,stroke-width:2px
 ```
 
 **Where to look.** The first line of each artifact is its status, and it says what you need to do next. Two exceptions: Ship writes no artifact, so its status is the pull request on GitHub; and after Build's one-shot path, `todo.md` in `ready` (→ `/wandr:ship`) wins over the report's `fixes-needed`.
@@ -94,7 +97,9 @@ flowchart TB
 | Plan | `plan.md` | `needs-approval` |
 | Build | `todo.md` | `needs-you` |
 | Verify | `verification-report.md` | None: `fixes-needed` → `/wandr:build`, `passed` → `/wandr:ship` |
-| Ship | the pull request | `needs-you`, `ready-for-review`, `merged` |
+| Ship | the pull request | `needs-you`, `ready-for-review` |
+| Retro | `retro.md` | None: `done` → `/wandr:inbox` |
+| Inbox | `inbox-report.md` | None: `done` → `/wandr:teardown`; the report is your summary |
 
 Any other status means the agent is working, or names the next command.
 
@@ -105,17 +110,17 @@ Any other status means the agent is working, or names the next command.
 3. Decide whenever Build or Ship stops in `needs-you`.
 4. Review the pull request: read it, try the main flow, leave technical comments for Ship. What you'd rather take on later becomes an issue you file.
 5. Merge.
-6. Run the retro, triage the inbox and tear the job down.
+6. Read the closing summary. After the merge, retro, inbox and teardown run on their own (by hand: `/wandr:retro <n>`, `/wandr:inbox <n>`, `/wandr:teardown <n> --merged`), and you get one message with the issues the inbox filed.
 
 ## Rules across stages
 Commitments every stage honors.
 
 - **One job folder.** Every stage reads and writes the same [job folder](#job-folder), `.jobs/<n>-<slug>/`, through the `.jobs` symlink in the job's worktree. There is only one.
-- **The job folder doesn't survive the job.** It isn't pushed, so the spec, the plan and the reports die with the job; [teardown](#teardown) keeps only `job.json`, as a local record. What has to outlive it is an [ADR](#adrs), written and committed when the spec or the plan is approved, and the pull request.
+- **The job folder doesn't survive the job.** It isn't pushed, so the spec, the plan and the reports never leave the machine; [teardown](#teardown) leaves the folder as a local record. What has to outlive it is an [ADR](#adrs), written and committed when the spec or the plan is approved, and the pull request.
 - **Only Start creates branches and worktrees.** Build's task worktrees are the exception, and they live and die inside Build. They have no `.jobs` link: only Build's orchestrator writes the job folder.
 - **One stage per turn.** Each stage ends its turn naming the next command. Two stages never run in the same turn.
 - **Every commit that is not a merge goes through `commit-name`**, and follows [Conventional Commits 1.0.0](https://www.conventionalcommits.org/en/v1.0.0/). Merge commits keep git's default message.
-- **Any stage may write to the [inbox](#inbox).** It never blocks a stage, and a job folder isn't deleted while its inbox has `open` entries.
+- **Any stage may write to the [inbox](#inbox).** It never blocks a stage, and a job isn't closed while its inbox has `open` entries: after the merge, [inbox](#inbox-1) resolves every one.
 - **Verify judges, never fixes. Ship never merges.** The merge is always the human's.
 
 ## Stages
@@ -584,7 +589,7 @@ The status is the pull request's state on GitHub, plus `needs-you`, which Ship r
 | `draft` | Nothing while Ship fixes CI; once CI is green, run `/wandr:ship` again if Ship said the pull request stays a draft |
 | `needs-you` | Talk to Ship about the fix or the conflict it couldn't solve, and decide |
 | `ready-for-review` | Review the pull request (see [Where you step in](#how-to-use)) |
-| `merged` | Run `/retro`, triage the inbox, then `/wandr:teardown <n> --merged` |
+| `merged` | Nothing: [post-ship](#post-ship) runs `/wandr:retro <n>`, `/wandr:inbox <n>` and `/wandr:teardown <n> --merged` |
 
 **Re-entry.** When `job.json` already has a `pr`, or `gh` finds a pull request for the job's branch that a cut turn left unrecorded (Ship records it then), `/wandr:ship` opens no new pull request: it binds the existing one again and continues from its state. A draft with CI green is marked ready; a merged one names the post-ship steps; a closed one is the human's call.
 
@@ -592,31 +597,46 @@ The status is the pull request's state on GitHub, plus `needs-you`, which Ship r
 Merging, a review of its own, release, deploy and staged rollouts (Addy Osmani's `shipping-and-launch`[1]: feature flags, canaries, rollback plans), and the job's cleanup (that's [teardown](#teardown)).
 
 ### Post-ship
-Two steps after the human merges the pull request. They sit outside $F$: they improve the process, not the product.
+Three steps after the human merges the pull request, always in this order and each in a new session from the main checkout. They sit outside $F$: they improve the process, not the product. In the factory they run on their own once the merge is seen (see [The factory](#the-factory)); by hand, run them one after another.
 
 #### Retro
-Matt Pocock's `retro`[2], installed as is. Only the human invokes it, in Ship's session, **before** teardown: teardown deletes the job folder it reads.
+The `wandr:retro` skill, run as `/wandr:retro <n>`. It **always runs** on a merged job: teardown refuses `--merged` without it. Its method is Matt Pocock's `retro`[2], installed as is in `.claude/skills/retro/`; `wandr:retro` points it at the job and writes its candidates where they get acted on.
 
-- **Reads**: the transcripts of the job's sessions (one per stage), the repo's steering files (`CLAUDE.md`, standards, checks), the job's inbox and the pull request's comments.
-- **Returns**: improvement candidates ranked by severity, in chat: skills that could be written better, docs that were missing, rules that should become checks, friction in the flow.
-- The human turns the candidates they accept into issues. Retro writes nothing.
+- **Reads**: the transcripts of the job's sessions (a script lists them), the repo's steering files (`CLAUDE.md`, standards, checks), the job's inbox and verification report, and the pull request's reviews and CI.
+- **Writes**: at most five candidates, ranked by severity, as inbox entries `From: #<n> / retro` (`weak-spot` when the environment let a mistake through or cost time, `follow-up` otherwise), and `retro.md` with status `done`, one line per candidate linked to its entry. A script checks the links.
+- It changes nothing else: which candidates are worth doing is decided through the issues the inbox files.
+
+#### Inbox
+The `wandr:inbox` skill, run as `/wandr:inbox <n>`. It empties the job's [inbox](#inbox-1), retro candidates included: every `open` entry ends as exactly one of
+
+| The entry | Ends as |
+| --- | --- |
+| already resolved on the merged branch, or obsolete | `discarded`, with why |
+| covered by an open issue | `discarded` as `duplicate of #M`, with a comment on #M naming the job and the entry |
+| a `contradiction` or `weak-spot` | `promoted → #M`: a new issue with status Todo |
+| a `follow-up` | `promoted → #M`: a new issue with status Backlog |
+
+The agent decides which row each entry is (it checks the merged code before discarding, and reads a candidate issue before calling an entry its duplicate); a script in the skill folder does everything on GitHub and in the job folder: it picks the status from the entry's type, sets the issue's type, rewrites each entry as soon as its GitHub side is done and reuses an open issue with the same title, so a cut run is finished by running it again. Once nothing is `open`, it writes `inbox-report.md` (status `done`): the one summary the human gets when the job closes.
 
 #### Teardown
 Closes a job. It is the `wandr:teardown` skill of the local plugin, run as `/wandr:teardown <n> --merged` or `--abandoned`.
 
-The work is deterministic: a Python script in the skill folder does the cleanup, and the skill runs it, reads its output and reports what was removed and what was left. The script finds the main checkout itself, so it runs from there or from the job's worktree (Ship's session); the session ends its turn right after, since that folder is gone.
+The work is deterministic: a Python script in the skill folder does the cleanup, and the skill runs it, reads its output and reports what was removed and what was left. The script finds the main checkout itself, so it runs from there or from the job's worktree; the session ends its turn right after, since a worktree session's folder is gone.
 
-- **Refuses** while the inbox has `open` entries (the human triages them first), while the worktree has uncommitted changes, or when `job.json` already has `closed`.
-- `--merged` checks with `gh` that the pull request is merged, is for the job's branch, and merged the local branch's tip, before deleting anything. It asks the human whether they ran `/retro`, and stops unless they did.
+- **Refuses** while the inbox has `open` entries (run `/wandr:inbox` first), for `--merged` while `retro.md` isn't `done` (run `/wandr:retro` first), while the worktree has uncommitted changes, or when `job.json` already has `closed`.
+- `--merged` checks with `gh` that the pull request is merged, is for the job's branch, and merged the local branch's tip, before deleting anything.
 - `--abandoned` is for a job that dies without a pull request (e.g. a spec in `needs-split`), or whose pull request was closed without merging. The flag is the human's explicit decision.
-- **Removes** the worktree, the local and remote branch (when they exist) and the job folder **except `job.json`**, to which it adds `closed` (the date) and `outcome` (`merged` or `abandoned`). `.jobs/` keeps a local record of past jobs.
+- **Removes** the worktree and the local and remote branch (when they exist), and adds `closed` (the date) and `outcome` (`merged` or `abandoned`) to `job.json`. The job folder stays whole: `.jobs/` keeps a local record of past jobs.
 - **Re-entry.** `closed` is written last, and each check applies only while its object still exists, so a cut teardown is finished by running the same command again.
+
+#### The factory
+On the server, one Kanban card carries the whole job and a runner deduces the next stage from the job folder. Ship blocks the card at the merge gate (`ship · awaiting-merge`). A poller (a webhook once the server has a public URL) watches each pull request parked there: a merge unblocks the card, and the runner goes on with retro → inbox → teardown in one run; a red CI or a review that requests changes unblocks it with the failure as the answer, and ship runs again and comes back to the gate. Only teardown completes the card, with the inbox report as its summary, sent to the human as one message.
 
 ## Shared artifacts
 What more than one stage reads or writes.
 
 ### Job folder
-`.jobs/<n>-<slug>/`, where `<n>` is the issue number and `<slug>` the part of the branch name after `<n>-`. Start creates it in the main checkout; each worktree reaches it through the `.jobs` symlink. It holds `job.json`, `spec.md`, `plan.md`, `todo.md`, `inbox.md` and `verification-report.md`.
+`.jobs/<n>-<slug>/`, where `<n>` is the issue number and `<slug>` the part of the branch name after `<n>-`. Start creates it in the main checkout; each worktree reaches it through the `.jobs` symlink. It holds `job.json`, `spec.md`, `plan.md`, `todo.md`, `inbox.md`, `verification-report.md`, and after the merge `retro.md` and `inbox-report.md`.
 
 `.jobs` is ignored by git, without a trailing `/` so each worktree's symlink is ignored too: it never reaches GitHub.
 
@@ -642,9 +662,9 @@ Status: building
 Plan writes it with every box unticked and no status line. Build ticks a box when its task is done, and resumes from the first unticked task whose blockers are ticked. Once the plan is `ready`, `plan.md` is read-only: `todo.md` is the only thing that moves.
 
 ### Inbox
-`inbox.md` collects what has to be looked at outside the flow: what contradicts the spec, what was left weak, what should become new work. It never blocks a stage. The human triages it and decides what becomes a new issue.
+`inbox.md` collects what has to be looked at outside the flow: what contradicts the spec, what was left weak, what should become new work, and the retro's candidates. It never blocks a stage. After the merge, [`/wandr:inbox`](#inbox) resolves every entry into a discard, a comment on the open issue it duplicates, or a new issue.
 
-Entries are appended and never deleted; only the human changes their status, when triaging. Each entry:
+Entries are appended and never deleted; only `/wandr:inbox` changes their status, adding a `Resolution:` line. Each entry:
 
 ```markdown
 ### 1 · contradiction · open

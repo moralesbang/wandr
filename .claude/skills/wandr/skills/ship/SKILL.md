@@ -22,7 +22,7 @@ Run from the job's worktree. A headless run (`claude -p`) has nobody to watch th
    | --- | --- |
    | none | 3 |
    | open (draft or ready for review) | 6 |
-   | merged | report it and the next step: `/retro`, then `/wandr:teardown <n> --merged`; stop |
+   | merged | report it and the next steps: `/wandr:retro <n>`, `/wandr:inbox <n>`, then `/wandr:teardown <n> --merged`; stop |
    | closed, not merged | report it and stop: reopening it, or closing the job with `/wandr:teardown <n> --abandoned`, is the human's call |
 
    Done when the state sends you to a step.
@@ -75,4 +75,4 @@ Run from the job's worktree. A headless run (`claude -p`) has nobody to watch th
 
    When the subagent can't solve it, report `needs-you` with what it tried, and stop. Done when every failure is fixed or reported, and every comment has its outcome; then go to 7.
 
-9. **Stop.** End the turn naming what is next: the human reviews the pull request (or waits for CI, as step 7 said). Ship never merges; once the human has merged, `/retro` runs in this session, then `/wandr:teardown <n> --merged`.
+9. **Stop.** End the turn naming what is next: the human reviews the pull request (or waits for CI, as step 7 said). Ship never merges; once the human has merged, `/wandr:retro <n>`, `/wandr:inbox <n>` and `/wandr:teardown <n> --merged` close the job, in that order (the factory runs them on its own).

@@ -14,7 +14,9 @@ From a job's worktree, `python3 .claude/skills/wandr/scripts/job.py` prints the 
 | `spec.md` | Spec |
 | `plan.md`, `todo.md` | Plan; Build ticks `todo.md` |
 | `verification-report.md` | Verify |
-| `inbox.md` | Any stage |
+| `inbox.md` | Any stage; Inbox resolves its entries |
+| `retro.md` | Retro |
+| `inbox-report.md` | Inbox: the summary the human gets when the job closes |
 
 ## `job.json`
 
@@ -26,7 +28,7 @@ It says where the job is and what it is about, never a stage's state: that lives
 
 ## Status line
 
-The first line of `spec.md`, `plan.md` and `verification-report.md` is its status, which tells the human what to do next. `todo.md` gets one only when Build starts; Plan writes it without one.
+The first line of `spec.md`, `plan.md`, `verification-report.md`, `retro.md` and `inbox-report.md` is its status, which tells the human what to do next. `todo.md` gets one only when Build starts; Plan writes it without one.
 
 ```markdown
 Status: needs-approval · Issue: [moralesbang/wandr#42](https://github.com/moralesbang/wandr/issues/42)
@@ -42,7 +44,7 @@ Write the status before the work it announces, so a cut turn still shows where t
 
 ## Inbox
 
-`inbox.md` collects what needs the human outside the flow. Append entries, numbered from 1; the human alone changes their status.
+`inbox.md` collects what is found outside the flow. Append entries, numbered from 1. Only `/wandr:inbox` changes their status, after the merge: every `open` entry ends `discarded` or `promoted → #M`, with a `Resolution:` line, and teardown refuses while one is `open`.
 
 ```markdown
 ### 1 · contradiction · open
@@ -54,3 +56,13 @@ Write the status before the work it announces, so a cut turn still shows where t
 - **Type**: `contradiction` (clashes with the spec), `weak-spot` (left weak), `follow-up` (new work).
 - **Status**: `open`, `promoted → #M`, `discarded`.
 - **Meanwhile**: what the stage did instead, when it went on.
+- **Resolution**: added by Inbox: why it was discarded, the open issue it duplicates (`duplicate of #M`), or where its new issue landed (`#M in Todo`).
+
+Retro adds its candidates as entries `From: #<n> / retro`. Inbox resolves every open entry the same way:
+
+| The entry | Ends as |
+| --- | --- |
+| already resolved on the merged branch, or obsolete | `discarded` |
+| covered by an open issue | `discarded`, `duplicate of #M`, with a comment on #M |
+| a `contradiction` or `weak-spot` | `promoted → #M`, a new issue in Todo |
+| a `follow-up` | `promoted → #M`, a new issue in Backlog |
