@@ -93,9 +93,10 @@ Every journal read and write takes the signed-in user's ID and filters by it in 
 
 ### 5.2 The public projection
 
-- **One function builds what a link shows:** `projectWalk(walk, selection)`, from the walk as it is now. The shared page applies it to a link's stored selection; the Share preview applies it to a selection not yet saved. Both render the same component, so the preview is the shared page (U5).
+- **One function builds what a link shows:** `projectWalk(walk, selection, photoAddress)`, from the walk as it is now. `photoAddress(photoId, index)` gives the address of a selected find's photo, where `index` is the find's position among the selected finds; it is the only thing the two callers do differently. The shared page applies it to a link's stored selection; the Share preview applies it to a selection not yet saved. Both render the same component, so the preview is the shared page (U5).
 - **Its output passes through `PublicWalk.parse()`**, the allowlist written as a zod schema: the walk's title and date; each selected find's position, note and photo address; the route points within the stretch. Zod drops any key the schema doesn't declare, so a query that reads too much still can't send it.
-- **No ID leaves through it.** Finds are listed in order and their photos are addressed by that position on the link (`/api/shared/:token/finds/:index/photo`), never by a find, photo, walk or user ID.
+- **No ID leaves through a link.** Finds are listed in order and their photos are addressed by that position on the link (`/api/shared/:token/finds/:index/photo`), never by a find, photo, walk or user ID.
+- **The preview is the one exception.** It reaches only the walker, who already gets these IDs by loading the walk, so its photo addresses are the owner's photo route (`/api/photos/:photoId?size=display`). The photo ID inside that address is the only ID in the preview.
 - **The shared routes read only through it.** They never query a walk, its finds or its route directly.
 
 ### 5.3 The stretch rules are written once
