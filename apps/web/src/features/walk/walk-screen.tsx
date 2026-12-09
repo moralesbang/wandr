@@ -74,10 +74,7 @@ export const WalkScreen = () => {
           </Button>
         )}
         {editor.tool === 'route' && (
-          <ClearRouteDialog
-            disabled={routeEditor.route.length === 0}
-            onClear={routeEditor.clear}
-          />
+          <ClearRouteDialog disabled={routeEditor.route.length === 0} onClear={routeEditor.clear} />
         )}
         {saveError && <SaveFailedAlert onRetry={() => saveRoute(routeEditor.route)} />}
         {opening.asks && !answered && (

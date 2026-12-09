@@ -137,9 +137,7 @@ test.describe('saving the route', () => {
     await page.reload()
     await expect(point(page, 4)).toBeVisible({ timeout: MAP_LOADS })
     const afterAppend = await routeOnServer(page, walkId)
-    expect(afterAppend.slice(0, 3).map(({ lat, lng }) => ({ lat, lng }))).toEqual(
-      SEEDED_FAR_APART,
-    )
+    expect(afterAppend.slice(0, 3).map(({ lat, lng }) => ({ lat, lng }))).toEqual(SEEDED_FAR_APART)
 
     await pickTool(page, 'Route')
     const from = await centerOf(point(page, 2))
@@ -333,7 +331,7 @@ test.describe('clearing the route', () => {
     const dialog = page.getByRole('alertdialog')
 
     await clear.click()
-    await expect(dialog).toContainText("Clear the route?")
+    await expect(dialog).toContainText('Clear the route?')
     await expect(dialog).toContainText("Its points can't be brought back.")
     const buttons = dialog.getByRole('button')
     await expect(buttons).toHaveText(['Cancel', 'Clear route'])
