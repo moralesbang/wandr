@@ -1,7 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { api, unwrap } from '../client'
-import { walkQueries } from '../walks/queries'
-import { cacheWalkWhileSignedIn, walkMutationScope } from '../walks/walk-cache.utils'
+import { walkMutationScope, writeFindMutationWalk } from '../walks/walk-cache.utils'
 import type { CreateFindInput } from './use-create-find.types'
 
 export const useCreateFind = (walkId: string) => {
@@ -32,11 +31,7 @@ export const useCreateFind = (walkId: string) => {
         }),
       )
     },
-    onSuccess: async ({ walk }) => {
-      await queryClient.cancelQueries({ queryKey: walkQueries.detail(walkId).queryKey })
-      cacheWalkWhileSignedIn(queryClient, walk)
-      return queryClient.invalidateQueries({ queryKey: walkQueries.list().queryKey })
-    },
+    onSuccess: ({ walk }) => writeFindMutationWalk(queryClient, walk),
   })
   return { createFind: mutate, isCreating: isPending, error, resetCreate: reset, input: variables }
 }

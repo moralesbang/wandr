@@ -2,6 +2,7 @@ import { NoteOrPhotoMessage } from '@wandr/contract'
 import { useId, useRef } from 'react'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
+import { Skeleton } from '@/components/ui/skeleton'
 import { FieldDescription } from '@/components/ui/field'
 import { photoAccept, photoHint } from './find-photo.constants'
 import type { FindPhotoProps } from './find-photo.types'
@@ -32,7 +33,12 @@ export const FindPhoto = ({ state, savedUrl, onPick, remove, disabled }: FindPho
           if (picked) onPick(picked)
         }}
       />
-      {photoUrl && (
+      {state.kind === 'preparing' && (
+        <div role="status" aria-label="Loading">
+          <Skeleton className="h-48 w-full" />
+        </div>
+      )}
+      {photoUrl && state.kind !== 'preparing' && (
         <div className="relative overflow-hidden rounded-md bg-muted">
           <img
             src={photoUrl}
@@ -74,9 +80,6 @@ export const FindPhoto = ({ state, savedUrl, onPick, remove, disabled }: FindPho
       {!hasPhoto && <FieldDescription id={hintId}>{photoHint}</FieldDescription>}
       {remove?.kind === 'blocked' && (
         <FieldDescription id={removeHintId}>{NoteOrPhotoMessage}</FieldDescription>
-      )}
-      {state.kind === 'preparing' && (
-        <FieldDescription role="status">Preparing photo…</FieldDescription>
       )}
       {state.kind === 'invalid' && (
         <Alert variant="destructive">

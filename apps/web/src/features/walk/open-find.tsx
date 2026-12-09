@@ -1,14 +1,15 @@
 import { useEffect, useRef, useState } from 'react'
 import { ownerPhotoUrl } from '@/api/finds/owner-photo-url.utils'
-import { useChangeFindPhoto } from '@/api/finds/use-change-find-photo'
+import { useRemoveFindPhoto } from '@/api/finds/use-remove-find-photo'
 import { useUpdateFind } from '@/api/finds/use-update-find'
-import { Alert, AlertDescription } from '@/components/ui/alert'
+import { useUploadFindPhoto } from '@/api/finds/use-upload-find-photo'
 import { Button } from '@/components/ui/button'
 import { DeleteFindDialog } from './delete-find-dialog'
 import { FindForm } from './find-form'
 import { FindPhoto } from './find-photo'
 import type { FindPhotoState } from './photo-selection.types'
 import type { OpenFindProps } from './open-find.types'
+import { SaveFailedAlert } from './save-failed-alert'
 import { useOpener } from './use-opener'
 import { usePhotoSelection } from './use-photo-selection'
 
@@ -22,18 +23,46 @@ export const OpenFind = ({ walkId, find, draftNote, onClose }: OpenFindProps) =>
   const editButton = useRef<HTMLButtonElement>(null)
   const edited = useRef(false)
   const { updateFind, isUpdating, error, resetUpdate } = useUpdateFind(walkId, find.id)
-  const { changePhoto, status, change, resetChange } = useChangeFindPhoto(walkId, find.id)
+  const {
+    uploadFindPhoto,
+    isUploading,
+    error: uploadError,
+    resetUpload,
+  } = useUploadFindPhoto(walkId, find.id)
+  const {
+    removeFindPhoto,
+    isRemoving,
+    error: removeError,
+    resetRemove,
+  } = useRemoveFindPhoto(walkId, find.id)
+  const [lastAction, setLastAction] = useState<
+    { kind: 'upload'; photo: File } | { kind: 'remove' } | null
+  >(null)
   const { selection, pick, clear } = usePhotoSelection()
-  const photoBusy = status === 'pending'
-  const sendPhoto = (photo: File) => changePhoto({ kind: 'upload', photo }, { onSuccess: clear })
+  const photoBusy = isUploading || isRemoving
+  const sendPhoto = (photo: File) => {
+    resetRemove()
+    setLastAction({ kind: 'upload', photo })
+    uploadFindPhoto(photo, { onSuccess: clear })
+  }
+  const removePhoto = () => {
+    resetUpload()
+    setLastAction({ kind: 'remove' })
+    removeFindPhoto(undefined, { onSuccess: clear })
+  }
   const hasNote = Boolean(find.note?.trim())
   const hasPhoto = find.photoId !== null
 
   let photoState: FindPhotoState = selection
-  if (selection.kind === 'selected' && change?.kind === 'upload') {
-    if (photoBusy) photoState = { kind: 'uploading', url: selection.url }
-    else if (status === 'error') {
-      photoState = { kind: 'failed', url: selection.url, retry: () => sendPhoto(change.photo) }
+  if (selection.kind === 'selected' && lastAction?.kind === 'upload') {
+    const { photo } = lastAction
+    if (isUploading) photoState = { kind: 'uploading', url: selection.url }
+    else if (uploadError) {
+      photoState = {
+        kind: 'failed',
+        url: selection.url,
+        retry: () => sendPhoto(photo),
+      }
     }
   }
 
@@ -94,7 +123,8 @@ export const OpenFind = ({ walkId, find, draftNote, onClose }: OpenFindProps) =>
         state={photoState}
         disabled={isUpdating || photoBusy}
         onPick={async (file) => {
-          resetChange()
+          resetUpload()
+          resetRemove()
           const photo = await pick(file)
           if (photo) sendPhoto(photo)
         }}
@@ -103,17 +133,13 @@ export const OpenFind = ({ walkId, find, draftNote, onClose }: OpenFindProps) =>
             ? hasNote && !noteEditor?.blank
               ? {
                   kind: 'allowed',
-                  onRemove: () => changePhoto({ kind: 'remove' }, { onSuccess: clear }),
+                  onRemove: removePhoto,
                 }
               : { kind: 'blocked' }
             : undefined
         }
       />
-      {change?.kind === 'remove' && status === 'error' && (
-        <Alert variant="destructive">
-          <AlertDescription className="text-current">Couldn't remove the photo.</AlertDescription>
-        </Alert>
-      )}
+      {lastAction?.kind === 'remove' && removeError && <SaveFailedAlert onRetry={removePhoto} />}
       {!editing && (
         <div className="flex gap-2">
           <Button

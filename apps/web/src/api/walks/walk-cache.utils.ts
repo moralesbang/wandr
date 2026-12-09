@@ -10,3 +10,9 @@ export const cacheWalkWhileSignedIn = (queryClient: QueryClient, walk: Walk) => 
     queryClient.setQueryData(walkQueries.detail(walk.id).queryKey, walk)
   }
 }
+
+export const writeFindMutationWalk = async (queryClient: QueryClient, walk: Walk) => {
+  await queryClient.cancelQueries({ queryKey: walkQueries.detail(walk.id).queryKey })
+  cacheWalkWhileSignedIn(queryClient, walk)
+  return queryClient.invalidateQueries({ queryKey: walkQueries.list().queryKey })
+}

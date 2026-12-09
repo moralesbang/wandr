@@ -12,7 +12,7 @@ const isHeic = (bytes: Uint8Array) => {
   return [header.slice(8, 12), ...compatible].some((brand) => heicBrand.test(brand))
 }
 
-const convertHeic = async (file: File) => {
+export const decodeHeicToJpeg = async (file: File): Promise<Blob | null> => {
   const url = URL.createObjectURL(new Blob([file], { type: 'image/heic' }))
   try {
     const image = new Image()
@@ -28,14 +28,22 @@ const convertHeic = async (file: File) => {
     const jpeg = await new Promise<Blob | null>((resolve) =>
       canvas.toBlob(resolve, 'image/jpeg', 0.9),
     )
-    if (jpeg?.type !== 'image/jpeg') return null
-    return new File([jpeg], file.name.replace(/(?:\.[^.]+)?$/, '.jpg'), { type: jpeg.type })
+    return jpeg?.type === 'image/jpeg' ? jpeg : null
   } finally {
     URL.revokeObjectURL(url)
   }
 }
 
-export const preparePhoto = async (original: File): Promise<PreparedPhoto> => {
+const convertHeic = async (file: File, decode: (file: File) => Promise<Blob | null>) => {
+  const jpeg = await decode(file)
+  if (jpeg?.type !== 'image/jpeg') return null
+  return new File([jpeg], file.name.replace(/(?:\.[^.]+)?$/, '.jpg'), { type: jpeg.type })
+}
+
+export const preparePhoto = async (
+  original: File,
+  decode: (file: File) => Promise<Blob | null> = decodeHeicToJpeg,
+): Promise<PreparedPhoto> => {
   if (original.size > PhotoMaxBytes) return { kind: 'invalid', message: tooBig }
   try {
     const header = new Uint8Array(await original.slice(0, 64).arrayBuffer())
@@ -45,7 +53,7 @@ export const preparePhoto = async (original: File): Promise<PreparedPhoto> => {
         ? original
         : new File([original], original.name, { type })
       : isHeic(header)
-        ? await convertHeic(original)
+        ? await convertHeic(original, decode)
         : null
     if (!file) return { kind: 'invalid', message: invalidType }
     if (file.size > PhotoMaxBytes) return { kind: 'invalid', message: tooBig }
