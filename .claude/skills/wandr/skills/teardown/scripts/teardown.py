@@ -7,13 +7,14 @@ Usage:
 
 Runs from anywhere in the repository: it resolves the main checkout itself.
 
-Refuses while the worktree has uncommitted changes, when the job is already closed, and:
-  --merged     unless job.json has a `pr` that gh reports MERGED, whose head is the job's branch and whose head
-               commit is the local branch's tip.
+Refuses while inbox.md has an `open` entry (run /wandr:inbox first), while the worktree has uncommitted changes,
+when the job is already closed, and:
+  --merged     unless retro.md's status is `done` (run /wandr:retro first), and unless job.json has a `pr` that gh
+               reports MERGED, whose head is the job's branch and whose head commit is the local branch's tip.
   --abandoned  when job.json has a `pr` that is not CLOSED.
 
 `run` removes, in order: the worktree, the local branch, the remote branch. It writes nothing in the job folder
-but `closed` and `outcome` in job.json; inbox.md stays for the human to triage whenever they choose.
+but `closed` and `outcome` in job.json; the folder stays whole as the job's record.
 Each check applies only while its object exists, so a cut run can be run again to finish.
 
 Prints the details, then `ok` as the last line, on success. Prints `refused: <reason>` or `failed: <reason>` and
@@ -21,12 +22,14 @@ exits 1 otherwise.
 """
 
 import json
+import re
 import subprocess
 import sys
 from datetime import date
 from pathlib import Path
 
 REMOTE = "origin"
+OPEN_ENTRY = re.compile(r"^### (\d+) · [\w-]+ · open\s*$", re.M)
 
 
 def run(*args, cwd=None):
@@ -91,6 +94,13 @@ def validate(issue, outcome):
     job_dir, job = find_job(root, issue)
     if "closed" in job:
         stop("refused", f"#{issue} was already closed on {job['closed']} ({job.get('outcome')})")
+    inbox = job_dir / "inbox.md"
+    left = OPEN_ENTRY.findall(inbox.read_text()) if inbox.exists() else []
+    if left:
+        stop("refused", f"inbox.md has open entries ({', '.join(left)}); run /wandr:inbox {issue} first")
+    retro = job_dir / "retro.md"
+    if outcome == "merged" and not (retro.exists() and retro.read_text().startswith("Status: done")):
+        stop("refused", f"#{issue} has no retro (retro.md in done); run /wandr:retro {issue} first")
 
     branch = job["branch"]
     worktree = Path(job["worktree"])
