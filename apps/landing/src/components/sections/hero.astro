@@ -80,9 +80,9 @@ const posters = [
           </div>
           <div class="hero-meta">
             <p class="hero-byline">
-              {copy.byline.before}<a href="#maker">{copy.byline.name}</a>{copy.byline.after}
+              {copy.byline.before}<a href="#maker">{copy.byline.name}</a>
             </p>
-            <p class="hero-status overline"><span class="hero-dot" aria-hidden="true"></span>{copy.status}</p>
+            <p>{copy.status}</p>
           </div>
         </Surface>
 
@@ -92,15 +92,15 @@ const posters = [
               <WalkMap locale={locale} finds={3} route="full" markerScale={1.23} />
             </div>
             <WalkMapTitle locale={locale} count={3} />
+            <p class="overline hero-note">{copy.sampleNote}</p>
           </div>
-          <p class="overline hero-note">{copy.sampleNote}</p>
         </div>
       </div>
 
       <div class="hero-foot">
         <p class="overline hero-caption">{copy.caption}</p>
         <a class="overline hero-cue" href="#how-it-works">
-          {copy.cueDesktop}
+          {copy.cue}
           <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M12 5v14M19 12l-7 7-7-7"></path>
           </svg>
@@ -108,8 +108,6 @@ const posters = [
       </div>
     </div>
   </div>
-
-  <a class="overline hero-bar" href="#how-it-works"><span class="hero-bar-number">02</span>{copy.cueMobile}</a>
 </section>
 
 <script>
@@ -132,7 +130,7 @@ const posters = [
     display: flex;
     flex-direction: column;
     justify-content: flex-end;
-    min-height: max(560px, calc(100svh - 56px));
+    min-height: max(560px, 100svh);
     overflow: hidden;
     padding-top: 80px;
   }
@@ -210,13 +208,12 @@ const posters = [
   .hero :global(.hero-card) {
     display: flex;
     flex-direction: column;
-    gap: 14px;
+    gap: var(--space-4);
     width: 100%;
-    padding: 24px 20px 12px;
+    padding: 24px 20px 20px;
   }
 
   .hero-card h1 {
-    text-wrap: wrap;
     font-family: var(--font-serif);
     font-weight: 600;
     font-size: 30px;
@@ -225,8 +222,9 @@ const posters = [
     font-variation-settings: 'opsz' 48;
   }
 
-  .hero :global(.hero-card .overline) {
-    color: var(--muted-foreground);
+  .hero :global(.hero-card .overline),
+  .hero-meta {
+    color: color-mix(in srgb, var(--muted-foreground) 70%, var(--foreground));
   }
 
   .hero-lede {
@@ -265,37 +263,18 @@ const posters = [
   .hero-meta {
     display: flex;
     flex-direction: column;
-    padding-top: 10px;
+    gap: var(--space-1);
+    padding-top: var(--space-3);
     border-top: 1px solid var(--border);
-    color: var(--muted-foreground);
-  }
-
-  .hero-byline {
-    font-size: 14px;
-    line-height: 20px;
+    font: var(--text-small);
   }
 
   .hero-byline a {
-    color: var(--foreground);
-    text-underline-offset: 4px;
-  }
-
-  .hero-status {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-2);
-    min-height: 36px;
-  }
-
-  .hero-dot {
-    width: 8px;
-    height: 8px;
-    border-radius: 50%;
-    background: var(--primary);
+    white-space: nowrap;
   }
 
   .hero-walk,
-  .hero-foot {
+  .hero-caption {
     display: none;
   }
 
@@ -313,45 +292,47 @@ const posters = [
   .walk-frame {
     position: relative;
     aspect-ratio: 324 / 220;
-    border-radius: var(--radius-md);
+    border-radius: var(--radius-xs);
     overflow: hidden;
     outline: 1px solid var(--border);
   }
 
   .walk-card :global(.walk-map-title) {
-    padding: 12px 8px 4px;
+    padding: 12px 8px 0;
   }
 
   .hero-note {
-    margin-top: var(--space-2);
-    text-align: center;
-    color: var(--muted-foreground);
-    text-shadow: 0 1px 2px color-mix(in srgb, var(--background) 60%, transparent);
+    padding: 4px 8px;
   }
 
-  .hero-bar {
+  .hero-foot {
     display: flex;
     align-items: center;
-    min-height: 56px;
-    padding-inline: var(--space-4);
-    border-top: 1px solid var(--border);
-    background: var(--background);
-    color: var(--muted-foreground);
+    justify-content: center;
+    margin-top: var(--space-3);
+  }
+
+  .hero-caption,
+  .hero-cue {
+    color: var(--foreground);
+    text-shadow: 0 1px 2px var(--background);
+  }
+
+  .hero-cue {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-height: var(--size-touch);
     text-decoration: none;
   }
 
-  .hero-bar-number {
-    margin-right: 10px;
-    opacity: 0.72;
-  }
-
-  .hero-bar:hover {
-    color: var(--foreground);
+  .hero-cue:hover {
+    text-decoration: underline;
   }
 
   @media (min-width: 48em) {
     .hero-stage {
-      min-height: clamp(680px, calc(100svh - 56px), 1000px);
+      min-height: clamp(680px, 100svh, 1000px);
       padding-top: 96px;
     }
 
@@ -397,7 +378,7 @@ const posters = [
     .hero :global(.hero-card) {
       max-width: 560px;
       gap: 20px;
-      padding: 40px 40px 28px;
+      padding: 40px 40px 32px;
     }
 
     .hero-card h1 {
@@ -423,28 +404,16 @@ const posters = [
 
     .hero-meta {
       flex-direction: row;
-      align-items: center;
+      flex-wrap: wrap;
       justify-content: space-between;
-      gap: var(--space-4);
-      padding-top: 12px;
-    }
-
-    .hero-status {
-      min-height: var(--size-touch);
-    }
-
-    .hero-dot {
-      box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 18%, transparent);
+      column-gap: var(--space-4);
+      padding-top: var(--space-4);
     }
   }
 
   @media (min-width: 64em) {
     .hero-stage {
       min-height: clamp(720px, 100svh, 1000px);
-    }
-
-    .hero-bar {
-      display: none;
     }
 
     .hero-card h1 {
@@ -460,28 +429,12 @@ const posters = [
     }
 
     .hero-foot {
-      display: flex;
-      align-items: center;
       justify-content: space-between;
       margin-top: var(--space-4);
     }
 
-    .hero-caption,
-    .hero-cue {
-      color: var(--muted-foreground);
-      text-shadow: 0 1px 2px color-mix(in srgb, var(--background) 60%, transparent);
-    }
-
-    .hero-cue {
-      display: inline-flex;
-      align-items: center;
-      gap: var(--space-2);
-      min-height: var(--size-touch);
-      text-decoration: none;
-    }
-
-    .hero-cue:hover {
-      color: var(--foreground);
+    .hero-caption {
+      display: block;
     }
   }
 </style>

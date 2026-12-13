@@ -50,8 +50,9 @@ const style = markerScale ? `--walk-map-marker-scale: ${markerScale}` : undefine
   aria-label={label}
   aria-hidden={label ? undefined : 'true'}
 >
-  <svg viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice" focusable="false">
-    <rect x="-40" y="-40" width="480" height="380" fill="var(--map-land)"></rect>
+  <!-- Leave room above the last stop for the full pin at the largest marker scale. -->
+  <svg viewBox="0 -16 400 272" focusable="false">
+    <rect x="-80" y="-120" width="560" height="480" fill="var(--map-land)"></rect>
     <path d="M-40 300 C 80 284, 220 314, 440 286 L440 340 L-40 340 Z" fill="var(--map-water)"
     ></path>
     {
@@ -78,22 +79,22 @@ const style = markerScale ? `--walk-map-marker-scale: ${markerScale}` : undefine
     }
     {
       verticalRoads.map((x) => (
-        <path d={`M${x} -40V340`} stroke="var(--map-road-casing)" stroke-width="13" />
+        <path d={`M${x} -120V340`} stroke="var(--map-road-casing)" stroke-width="13" />
       ))
     }
     {
       horizontalRoads.map((y) => (
-        <path d={`M-40 ${y}H440`} stroke="var(--map-road-casing)" stroke-width="13" />
+        <path d={`M-80 ${y}H480`} stroke="var(--map-road-casing)" stroke-width="13" />
       ))
     }
     {
       verticalRoads.map((x) => (
-        <path d={`M${x} -40V340`} stroke="var(--map-road)" stroke-width="10" />
+        <path d={`M${x} -120V340`} stroke="var(--map-road)" stroke-width="10" />
       ))
     }
     {
       horizontalRoads.map((y) => (
-        <path d={`M-40 ${y}H440`} stroke="var(--map-road)" stroke-width="10" />
+        <path d={`M-80 ${y}H480`} stroke="var(--map-road)" stroke-width="10" />
       ))
     }
     <g class="walk-map-labels">

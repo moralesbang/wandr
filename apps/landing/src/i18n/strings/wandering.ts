@@ -14,7 +14,7 @@ export type WanderingStrings = {
 export const wanderingStrings = {
   en: {
     eyebrow: 'Made for wandering',
-    title: 'Not every walk needs a destination.',
+    title: 'Not every walk needs a destination',
     paragraphs: [
       'Wandr doesn’t count your steps, your pace or your streaks. There are no leaderboards, likes or followers. A walk doesn’t have to be an achievement to be worth keeping.',
       'It doesn’t follow you around either. Wandr keeps the walk you choose to remember, after the fact. It never records where you go, and your location is never stored.',
@@ -32,7 +32,7 @@ export const wanderingStrings = {
   },
   es: {
     eyebrow: 'Hecho para vagar',
-    title: 'No toda caminata necesita un destino.',
+    title: 'No toda caminata necesita un destino',
     paragraphs: [
       'Wandr no cuenta tus pasos, tu ritmo ni tus rachas. No hay rankings, “me gusta” ni seguidores. Una caminata no tiene que ser un logro para que valga la pena guardarla.',
       'Tampoco te sigue. Wandr guarda la caminata que eliges recordar, después de hacerla. Nunca registra por dónde andas, y tu ubicación nunca se guarda.',

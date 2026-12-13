@@ -21,7 +21,7 @@ export type ClosingStrings = {
 export const closingStrings = {
   en: {
     eyebrow: 'See you out there',
-    title: 'The walk goes on.',
+    title: 'The walk goes on',
     lede: 'Somewhere a street is drying after the rain. When you find something worth keeping, Wandr will be here.',
     cta: 'Try Wandr',
     github: 'Follow the build on GitHub',
@@ -56,7 +56,7 @@ export const closingStrings = {
   },
   es: {
     eyebrow: 'Nos vemos por ahí',
-    title: 'La caminata continúa.',
+    title: 'La caminata continúa',
     lede: 'En algún lugar una calle se está secando después de la lluvia. Cuando encuentres algo que valga la pena guardar, Wandr estará aquí.',
     cta: 'Prueba Wandr',
     github: 'Sigue la construcción en GitHub',
