@@ -565,10 +565,8 @@ const prints = [
 
   .status-item {
     display: grid;
-    grid-template-columns: 8.5em minmax(0, 1fr);
-    gap: 12px;
-    align-items: baseline;
-    padding: 10px 0;
+    gap: var(--space-1);
+    padding-block: var(--space-3);
     border-bottom: 1px solid var(--border);
   }
 
@@ -595,8 +593,19 @@ const prints = [
     background: currentColor;
   }
 
-  :global(html:lang(es-419)) .status-item {
-    grid-template-columns: 11em minmax(0, 1fr);
+  @media (min-width: 32em) {
+    .status-list {
+      display: grid;
+      grid-template-columns: max-content minmax(0, 1fr);
+      column-gap: var(--space-6);
+    }
+
+    .status-item {
+      grid-column: 1 / -1;
+      grid-template-columns: subgrid;
+      column-gap: inherit;
+      align-items: baseline;
+    }
   }
 
   .status-text {
@@ -734,10 +743,6 @@ const prints = [
       gap: 56px;
       margin-top: 72px;
       padding-top: 24px;
-    }
-
-    .status-item {
-      grid-template-columns: 9.5em minmax(0, 1fr);
     }
   }
 </style>

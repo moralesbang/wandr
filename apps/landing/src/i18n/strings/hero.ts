@@ -10,8 +10,7 @@ export type HeroStrings = {
   status: string
   caption: string
   sampleNote: string
-  cueDesktop: string
-  cueMobile: string
+  cue: string
 }
 
 export const heroStrings = {
@@ -25,8 +24,7 @@ export const heroStrings = {
     status: 'Building in public',
     caption: 'Imagined after San Telmo, Buenos Aires',
     sampleNote: 'Sample walk · illustration',
-    cueDesktop: 'Take a walk through the page',
-    cueMobile: 'How it works',
+    cue: 'Take a walk through the page',
   },
   es: {
     overline: 'Un diario de mapas para caminar',
@@ -38,7 +36,6 @@ export const heroStrings = {
     status: 'En desarrollo abierto',
     caption: 'Imaginado a partir de San Telmo, Buenos Aires',
     sampleNote: 'Caminata de ejemplo · ilustración',
-    cueDesktop: 'Da un paseo por la página',
-    cueMobile: 'Cómo funciona',
+    cue: 'Da un paseo por la página',
   },
 } satisfies Record<Locale, HeroStrings>
