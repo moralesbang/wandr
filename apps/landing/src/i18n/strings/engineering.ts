@@ -50,7 +50,7 @@ export const engineeringLinks = {
 export const engineeringStrings = {
   en: {
     eyebrow: 'Under the hood',
-    title: 'A small app. Thoughtful engineering.',
+    title: 'A small app. Thoughtful engineering',
     intro:
       'One person, six build days and an AI agent, so every decision is written down: what it costs, what it gives up, and when to revisit it. A few of them:',
     labels: { problem: 'The problem', choice: 'The choice', tradeoff: 'The trade-off' },
@@ -110,7 +110,7 @@ export const engineeringStrings = {
   },
   es: {
     eyebrow: 'Bajo el capó',
-    title: 'Una app pequeña. Ingeniería cuidadosa.',
+    title: 'Una app pequeña. Ingeniería cuidadosa',
     intro:
       'Una persona, seis días de construcción y un agente de IA, así que cada decisión queda por escrito: lo que cuesta, a qué renuncia y cuándo revisarla. Algunas de ellas:',
     labels: { problem: 'El problema', choice: 'La decisión', tradeoff: 'La contrapartida' },

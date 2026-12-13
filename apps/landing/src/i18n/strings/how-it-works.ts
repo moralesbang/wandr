@@ -27,23 +27,23 @@ export type HowItWorksStrings = {
 export const howItWorksStrings = {
   en: {
     eyebrow: 'How it works',
-    title: 'A walk, kept.',
+    title: 'A walk, kept',
     intro:
       'You walk, you notice, and later you keep it. Wandr is for after the walk, when you want to remember where that thing was.',
     steps: [
       {
         label: 'Notice',
-        title: 'Something catches your eye.',
+        title: 'Something catches your eye',
         body: 'A green door, a bookshop still lit after the rain. You don’t need to stop for long.',
       },
       {
         label: 'Keep',
-        title: 'Give it a place on your map.',
+        title: 'Give it a place on your map',
         body: 'Back home, drop a find where it was and write a line about it. One find is already a whole walk.',
       },
       {
         label: 'Revisit',
-        title: 'Find your way back.',
+        title: 'Find your way back',
         body: 'Draw the way you went, roughly, and come back to it weeks later from your laptop or your phone.',
       },
     ],
@@ -77,23 +77,23 @@ export const howItWorksStrings = {
   },
   es: {
     eyebrow: 'Cómo funciona',
-    title: 'Una caminata, guardada.',
+    title: 'Una caminata, guardada',
     intro:
       'Caminas, te fijas en algo y después lo guardas. Wandr es para después de la caminata, cuando quieres recordar dónde estaba esa cosa.',
     steps: [
       {
         label: 'Notar',
-        title: 'Algo te llama la atención.',
+        title: 'Algo te llama la atención',
         body: 'Una puerta verde, una librería todavía iluminada después de la lluvia. No necesitas detenerte mucho.',
       },
       {
         label: 'Guardar',
-        title: 'Dale un lugar en tu mapa.',
+        title: 'Dale un lugar en tu mapa',
         body: 'De vuelta en casa, deja un hallazgo donde estaba y escribe una línea sobre él. Un solo hallazgo ya es una caminata entera.',
       },
       {
         label: 'Volver',
-        title: 'Encuentra el camino de regreso.',
+        title: 'Encuentra el camino de regreso',
         body: 'Dibuja el camino que hiciste, más o menos, y vuelve a él semanas después desde tu laptop o tu celular.',
       },
     ],

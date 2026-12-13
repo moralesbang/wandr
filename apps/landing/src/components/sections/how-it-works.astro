@@ -346,8 +346,6 @@ const prints = [
 
   .item-meta {
     font: var(--text-meta);
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
     color: var(--muted-foreground);
   }
 
@@ -620,12 +618,18 @@ const prints = [
       --map-h: var(--card-h);
       --marker-scale: 0.7;
       --door-x: 57px;
-      --door-y: calc(var(--card-h) - 104px);
-      --door-w: 150px;
+      --door-y: 44%;
+      --door-w: clamp(120px, 18cqi, 148px);
     }
 
     .card {
       grid-template-columns: minmax(0, 1fr) var(--panel-w);
+    }
+
+    .pane :global(.walk-map > svg) {
+      top: var(--space-16);
+      height: calc(100% - var(--space-16));
+      overflow: visible;
     }
 
     .panel :global(.walk-map-title) {

@@ -21,7 +21,6 @@ for (const { locale, path } of [
 
     await expect(page).toHaveScreenshot(`landing-${locale}.png`, {
       fullPage: true,
-      mask: [page.locator('[data-hero-film]')],
     })
   })
 }

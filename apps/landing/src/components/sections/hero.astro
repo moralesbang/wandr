@@ -80,7 +80,7 @@ const posters = [
           </div>
           <div class="hero-meta">
             <p class="hero-byline">
-              {copy.byline.before}<a href="#maker">{copy.byline.name}</a>{copy.byline.after}
+              {copy.byline.before}<a href="#maker">{copy.byline.name}</a>
             </p>
             <p class="hero-status overline"><span class="hero-dot" aria-hidden="true"></span>{copy.status}</p>
           </div>
@@ -210,13 +210,12 @@ const posters = [
   .hero :global(.hero-card) {
     display: flex;
     flex-direction: column;
-    gap: 14px;
+    gap: var(--space-4);
     width: 100%;
     padding: 24px 20px 12px;
   }
 
   .hero-card h1 {
-    text-wrap: wrap;
     font-family: var(--font-serif);
     font-weight: 600;
     font-size: 30px;
@@ -265,7 +264,7 @@ const posters = [
   .hero-meta {
     display: flex;
     flex-direction: column;
-    padding-top: 10px;
+    padding-top: var(--space-3);
     border-top: 1px solid var(--border);
     color: var(--muted-foreground);
   }
@@ -288,6 +287,7 @@ const posters = [
   }
 
   .hero-dot {
+    flex: none;
     width: 8px;
     height: 8px;
     border-radius: 50%;
@@ -431,10 +431,6 @@ const posters = [
 
     .hero-status {
       min-height: var(--size-touch);
-    }
-
-    .hero-dot {
-      box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 18%, transparent);
     }
   }
 
